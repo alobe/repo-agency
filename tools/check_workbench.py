@@ -1,0 +1,96 @@
+"""Browser regressions using a disposable local project. See CONTRIBUTING.md."""
+
+import shutil
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from repo_agency import dashboard, iteration, project  # noqa: E402
+
+
+def check(page, root):
+    def dismiss():
+        page.keyboard.press("Escape")
+        expect(page.locator("dialog")).not_to_be_visible()
+
+    dialog = page.locator("dialog")
+    expect(dialog).to_have_count(1)
+    page.locator("#first").click()
+    request = page.locator("#request")
+    expect(request).to_be_focused()
+    request.fill("统计租户席位")
+    page.locator("#paths").fill("billing.py")
+    page.locator("#preview").click()
+    page.locator("#back").click()
+    expect(request).to_have_value("统计租户席位")
+    page.locator("#preview").click()
+    page.locator("#create").click()
+    expect(page.locator("dialog #copyNow")).to_be_visible()
+    dismiss()
+
+    for width in (360, 1440):
+        page.set_viewport_size({"width": width, "height": 830})
+        pending = page.locator("#pending")
+        pending.focus()
+        bounds = pending.bounding_box()
+        page.keyboard.press("Enter")
+        expect(pending).to_be_focused()
+        assert pending.bounding_box() == bounds
+        page.locator("#all").click()
+        row = page.locator(".tracker").first
+        for edge in (4, row.bounding_box()["width"] - 4):
+            row.click(position={"x": edge, "y": 20})
+            expect(dialog).to_be_visible()
+            dismiss()
+            expect(row).to_be_focused()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    # Wait for the normal polling path so a lost focus on re-render is observable.
+    event = page.locator(".timeline summary").first
+    event.click()
+    expect(event).to_be_focused()
+    with page.expect_response(lambda r: r.url.endswith("/state")):
+        (root / iteration.ACTIVE).touch()
+    page.wait_for_function("() => !updating")
+    expect(event).to_be_focused()
+    expect(page.locator(".timeline details").first).to_have_attribute("open", "")
+
+    page.locator('nav [data-page="agent"]').click()
+    agent = page.locator(".st-role").first
+    agent.locator("h3").click()
+    expect(dialog.get_by_role("button", name="保存角色")).to_be_visible()
+    dismiss()
+    agent.get_by_role("button", name="停用", exact=True).click()
+    expect(page.locator("#dtitle")).to_have_text("停用角色")
+    dismiss()
+    expect(agent.get_by_role("button", name="停用", exact=True)).to_be_visible()
+
+
+def main():
+    with TemporaryDirectory() as tmp, sync_playwright() as playwright:
+        root = Path(tmp)
+        (root / "billing.py").write_text("pass\n", encoding="utf-8")
+        project.install(root, [])
+        browser = playwright.chromium.launch(executable_path=shutil.which("chromium"))
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        with dashboard.server(root, 0) as server:
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                page.goto("http://" + server.address)
+                check(page, root)
+                assert not errors, errors
+            finally:
+                browser.close()
+                server.shutdown()
+                thread.join()
+
+
+if __name__ == "__main__":
+    main()

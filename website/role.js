@@ -12,7 +12,7 @@
       "refund-auditor",
       pair("退款，重复扣款", "refund, duplicate charge"),
       pair(
-        "核对同一订单重复退款时的余额、流水和拦截证据。",
+        "检查重复退款是否被拦截，核对余额和流水。",
         "Verify the balance, ledger and rejection evidence for repeated refunds on one order.",
       ),
       pair("订单支持部分退款和原路退回", "Support a partial refund to the original payment method"),
@@ -36,8 +36,8 @@
     let error = "";
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id === "build")
       error = pair(
-        "ID 请用小写英文、数字或单个连字符，不能使用 build。",
-        "Use lowercase letters, numbers and single hyphens. The ID build is reserved.",
+        "ID 只用小写字母、数字和单个连字符。build 为保留名。",
+        "Use lowercase letters, numbers and single hyphens. Avoid build.",
       );
     else if (
       !name ||
@@ -55,14 +55,8 @@
     result.textContent =
       error ||
       (hit
-        ? pair(
-            "匹配「" + hit.term + "」，将邀请" + name + "只读评审。",
-            "Matched “" + hit.term + "”. " + name + " will review this change.",
-          )
-        : pair(
-            "未匹配。试着在测试需求中加入一个触发词。",
-            "No match. Try one of the keywords in the test request.",
-          ));
+        ? pair("匹配「" + hit.term + "」", "Matched “" + hit.term + "”.")
+        : pair("未匹配触发词。", "No match."));
     result.className = hit ? "matched" : "";
     draft = error
       ? null

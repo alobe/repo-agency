@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.2.0] — 简化工作台 / Compact workbench
+
+[官网示例](https://repo-agency.wang-2014.chatgpt.site/#demo) · [工作台图解](https://github.com/alobe/repo-agency/blob/v2.2.0/docs/design-2.2.md) · [下载单文件程序](https://github.com/alobe/repo-agency/releases/download/v2.2.0/repo-agency.pyz)
+
+- 进度页按开发、评审和验收分组，点「未完成」只看待办。每组显示完成数，异常状态单独标出。
+- 点任务行看详情，点角色行打开配置。停用、删除等操作仍需单独确认。
+- 创建、预览和确认共用一个对话框。五个管理页共用一套加载占位，后台刷新保留已加载的列表。
+- 官网首页提供可操作的席位计费示例。点任务看职责，再点一次回到阶段说明。
+
+已有项目请暂停派工，关闭旧工作台，用新程序在项目根目录运行以下命令。请按下载位置调整路径。配置、自定义角色和历史记录会保留，**进行中的迭代需要重新验收**。
+
+```sh
+python3 ~/Downloads/repo-agency.pyz init --upgrade --host none --dry-run
+python3 ~/Downloads/repo-agency.pyz init --upgrade --host none
+python3 .agency/agency.pyz ui
+```
+
+### English
+
+Track outstanding work in a grouped list. Open a task or role by clicking its row. Destructive actions still require confirmation. The workbench keeps a single dialog, preserves the current view on refresh and uses one loading placeholder across management pages.
+
+[Installation guide](https://github.com/alobe/repo-agency/blob/v2.2.0/README.en.md). Pause workers and close the older workbench before upgrading. Revalidate active work after the update.
+
 ## [2.1.0] — 紫色主题与工作台改版 / Violet workbench
 
 [官网](https://repo-agency.wang-2014.chatgpt.site/) · [工作台图解](https://github.com/alobe/repo-agency/blob/v2.1.0/docs/design-2.1.md) · [下载单文件程序](https://github.com/alobe/repo-agency/releases/download/v2.1.0/repo-agency.pyz)
@@ -76,6 +99,7 @@ Run `python3 /path/to/repo-agency.pyz ui` at the project root. For upgrades, sto
 
 Run `python3 repo-agency.pyz init /path/to/project --upgrade` with the new archive. Project configuration, custom roles and history are preserved. Existing rules are not overwritten. Recheck active work because the updated policy version invalidates previous acceptance.
 
+[2.2.0]: https://github.com/alobe/repo-agency/releases/tag/v2.2.0
 [2.1.0]: https://github.com/alobe/repo-agency/releases/tag/v2.1.0
 [2.0.0]: https://github.com/alobe/repo-agency/releases/tag/v2.0.0
 [1.1.0]: https://github.com/alobe/repo-agency/releases/tag/v1.1.0

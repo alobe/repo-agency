@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Repo Agency · 在代码仓库里组织 AI 研发团队</title>
+    <title>Repo Agency · 本地研发工作台</title>
     <meta
       name="description"
-      content="开源的本地多智能体协作工作台。免安装输入需求，在线预览角色分工。用 Codex、Claude Code 或 DeepSeek Harness 按需求分工，在独立工作树开发，跟踪评审和验收。"
+      content="在代码仓库中协调 Codex、Claude Code 或 DeepSeek Harness 的子任务，查看开发进度、评审和测试结果。"
     />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
@@ -18,7 +18,7 @@
   </head>
   <body>
     <header class="wrap">
-      <a class="brand" href="#home"><img width="36" height="36" src="./mark.svg" alt="" />Repo Agency</a>
+      <a class="brand" href="#home"><img width="31" height="31" src="./mark.svg" alt="" />Repo Agency</a>
       <button id="menu" aria-expanded="false" aria-controls="sections" aria-label="导航菜单">
         <svg
           viewBox="0 0 24 24"
@@ -31,9 +31,10 @@
         </svg>
       </button>
       <nav id="sections" aria-label="Navigation">
-        <a href="#playground" data-en="Playground">需求试验区</a>
+        <a href="#demo" data-en="Demo">进度示例</a>
+        <a href="#playground" data-en="Playground">预览分工</a>
         <a href="#roles" data-en="Custom roles">自定义角色</a>
-        <a href="#demo" data-en="Demo">协作演示</a>
+
         <a href="#start" data-en="Get started">安装指南</a>
         <a href="#faq" data-en="FAQ">常见问题</a>
       </nav>
@@ -50,79 +51,68 @@
         >
       </div>
     </header>
+
     <main id="home">
-      <section class="wrap hero">
+      <div class="wrap hero">
         <div class="lead">
-          <a class="release" href="https://github.com/alobe/repo-agency/releases/latest"
-            ><span class="pin"></span>v2.1.0 <span data-en="New workbench">新版工作台</span></a
-          >
           <h1>
-            <span data-en="One request.">一个需求，</span><br /><em data-en="A team of AI agents."
-              >一支 AI 研发团队。</em
+            <span data-en="Coordinate agents">在代码仓库里</span><br /><span data-en="in your repository"
+              >给编程助手分工</span
             >
           </h1>
           <p
-            data-en="Assign work with Codex, Claude Code or DeepSeek Harness in your repository. See who’s working, what’s blocked and which checks remain."
+            data-en="Split work across Codex, Claude Code or DeepSeek Harness subagents. Track file changes, reviews and tests locally."
           >
-            在你的代码仓库里，用 Codex、Claude Code 或 DeepSeek Harness
-            分派任务。打开工作台，就能看到谁在开发、哪里卡住了、还有哪些检查没通过。
+            用 Codex、Claude Code 或 DeepSeek Harness 分派任务，在本地查看文件改动、评审意见和测试结果。
           </p>
           <div class="buttons">
-            <a class="btn primary" href="#playground"
-              ><svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linejoin="round"
-              >
-                <path d="M7 4.5v15l12-7.5z" /></svg
-              ><span data-en="Try your request">试试我的需求</span></a
-            >
-            <a class="btn" href="#start"
-              ><svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="2.5" y="4" width="19" height="16" rx="3" />
-                <path d="m7 9 3 3-3 3m6 0h4" /></svg
-              ><span data-en="Get started">安装使用</span></a
-            >
+            <a class="btn primary" href="#playground" data-en="Preview a plan">预览分工</a>
+            <a class="btn" href="#start" data-en="Install">安装使用</a>
           </div>
           <div class="facts">
-            <span data-en="MIT licensed">MIT 开源</span><i></i>Python 3.10+<i></i
-            ><span data-en="284 offline roles">284 个离线角色</span>
+            <a href="https://github.com/alobe/repo-agency/releases/latest">v2.2.0</a>
+            <span data-en="284 offline roles">284 个离线角色</span>
           </div>
         </div>
-        <img
-          class="art"
-          width="680"
-          height="510"
-          src="./network.svg"
-          alt="Repo Agency"
-          fetchpriority="high"
-        />
-      </section>
-
+        <section id="demo" aria-labelledby="demo-title">
+          <div class="spread demo-head">
+            <h2 id="demo-title" data-en="Example · Seat billing">示例 · 席位计费</h2>
+            <a
+              href="https://github.com/alobe/repo-agency/tree/main/examples/seat_service"
+              data-en="Source code"
+              >查看源码</a
+            >
+          </div>
+          <div class="tabs" id="phases" role="group" aria-label="示例阶段">
+            <button aria-pressed="false" data-en="Plan">分工</button>
+            <button aria-pressed="true" data-en="Build">开发</button>
+            <button aria-pressed="false" data-en="Review">评审</button>
+            <button aria-pressed="false" data-en="Rework">返工</button>
+            <button aria-pressed="false" data-en="Verify">验收</button>
+          </div>
+          <div id="meters" class="meters"></div>
+          <div id="tasks"></div>
+          <div class="demo-detail">
+            <div id="story" aria-live="polite" aria-atomic="true">
+              <h3 id="story-title"></h3>
+              <p id="story-text"></p>
+            </div>
+            <button id="next" class="btn" data-en="Next stage">下一阶段</button>
+          </div>
+        </section>
+      </div>
       <section id="playground" aria-labelledby="try-title">
         <div class="wrap">
-          <div class="kicker">PLAYGROUND</div>
-          <h2 id="try-title" data-en="Who would work on your request?">写下需求，看看谁来做</h2>
+          <h2 id="try-title" data-en="Preview a plan">预览分工</h2>
           <p
-            data-en="Try the default rules in your browser. Your input stays on this page. No installation, repository access or model calls."
+            data-en="This page uses local rules. It never uploads your text, reads your repository or calls a model."
           >
-            免安装，按项目默认规则即时预览。输入只在当前页面处理，不上传、不读仓库、不调用模型。
+            浏览器按默认规则分工，不上传内容、不读仓库、不调用模型。
           </p>
-          <div class="trial-grid">
+          <div class="split trial-grid">
             <div class="brief">
               <div class="spread">
-                <label for="request" data-en="Your request">你想做什么？</label>
+                <label for="request" data-en="Request">需求</label>
                 <button id="clear-brief" data-en="Clear">清空</button>
               </div>
               <div class="writing">
@@ -133,29 +123,26 @@
                   aria-describedby="brief-help"
                   spellcheck="false"
                   autocomplete="off"
-                  placeholder="例如，为管理员增加数据导出，手机号需要脱敏。"
+                  placeholder="例如，导出用户列表时隐藏手机号。"
                 ></textarea>
                 <div class="spread">
-                  <span id="brief-help" data-en="Describe the outcome. Omit private data."
-                    >说清目标即可，请勿填写敏感信息。</span
-                  ><span id="char-count">0 / 2000</span>
+                  <span id="brief-help" data-en="Leave out sensitive data.">请勿填写敏感信息。</span>
+                  <span id="char-count">0 / 2000</span>
                 </div>
               </div>
               <div class="presets">
-                <span data-en="Try an example">试试示例</span>
-                <button data-example="0" data-en="Seat billing">席位计费</button>
+                <span data-en="Examples">示例</span>
+                <button data-example="0" data-en="Billing">席位计费</button>
                 <button data-example="1" data-en="API &amp; UI">接口与页面</button>
-                <button data-example="2" data-en="Data export">数据导出</button>
+                <button data-example="2" data-en="Export">数据导出</button>
               </div>
               <details id="file-options">
                 <summary>
-                  <span data-en="Add file paths (optional)">补充文件路径（可选）</span
-                  ><span id="path-count"></span>
+                  <span data-en="File paths (optional)">文件路径（可选）</span>
+                  <span id="path-count"></span>
                 </summary>
-                <label
-                  for="paths"
-                  data-en="One relative file path per line, up to 12. Only names are used to estimate ownership."
-                  >每行一个项目相对路径，最多 12 个。仅根据文件名和目录推测归属。</label
+                <label for="paths" data-en="One relative path per line, up to 12."
+                  >每行一个相对路径，最多 12 个。</label
                 >
                 <textarea
                   id="paths"
@@ -167,73 +154,61 @@
                 ></textarea>
               </details>
               <div role="alert" id="brief-error"></div>
-              <button id="jump-plan" class="btn primary" data-en="View team plan">查看分工</button>
+              <button id="jump-plan" class="btn primary" data-en="View plan">查看分工</button>
               <p
                 class="tip"
-                data-en="The local workbench also checks imports, custom rules and project history. Your final plan may differ."
+                data-en="The local workbench also considers dependencies, project rules and past changes."
               >
-                本地工作台还会检查代码依赖、自定义规则和历史记录，实际分工可能有所不同。
+                本机工作台还会核对代码依赖、项目规则和历史记录。
               </p>
             </div>
             <div class="plan" id="plan" tabindex="-1" role="region" aria-labelledby="plan-title">
               <div class="plan-head spread">
-                <h3 id="plan-title" data-en="Suggested team">建议分工</h3>
-                <button id="copy-plan" data-en="Copy plan">复制方案</button>
+                <h3 id="plan-title" data-en="Suggested plan">建议分工</h3>
+                <button id="copy-plan" aria-live="polite" class="btn" data-en="Copy plan">复制方案</button>
               </div>
               <p role="status" id="copy-feedback"></p>
               <textarea id="manual-copy" aria-label="Copy plan" rows="6" readonly hidden></textarea>
               <div id="plan-summary" aria-live="polite" aria-atomic="true"></div>
-              <div id="plan-body"></div>
+              <div id="plan-body" tabindex="0"></div>
             </div>
           </div>
-          <noscript
-            >需要启用 JavaScript 才能在本地生成分工。 Enable JavaScript to preview assignments.</noscript
-          >
+          <noscript>请开启 JavaScript 查看分工。 Enable JavaScript to preview the plan.</noscript>
         </div>
       </section>
 
-      <section class="wrap role-lab" id="roles" aria-labelledby="role-title">
+      <section class="wrap split" id="roles" aria-labelledby="role-title">
         <div>
-          <div class="kicker">AGENT STUDIO</div>
-          <h2 id="role-title" data-en="Bring your own reviewer">让专家懂你的业务</h2>
+          <h2 id="role-title" data-en="Custom reviewer">自定义评审角色</h2>
           <p
-            data-en="Try a rule on a sample request. Download a read-only role and open Agent Center → Import role in the local workbench. Nothing leaves your browser."
+            data-en="Test the keywords, then download the JSON and import this read-only role in your local Agent Center."
           >
-            给评审员写一条业务规则，拿示例需求试试。下载后，在本机工作台的「Agent 中心 →
-            导入角色」预览并保存。填写的内容只在当前浏览器处理。
+            用测试需求检查触发词。下载 JSON 后，在本机「Agent 中心」导入只读评审角色。
           </p>
           <div class="lab-links">
-            <a href="https://github.com/alobe/repo-agency/blob/main/docs/agents.md"
-              ><b data-en="Roles and knowledge">角色与知识</b
-              ><span data-en="Import roles, bind skills and roll back edits."
-                >跨工具导入角色，绑定技能与资料，随时恢复版本。</span
-              ></a
+            <a
+              href="https://github.com/alobe/repo-agency/blob/main/docs/agents.md"
+              data-en="Roles and knowledge"
+              >角色与知识</a
             >
-            <a href="https://github.com/alobe/repo-agency/blob/main/docs/workflows.md"
-              ><b data-en="Approval steps">工作流签核</b
-              ><span data-en="Design reviews before coding and approvals before handoff."
-                >开发前确认方案，交付前核对变更和测试证据。</span
-              ></a
+            <a
+              href="https://github.com/alobe/repo-agency/blob/main/docs/workflows.md"
+              data-en="Workflow approvals"
+              >工作流签核</a
             >
-            <a href="https://github.com/alobe/repo-agency/blob/main/docs/backlog.md"
-              ><b data-en="Parallel requests">多需求并行</b
-              ><span data-en="Reserve files and Git worktrees for independent requests."
-                >分配独立分支，提前发现文件冲突。</span
-              ></a
+            <a
+              href="https://github.com/alobe/repo-agency/blob/main/docs/backlog.md"
+              data-en="Parallel requests"
+              >多需求并行</a
             >
-            <a href="https://github.com/alobe/repo-agency/blob/main/docs/scheduling.md"
-              ><b data-en="Routing and budget">调度与成本</b
-              ><span data-en="Set model preferences and estimate costs before each call."
-                >指定模型偏好，派工前估算用量和费用。</span
-              ></a
+            <a
+              href="https://github.com/alobe/repo-agency/blob/main/docs/scheduling.md"
+              data-en="Routing and budget"
+              >调度与成本</a
             >
           </div>
         </div>
         <div class="role-editor">
-          <div class="spread">
-            <h3 data-en="Test a custom role">试配一位评审员</h3>
-            <button id="role-reset" data-en="Reset example">恢复示例</button>
-          </div>
           <div class="role-columns">
             <label><span data-en="Name">角色名</span><input id="role-name" maxlength="80" /></label>
             <label
@@ -241,182 +216,113 @@
             /></label>
           </div>
           <label
-            ><span data-en="Trigger words, separated by commas">触发词，用逗号隔开</span
+            ><span data-en="Keywords, separated by commas">触发词，用逗号隔开</span
             ><input id="role-terms" maxlength="260"
           /></label>
           <label
-            ><span data-en="What should they check?">要检查什么？</span
+            ><span data-en="Review criteria">评审要求</span
             ><textarea id="role-check" rows="2" maxlength="500"></textarea>
           </label>
           <label
             ><span data-en="Test request">测试需求</span><input id="role-example" maxlength="500"
           /></label>
           <div id="role-result" aria-live="polite"></div>
-          <button class="btn primary" id="role-download" data-en="Download role JSON">下载角色 JSON</button>
+          <div class="buttons">
+            <button class="btn primary" id="role-download" data-en="Download JSON">下载角色 JSON</button>
+            <button id="role-reset" data-en="Reset example">恢复示例</button>
+          </div>
         </div>
       </section>
 
-      <section id="demo">
-        <div class="wrap">
-          <div class="demo-title">
-            <div>
-              <div class="kicker">WORKFLOW</div>
-              <h2 data-en="Follow one change from start to finish">一个需求，怎么一起做完？</h2>
-            </div>
-            <p data-en="Try the steps with sample data. This demo has no access to your repository.">
-              切换下方阶段，看看分工和进度如何变化。<br />演示使用示例数据，不读取你的仓库。
+      <section id="start">
+        <div class="wrap split">
+          <div>
+            <h2 data-en="Install locally">本地安装</h2>
+            <p data-en="Use Python 3.10+ and Git. Parallel worktrees need at least one commit.">
+              需要 Python 3.10+ 和 Git。并行工作树需要仓库已有提交。
             </p>
+            <a
+              class="btn primary"
+              href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency.pyz"
+              data-en="Download repo-agency.pyz"
+              >下载 repo-agency.pyz</a
+            >
+            <a
+              class="textlink"
+              href="https://github.com/alobe/repo-agency/releases/latest"
+              data-en="Release notes and checksums"
+              >版本说明与校验值</a
+            >
           </div>
-          <div class="story">
-            <div class="scene">
-              <div class="tabs" id="phases" role="group" aria-label="Workflow">
-                <button aria-pressed="false" data-en="Plan">分工</button>
-                <button aria-pressed="true" data-en="Build">开发</button>
-                <button aria-pressed="false" data-en="Review">评审</button>
-                <button aria-pressed="false" data-en="Rework">返工</button>
-                <button aria-pressed="false" data-en="Verify">验收</button>
+          <div class="steps">
+            <h3 data-en="Run in your project root">在项目根目录执行</h3>
+            <p
+              data-en="Adjust the download path if needed. The first run installs project files and skills, then opens the workbench."
+            >
+              按下载位置调整路径。首次运行会安装项目工具和技能，并打开工作台。
+            </p>
+            <div class="terminal">
+              <div class="term-head spread">
+                <div id="platform" role="group" aria-label="操作系统">
+                  <button aria-pressed="true">macOS / Linux</button>
+                  <button aria-pressed="false">Windows</button>
+                </div>
+                <button id="copy" aria-live="polite" data-en="Copy">复制命令</button>
               </div>
-              <div aria-live="polite">
-                <h3 id="story-title" data-en="Two tasks can start together">权限和计费，可以同时开发</h3>
-                <p
-                  id="story-text"
-                  data-en="Two agents work on separate files in isolated Git worktrees. Integration tests wait for both changes."
-                >
-                  两位助手各自在独立的 Git
-                  工作树里修改文件。权限和计费互不依赖，等两边都完成，再跑集成测试。
-                </p>
-              </div>
-              <button id="next" class="btn" data-en="Next stage">下一阶段</button>
-              <a
-                class="textlink"
-                href="https://github.com/alobe/repo-agency/tree/main/examples/seat_service"
-                data-en="View example code"
-                >查看案例源码</a
-              >
+              <code id="cmd">python3 ~/Downloads/repo-agency.pyz ui</code>
             </div>
-            <div class="board">
-              <div class="bar">
-                <img src="./mark.svg" alt="" width="24" height="24" /><strong>seat-service</strong
-                ><span>/</span><span data-en="Progress">需求进度</span>
-              </div>
-              <div class="inside">
-                <h3 data-en="Count active seats once per tenant">按租户统计有效席位，避免重复计费</h3>
-                <div id="meters" class="meters"></div>
-                <div id="tasks"></div>
-              </div>
-            </div>
+            <p
+              data-en="Create a request, review file ownership and send the copied instructions to your coding tool in this repository."
+            >
+              点击「新建需求」，预览分工并核对文件归属。确认后复制执行指令，发给同一项目中的编程工具。
+            </p>
+            <a
+              id="guide"
+              class="textlink"
+              href="https://github.com/alobe/repo-agency/blob/main/README.md"
+              data-en="Setup and upgrades"
+              >安装与升级指南</a
+            >
           </div>
         </div>
       </section>
-      <section class="wrap install" id="start">
+      <section class="wrap split" id="faq">
+        <h2 data-en="FAQ">常见问题</h2>
         <div>
-          <div class="kicker">GET STARTED</div>
-          <h2 data-en="Start in your repository">在自己的项目里试试</h2>
-          <p
-            data-en="Download the standalone Python app. Use Python 3.10+ and Git. Parallel worktrees require a repository with a commit."
-          >
-            下载单文件程序，准备好 Python 3.10+ 和 Git。并行工作树需要仓库里已有提交。
-          </p>
-          <a
-            class="btn primary"
-            href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency.pyz"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"
-                stroke="currentColor"
-                stroke-width="2"
-                fill="none"
-                stroke-linejoin="round"
-                stroke-linecap="round"
-              /></svg
-            ><span data-en="Download repo-agency.pyz">下载 repo-agency.pyz</span></a
-          >
-          <a
-            href="https://github.com/alobe/repo-agency/releases/latest"
-            class="textlink"
-            data-en="Release notes and checksums"
-            >版本说明与校验值</a
-          >
-        </div>
-        <div class="steps">
-          <h3 data-en="Open a terminal at your project root">在目标项目根目录打开终端</h3>
-          <p
-            data-en="Run the command below. Adjust the path if you saved the file outside Downloads. The first run installs project files and opens the local workbench."
-          >
-            下载后运行下方命令。如果文件不在下载目录，请替换路径。首次运行会安装项目工具和技能，并打开本机工作台。
-          </p>
-          <div class="terminal">
-            <div class="term-head">
-              <div id="platform" role="group" aria-label="Operating system">
-                <button aria-pressed="true">macOS / Linux</button
-                ><button aria-pressed="false">Windows</button>
-              </div>
-              <button id="copy" data-en="Copy">复制命令</button>
-            </div>
-            <code id="cmd">python3 ~/Downloads/repo-agency.pyz ui</code>
-          </div>
-          <h3 data-en="Preview the plan, then send it to your coding agent">
-            在工作台建需求，再交给编程工具
-          </h3>
-          <p
-            data-en="Select New request, add acceptance criteria and preview who can edit each file. Confirm the plan and copy the instruction into the coding tool opened in this project. Return to the workbench to follow reviews and checks."
-          >
-            点击“新建需求”，写下目标和验收条件。预览分工，确认每个人能改哪些文件。创建后，把“复制执行指令”得到的内容发给同一项目里的编程工具，回工作台看进展。
-          </p>
-          <a
-            id="guide"
-            class="textlink"
-            href="https://github.com/alobe/repo-agency/blob/main/README.md"
-            data-en="Full setup and upgrade guide"
-            >完整安装与升级说明</a
-          >
-        </div>
-      </section>
-      <section id="faq">
-        <div class="wrap faq">
-          <div>
-            <div class="kicker">FAQ</div>
-            <h2 data-en="Common questions">常见问题</h2>
-          </div>
-          <div>
-            <details open>
-              <summary data-en="Do I need all three coding tools?">要同时安装三个编程工具吗？</summary>
-              <p
-                data-en="One supported coding tool is enough. The host needs subagent support for native delegation. Other agents can use task briefs or MCP."
-              >
-                选一个就能开始。使用原生子代理时，当前工具要有派发子任务的能力。其他工具也可以通过任务书或
-                MCP 接入。
-              </p>
-            </details>
-            <details>
-              <summary data-en="Does creating a request spend model credits?">
-                新建需求会直接花模型额度吗？
-              </summary>
-              <p
-                data-en="Local planning, role selection and progress tracking call no model. Executing tasks through a coding tool may use your quota or incur charges."
-              >
-                本地预览、选角和查看进度不会调用模型。把指令交给编程工具执行后，费用和额度由所用工具决定。
-              </p>
-            </details>
-            <details>
-              <summary data-en="Where does my code go?">代码会发到这个网站吗？</summary>
-              <p
-                data-en="The workbench runs on 127.0.0.1. This site receives no repository data. A coding tool you authorize may send context to its provider. A worktree isolates file copies, not system access."
-              >
-                工作台仅在本机 127.0.0.1
-                上运行，官网不接收仓库内容。你授权的编程工具可能向服务商发送上下文。工作树只隔离文件副本，请只运行可信工具。
-              </p>
-            </details>
-            <details>
-              <summary data-en="Can I resume in another tool?">换个编程工具，还能接着做吗？</summary>
-              <p
-                data-en="Open the same working directory and ask the new tool to read progress and handoff. Check for active workers before assigning anything again."
-              >
-                在同一工作目录打开新工具，让它查看 progress 和
-                handoff，先确认原任务是否还在运行，再继续。每个工作目录同一时间跟踪一项迭代。
-              </p>
-            </details>
-          </div>
+          <details>
+            <summary data-en="Do I need all three tools?">三个工具都要安装吗？</summary>
+            <p
+              data-en="One is enough. Native delegation requires subagent support. Other tools can use task briefs or MCP."
+            >
+              选一个即可。原生派工需要宿主支持子代理。其他工具可以通过任务书或 MCP 接入。
+            </p>
+          </details>
+          <details>
+            <summary data-en="When do I spend credits?">什么时候会消耗模型额度？</summary>
+            <p
+              data-en="Planning and progress tracking run locally. Running an agent may use credits or cost money."
+            >
+              预览分工和查看进度不调用模型。编程工具执行任务时，可能消耗额度或产生费用。
+            </p>
+          </details>
+          <details>
+            <summary data-en="Who can see my code?">代码会发到哪里？</summary>
+            <p
+              data-en="The workbench runs on 127.0.0.1. This site receives no code. Your coding tool may send context to its provider. Worktrees only isolate files. Use trusted tools."
+            >
+              工作台只监听本机
+              127.0.0.1。官网不接收代码。编程工具可能向服务商发送上下文。工作树只隔离文件，请使用可信工具。
+            </p>
+          </details>
+          <details>
+            <summary data-en="Can I switch tools?">能换个工具接着做吗？</summary>
+            <p
+              data-en="Open the same directory and check progress and handoff. Check for running tasks before assigning more work. Each directory tracks one iteration at a time."
+            >
+              在同一目录查看 progress 和
+              handoff。先确认运行中的任务，避免重复派工。每个目录同时跟踪一项迭代。
+            </p>
+          </details>
         </div>
       </section>
     </main>
@@ -425,7 +331,7 @@
       <a href="https://github.com/alobe/repo-agency/blob/main/docs/comparison.md" data-en="Comparison"
         >工具对比</a
       >
-      <a href="https://github.com/alobe/repo-agency/blob/main/docs/design-2.1.md" data-en="Workbench guide"
+      <a href="https://github.com/alobe/repo-agency/blob/main/docs/design-2.2.md" data-en="Workbench guide"
         >工作台指南</a
       >
       <a href="https://github.com/msitarzewski/agency-agents">Agency Agents</a>

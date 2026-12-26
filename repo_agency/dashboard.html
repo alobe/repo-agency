@@ -37,7 +37,7 @@
       </button>
     </div>
     <nav aria-label="工作台页面"></nav>
-    <footer>Repo Agency<br />本地项目 · 离线资源</footer>
+    <footer></footer>
   </aside>
   <main>
     <header>
@@ -71,6 +71,8 @@
           (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
         );
     const icons = {
+      done: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12l3 3 5-6",
+      pending: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
       agent: "M5 21v-2a7 7 0 0114 0v2M12 11a4 4 0 100-8 4 4 0 000 8M19 3v5m-2.5-2.5h5",
       workflow: "M4 6h12a3 3 0 010 6H8a3 3 0 000 6h12M16 15l4 3-4 3M4 4v4",
       backlog: "M4 4h16v16H4zM4 9h16M10 9v11M4 14h6",
@@ -134,18 +136,17 @@
       waiting: "待回传",
     };
     const good = (x) => ["pass", "done", "finished"].includes(x);
-    const tag = (x) =>
-      '<span class="tag ' +
-      (good(x)
-        ? "good"
-        : ["fail", "changes", "stale"].includes(x)
-          ? "bad"
-          : ["running", "waiting", "ready", "build", "review", "verify"].includes(x)
-            ? "live"
-            : "") +
-      '">' +
-      html(zh[x] || x) +
-      "</span>";
+    function tag(x) {
+      const problem = ["fail", "changes", "stale", "blocked"].includes(x);
+      const tone = problem ? "tag bad" : good(x) ? "status good" : "status";
+      return `<span class="${tone}">${html(zh[x] || x)}</span>`;
+    }
+    // Only the first fetch of an administration page needs a placeholder.
+    function skeleton() {
+      return (
+        '<div class="skeleton" role="status" aria-label="正在加载">' + "<div></div>".repeat(5) + "</div>"
+      );
+    }
     const names = {
       "engineering-code-reviewer": "代码评审",
       "engineering-payments-billing-engineer": "计费与支付",
@@ -194,21 +195,12 @@
       active = state.iteration && !["finished", "abandoned"].includes(state.phase);
       canEdit = token && active;
       $("#crumb").innerHTML =
-        icon("folder") +
-        '<strong title="' +
-        html(data.project) +
-        '">' +
-        html(data.project) +
-        '</strong><span class="dim">' +
-        icon("more") +
-        '<span id="trail"></span></span>';
-      $("footer").innerHTML =
-        "<strong>" + icon("monitor") + "本地工作区</strong>Repo Agency　v" + html(data.version);
-      $("#mode").innerHTML = token
-        ? '<span class="tag good" id="sync">自动同步</span><button id="reload" title="重新扫描工作区文件">' +
-          icon("reload") +
-          "刷新</button>"
-        : '<span class="tag">离线快照</span>';
+        icon("folder") + `<strong title="${html(data.project)}">${html(data.project)}</strong>`;
+      $("footer").textContent = "v" + data.version;
+      if (!$("#mode").childElementCount)
+        $("#mode").innerHTML = token
+          ? `<span id="sync" role="status"></span><button id="reload" title="重新扫描工作区文件">${icon("reload")}刷新</button>`
+          : '<span class="status">离线快照</span>';
     }
 
     const panel = (title, body, action = "") =>
@@ -219,20 +211,15 @@
       "</div>" +
       body +
       "</div>";
-    const line = (title, desc, status = "", glyph = "file") =>
-      '<div class="line"><div class="dot">' +
-      icon(glyph) +
-      "</div><article><h3>" +
-      html(title) +
-      "</h3><p>" +
-      html(desc) +
-      "</p></article>" +
-      (status ? tag(status) : "") +
-      "</div>";
+    function line(title, desc, status = "", glyph = "file", key = "") {
+      const content = `${icon(glyph)}<span class="line-copy"><b>${html(title)}</b>${desc ? "<small>" + html(desc) + "</small>" : ""}</span>${status ? tag(status) : ""}`;
+      return key
+        ? `<button class="line" data-node="${html(key)}">${content}</button>`
+        : `<div class="line">${content}</div>`;
+    }
     const empty = (msg = "暂无记录") => '<div class="empty">' + html(msg) + "</div>";
     const link = (page, text) => '<button data-page="' + page + '">' + text + "</button>";
     const btn = (id, txt) => '<button data-act="' + html(id) + '">' + html(txt) + "</button>";
-    const counts = (arr) => arr.filter((x) => good(x)).length;
     const entries = Object.entries;
     function node(id, label, caption, status, parents) {
       return (
@@ -366,86 +353,69 @@
 
     const primary = (name, title, glyph = "") =>
       `<button class="primary" id="${name}">${glyph ? icon(glyph) : ""}${html(title)}</button>`;
-    function stage(label, group, glyph, theme = "") {
-      const passed = counts(group),
-        total = group.length || 1;
-      return `<div class="stage"><div class="between"><div class="row"><span class="dot ${theme}">${icon(glyph)}</span>${label}</div><strong>${passed} <span class="sub">/ ${total}</span></strong></div><div class="progress" role="progressbar" aria-label="${label}" aria-valuenow="${passed}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${(100 * passed) / total}%"></i></div></div>`;
-    }
     function guidance() {
       if (!active)
-        return state.phase === "finished"
-          ? ["已完成归档", "本轮已保留任务记录、评审结论与验收结果。"]
-          : ["本轮已中止", data.reason || "可查看本轮记录或新建需求。"];
-      if (state.workflow?.gate) return [state.workflow.gate.name, state.workflow.gate.goal];
-      const ongoing = data.workers.filter((w) => w.runtime !== "native"),
-        pending = data.workers.length - ongoing.length;
-      if (data.workers.length)
+        return [state.phase === "finished" ? "已归档" : data.reason || "已中止", "check", "查看记录"];
+      const gate = state.workflow?.gate;
+      if (gate) return token ? [gate.name, "workflow", "查看工作流"] : [gate.name, "check", "查看记录"];
+      if (data.workers.length) {
+        const waiting = data.workers.filter((w) => w.runtime === "native").length;
         return [
-          [
-            "正在协作",
-            ...(pending ? [pending + " 项待回传"] : []),
-            ...(ongoing.length ? [ongoing.length + " 项执行中"] : []),
-          ].join(" · "),
-          pending
-            ? "请回到编程工具处理原生任务队列，避免重复派工。"
-            : "等待当前命令返回，完成后自动刷新结果。",
-        ];
-      if (state.last_error && state.phase === "build")
-        return ["上次执行未完成", state.last_error.message, true];
-      const changes = reviews.filter(([, s]) => s === "changes").map(([id]) => role(id));
-      if (changes.length)
-        return ["需要返工 · " + changes.join("、"), "查看评审意见，修复后重新登记实现并复审。", true];
-      if (state.phase === "build") {
-        if (state.build === "stale" || tasks.some((t) => t.status === "stale"))
-          return ["代码或规则有变化", "核对变更范围，重新登记受影响的任务。", true];
-        if (tasks.length && tasks.every((t) => good(t.status)))
-          return ["等待登记实现", "请编程工具核对集成结果，登记当前版本。"];
-        const ready = tasks.filter((t) => t.status === "ready").length;
-        return [
-          ready ? ready + " 项开发任务可以开始" : "等待开始开发",
-          "复制执行指令，发给项目里的 Codex、Claude Code 或 DeepSeek Harness。",
+          waiting ? `${waiting} 项任务等工具回传` : `${data.workers.length} 项任务执行中`,
+          "graph",
+          "查看依赖",
         ];
       }
-      if (state.phase === "review")
-        return [
-          "等待独立评审",
-          "请编程工具安排 " +
-            reviews
-              .filter(([, s]) => !good(s))
-              .map(([k]) => role(k))
-              .join("、") +
-            " 核对当前版本。",
-        ];
+      if (state.last_error && state.phase === "build")
+        return [state.last_error.message || "上次执行失败", "check", "查看记录", true];
+      const changes = reviews.filter(([, s]) => s === "changes").map(([id]) => role(id));
+      if (changes.length) return ["需要返工 · " + changes.join("、"), "check", "查看意见", true];
+      if (state.phase === "build") {
+        if (state.build === "stale" || tasks.some((t) => t.status === "stale"))
+          return ["有变更，需要重新登记实现", "graph", "查看变更", true];
+        if (tasks.length && tasks.every((t) => good(t.status)))
+          return ["开发完成，等待工具登记实现", "graph", "查看依赖"];
+        return [token ? "把执行指令发给项目里的编程工具" : "等待开始开发", "graph", "查看依赖"];
+      }
+      if (state.phase === "review") {
+        const pending = reviews.filter(([, s]) => !good(s)).map(([k]) => role(k));
+        return [["待评审", ...pending].join(" · "), "check", "查看评审"];
+      }
       if (state.phase === "verify") {
         const fails = checks.filter(([, s]) => s === "fail").map(([n]) => n);
         return fails.length
-          ? ["检查失败 · " + fails.join("、"), "查看验证记录，修复后重新检查。", true]
-          : ["等待验收", "请编程工具执行项目检查，至少需要一项真实验证。"];
+          ? ["检查失败 · " + fails.join("、"), "check", "查看记录", true]
+          : ["等待运行项目检查", "check", "查看验收"];
       }
-      return ["可以归档", "实现、评审和检查已通过。请核对交接记录后归档。"];
+      return ["检查已通过，可以归档", "check", "查看验收"];
     }
-    function guideAction(warn) {
-      if (state.workflow?.gate && token) return link("workflow", "处理工作流");
-      if (warn || !active) return link("check", "查看记录");
-      if (state.phase === "review") return link("check", "查看评审");
-      if (state.phase === "verify" || state.phase === "ready") return link("check", "查看验收");
-      return link("graph", "查看依赖图");
-    }
+
     function tracker() {
       const build = tasks.length
         ? tasks
-        : [{ id: "build", role: state.writer, status: state.build, paths: state.paths || [], depends: [] }];
-      function group(title, items, glyph, theme = "") {
+        : [{ id: "build", role: state.writer, status: state.build, paths: state.paths || [] }];
+      function group(title, items) {
+        let passed = 0;
         const rows = items
           .map(([id, label, detail, status]) => {
             const value = statusFor(id, status);
-            if (filtered && good(value)) return "";
-            return `<button class="tracker" data-node="${html(id)}"><span class="dot ${theme}">${icon(glyph)}</span><article>${html(label)}<small>${html(detail)}</small></article>${tag(value)}<span class="chevron">${icon("more")}</span></button>`;
+            if (good(value)) {
+              passed++;
+              if (filtered) return "";
+            }
+            const symbol = good(value)
+              ? "done"
+              : ["running", "waiting"].includes(value)
+                ? "clock"
+                : ["fail", "changes", "stale", "blocked"].includes(value)
+                  ? "warn"
+                  : "pending";
+            return `<button class="tracker" data-node="${html(id)}"><span class="symbol ${symbol}">${icon(symbol)}</span><span class="line-copy"><b>${html(label)}</b>${detail ? "<small>" + html(detail) + "</small>" : ""}</span>${tag(value)}</button>`;
           })
           .join("");
-        return rows
-          ? `<div class="tracker-title between">${title}<small>${filtered ? items.filter(([id, , , status]) => !good(statusFor(id, status))).length : items.length} 项</small></div>${rows}`
-          : "";
+        if (!rows) return "";
+        const total = items.length;
+        return `<div class="tracker-title"><h3>${title}</h3><span>${passed} / ${total}</span><div class="progress" role="progressbar" aria-label="${title}" aria-valuenow="${passed}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${(100 * passed) / total}%"></i></div></div>${rows}`;
       }
       const rows =
         group(
@@ -453,49 +423,39 @@
           build.map((t) => [
             t.id,
             role(t.role),
-            (t.paths.join(" · ") || "实现与回归测试") +
-              (t.status === "blocked"
-                ? " · 等待 " + t.depends.filter((d) => state.tasks[d] !== "done").join("、")
-                : ""),
+            [
+              t.paths.join(" · "),
+              t.status === "blocked"
+                ? "等待 " + (t.depends || []).filter((d) => state.tasks?.[d] !== "done").join("、")
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" · "),
             t.status,
           ]),
-          "code",
         ) +
         group(
-          "独立评审",
-          reviews.map(([id, s]) => [
-            "review_" + id,
-            role(id),
-            state.risks.find((r) => r.role === id)?.acceptance || "核对实际变更与验收条件",
-            s,
-          ]),
-          "users",
-          "blue",
+          "评审",
+          reviews.map(([id, s]) => ["review_" + id, role(id), "", s]),
         ) +
         group(
           "验收",
-          checks.map(([name, s], i) => ["check_" + i, name, "当前候选版本", s]),
-          "check",
-          "purple",
+          checks.map(([name, s], i) => ["check_" + i, name, "", s]),
         ) +
-        (checks.length ? "" : '<div class="note">尚未登记验收命令，至少需要一项真实检查。</div>');
-      return panel(
-        "任务进度",
-        rows || empty("所有任务均已完成"),
-        `<div class="segment"><button id="all" aria-pressed="${!filtered}" class="${filtered ? "" : "active"}">全部</button><button id="pending" aria-pressed="${filtered}" class="${filtered ? "active" : ""}">未完成</button></div>`,
-      );
+        (checks.length ? "" : '<div class="note">尚未设置验收命令</div>');
+      return rows || empty("任务已全部完成");
     }
     function timeline() {
       const rows = data.events
         .slice(-5)
         .reverse()
-        .map((e) => {
+        .map((e, i) => {
           const s = eventStatus(e);
           const name = e.kind === "verify" ? e.name : role(e.role);
           const result = { build: "登记实现", task: "完成任务", review: "提交评审", verify: "项目检查" }[
             e.kind
           ];
-          return `<details class="${["fail", "changes"].includes(s) ? "badEvent" : ""}"><summary>${html(name)} · ${html(good(s) ? result : zh[s] || s)}<small>${html(e.time.slice(5, 16).replace("T", " "))} UTC　${html(e.by || e.executable)}</small></summary><p>${html(e.note || eventNote(e))}</p></details>`;
+          return `<details class="${["fail", "changes"].includes(s) ? "badEvent" : ""}"><summary data-record="event-${data.events.length - i}">${html(name)} · ${html(good(s) ? result : zh[s] || s)}<small>${html(e.time.slice(5, 16).replace("T", " "))} UTC　${html(e.by || e.executable)}</small></summary><p>${html(e.note || eventNote(e))}</p></details>`;
         });
       if (data.started && rows.length < 5)
         rows.push(
@@ -520,84 +480,22 @@
           : e.executable + " · 退出码 " + e.exit;
     }
     function overview() {
-      if (state.iteration && !state.candidate)
-        return panel(
-          "该迭代已中止",
-          line(state.request, data.reason || "中止时无法核对项目状态。", "abandoned", "history"),
-          link("history", "查看历史"),
-        );
       if (!state.iteration) {
-        const shortcuts = token
-          ? [
-              ["backlog", "需求池", "为多项需求分配独立工作区", "graph", ""],
-              ["agent", "Agent 中心", "导入角色，配置团队和触发条件", "users", "blue"],
-              ["workflow", "工作流", "选择模板，安排评审和签核", "workflow", "purple"],
-            ]
-          : [];
-        return (
-          `<div class="panel welcome">
-        <article><h2>从一个具体的需求开始</h2><p>写下目标和验收条件，预览分工后交给编程工具。回到这里查看开发、评审和验证进度。</p>${token ? primary("first", "新建需求", "plus") : "在项目中运行 <code>python3 .agency/agency.pyz ui</code> 打开本地工作台"}</article>
-        <svg class="art" aria-hidden="true" viewBox="0 0 400 264" fill="none">
-          <defs>
-            <pattern id="dots" x="0" y="0" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="9.5" cy="9.5" r="1.2" fill="#9677da" opacity=".35"/></pattern>
-            <linearGradient id="hub" x2=".8" y2="1"><stop stop-color="#a084ff"/><stop offset="1" stop-color="#6636d9"/></linearGradient>
-            <filter id="lift" x="-60%" y="-60%" width="230%" height="250%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-opacity=".17" flood-color="#472aa4"/></filter>
-          </defs>
-          <rect width="400" height="264" fill="url(#dots)"/>
-          <g stroke="#a088eb" stroke-width="2">
-            <path d="M72 60H114Q133 60 133 78V108Q133 132 156 132H242Q263 132 263 110V77Q263 60 282 60H325M72 204H114Q133 204 133 186V154Q133 132 156 132M242 132Q263 132 263 154V186Q263 204 282 204H325"/>
-          </g>
-          <g stroke="#fff" stroke-width="2" fill="#8860ee">
-            <circle cx="133" cy="88" r="5"/><circle cx="133" cy="178" r="5"/><circle cx="263" cy="108" r="5"/><circle cx="263" cy="166" r="5"/>
-          </g>
-          <g fill="#fff" filter="url(#lift)" stroke="#e1d9ff">
-            <rect x="32" y="27" width="67" height="67" rx="18"/><rect x="32" y="170" width="67" height="67" rx="18"/>
-            <rect x="297" y="27" width="67" height="67" rx="18"/><rect x="297" y="170" width="67" height="67" rx="18"/>
-            <rect x="149" y="83" width="98" height="98" rx="29" fill="url(#hub)"/>
-          </g>
-          <g stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M57 51l-10 9 10 9m17-18 10 9-10 9m-5-23-7 28" stroke="#7048d8"/>
-            <path d="M49 216v-4a10 10 0 0120 0v4m-10-17a6 6 0 100-12 6 6 0 000 12M74 188a6 6 0 010 11m2 5q7 2 7 11" stroke="#4266d5"/>
-            <path d="M331 43l15 6v9q0 13-15 20-15-7-15-20v-9zm-7 17 5 5 9-10" stroke="#7e3ad6"/>
-            <path d="M318 188h26v32h-26zm7 9h12m-12 7h12m-12 7h6" stroke="#633bd0"/>
-            <path d="M172 151v-38l26 16 26-16v38l-26-16Z" stroke="#fff" stroke-width="6"/>
-            <g fill="white"><circle cx="172" cy="113" r="6"/><circle cx="224" cy="151" r="6"/><circle cx="198" cy="132" r="9"/></g>
-          </g>
-        </svg>
-        </div>` +
-          (shortcuts.length
-            ? '<div class="shortcuts">' +
-              shortcuts
-                .map(
-                  ([page, label, desc, glyph, theme]) =>
-                    `<button class="shortcut" data-page="${page}"><span class="dot ${theme}">${icon(glyph)}</span><span>${label}<small>${desc}</small></span></button>`,
-                )
-                .join("") +
-              "</div>"
-            : "") +
-          panel(
-            "当前项目",
-            line(data.project, ana.frameworks.join(" · ") || "查看模块和建议检查命令", "", "folder"),
-            link("code", "查看分析"),
-          )
-        );
+        return token
+          ? `<div class="welcome"><h2>还没有需求</h2><p>先预览分工，再确认创建。</p>${primary("first", "新建需求", "plus")}</div>`
+          : empty("暂无需求。运行 python3 .agency/agency.pyz ui 打开工作台。");
       }
-      const [title, note, warn] = guidance();
-      const stages =
-        stage("开发任务", tasks.length ? tasks.map((t) => t.status) : [state.build], "code") +
-        stage(
-          "独立评审",
-          reviews.map((x) => x[1]),
-          "users",
-          "blue",
-        ) +
-        stage(
-          "验收检查",
-          checks.map((x) => x[1]),
-          "check",
-          "purple",
-        );
-      return `<div class="panel"><div class="stages">${stages}</div><div class="guide ${warn ? "warn" : ""}">${icon(warn ? "warn" : active ? "bolt" : "check")}<article><h3>${html(title)}</h3><p>${html(note)}</p></article>${guideAction(warn)}</div></div><div class="overview"><div>${tracker()}</div><div>${panel("最近动态", timeline(), link("check", "全部记录"))}${panel("验收条件", state.criteria.length ? '<div class="note"><ol>' + state.criteria.map((x) => "<li>" + html(x) + "</li>").join("") + "</ol></div>" : empty("未另外指定验收条件"))}</div></div>`;
+      const [message, page, action, warn] = guidance();
+      const filters = `<div class="segment" role="group" aria-label="任务筛选"><button id="all" aria-pressed="${!filtered}">全部</button><button id="pending" aria-pressed="${filtered}">未完成</button></div>`;
+      const criteria = state.criteria.length
+        ? panel(
+            "验收条件",
+            "<ol>" + state.criteria.map((x) => "<li>" + html(x) + "</li>").join("") + "</ol>",
+          )
+        : "";
+      return `<button class="guide${warn ? " warn" : ""}" data-page="${page}"><span>${html(message)}</span><span>${action}${icon("more")}</span></button>
+        <div class="overview"><div>${panel("任务", '<div id="taskRows">' + tracker() + "</div>", filters)}</div>
+        <div>${criteria}${panel("最近动态", timeline(), link("check", "全部记录"))}</div></div>`;
     }
     function show(id) {
       document.querySelectorAll("nav button").forEach((b) => {
@@ -605,27 +503,38 @@
         if (b.dataset.page === id) b.setAttribute("aria-current", "page");
         else b.removeAttribute("aria-current");
       });
-      $("#trail").textContent = pages[id];
-      $("#heading").style.overflowWrap = "anywhere";
       if (token && studio.has(id)) return studio.open(id);
       const home = id === "overview",
         request = state.request || "";
-      const title = home && request ? request.split(/[。！？\n]/)[0].slice(0, 36) : pages[id];
+      const title =
+        home && request
+          ? request
+              .split(/[。！？\n]/)
+              .find((v) => v.trim())
+              ?.slice(0, 60) || request.slice(0, 60)
+          : pages[id];
       const meta =
         home && request
-          ? (data.started ? data.started.slice(0, 10) + " 开始　·　" : "") +
-            "变更 " +
-            state.changed.length +
-            " 个文件　·　候选 " +
-            (state.candidate?.slice(0, 9) || "不可用")
-          : request.slice(0, 74);
+          ? [data.started?.slice(0, 10), `${state.changed.length} 个文件变更`, state.candidate?.slice(0, 9)]
+              .filter(Boolean)
+              .join("　·　")
+          : "";
+      const command =
+        !active && token && (!home || state.iteration)
+          ? primary("new", "新建需求", "plus")
+          : canEdit && state.phase === "ready"
+            ? primary("finish", "确认归档")
+            : canEdit && !data.workers.length
+              ? primary("copy", "复制执行指令", "copy")
+              : "";
+      const handoff = state.iteration ? '<button id="handoff">交接记录</button>' : "";
       $("#heading").innerHTML =
-        `<div><div class="title"><h1>${html(title)}${home && request.length > title.length ? "…" : ""}</h1>${state.phase ? tag(state.phase === "ready" ? "可归档" : state.phase) : ""}</div><p>${html(meta)}</p></div><div class="actions">${state.iteration ? '<button id="handoff">' + icon("file") + "查看交接</button>" : ""}${!active && token && (!home || state.iteration) ? primary("new", "新建需求", "plus") : canEdit && state.phase === "ready" ? primary("finish", "确认归档", "check") : canEdit && !data.workers.length ? primary("copy", "复制执行指令", "copy") : ""}</div>`;
+        `<div class="heading-title"><h1 title="${html(home ? request : title)}">${html(title)}${home && request.length > title.length ? "…" : ""}</h1>${meta ? "<p>" + html(meta) + "</p>" : ""}</div>${command || handoff ? '<div class="actions">' + handoff + command + "</div>" : ""}`;
       let result = home ? overview() : "";
 
       if (id === "graph")
         result =
-          panel("任务依赖图", state.iteration ? flow() : empty()) +
+          `<div class="panel">${state.iteration ? flow() : empty()}</div>` +
           panel(
             "变更范围",
             line("原始需求", state.request || "暂无需求") +
@@ -634,24 +543,35 @@
                   line(
                     t.id + " · " + role(t.role),
                     t.paths.join(" · ") + " ｜ " + (t.depends.join(", ") || "无前置任务"),
-                    t.status,
+                    statusFor(t.id, t.status),
                     "graph",
+                    t.id,
                   ),
                 )
                 .join("") +
-              (state.changed || []).map((p) => line(p, "相对迭代开始时发生变化", "", "code")).join(""),
+              (state.changed || []).map((p) => line(p, "已变更", "", "code")).join(""),
           );
       if (id === "users") {
         result =
           panel(
             "本轮团队",
             (!tasks.length && state.writer
-              ? line(role(state.writer), "实现与回归测试", state.build, "code")
+              ? line(role(state.writer), "开发与测试", statusFor("build", state.build), "code", "build")
               : "") +
               tasks
-                .map((t) => line(role(t.role), t.id + " · " + t.paths.join(", "), t.status, "code"))
+                .map((t) =>
+                  line(
+                    role(t.role),
+                    t.id + " · " + t.paths.join(", "),
+                    statusFor(t.id, t.status),
+                    "code",
+                    t.id,
+                  ),
+                )
                 .join("") +
-              reviews.map(([r, s]) => line(role(r), r, statusFor("review_" + r, s), "users")).join("") +
+              reviews
+                .map(([r, s]) => line(role(r), r, statusFor("review_" + r, s), "users", "review_" + r))
+                .join("") +
               entries(graph.retired || {})
                 .map(([r, n]) => line(role(r), "已退出 · " + n))
                 .join("") || empty(),
@@ -673,6 +593,7 @@
                     r.acceptance + " · " + (r.reason || ""),
                     state.reviews[r.role],
                     "check",
+                    Object.hasOwn(state.reviews, r.role) ? "review_" + r.role : "",
                   ),
                 )
                 .join(""),
@@ -680,13 +601,14 @@
           '<div class="grid2">' +
           panel(
             "独立评审",
-            reviews.map(([r, s]) => line(role(r), r, statusFor("review_" + r, s), "users")).join("") ||
-              empty(),
+            reviews
+              .map(([r, s]) => line(role(r), r, statusFor("review_" + r, s), "users", "review_" + r))
+              .join("") || empty(),
           ) +
           panel(
             "验收检查",
             checks
-              .map(([k, s], i) => line(k, "当前候选版本", statusFor("check_" + i, s), "check"))
+              .map(([k, s], i) => line(k, "", statusFor("check_" + i, s), "check", "check_" + i))
               .join("") || empty(),
           ) +
           "</div>" +
@@ -714,15 +636,15 @@
           ) +
           "</div>" +
           panel(
-            "检测到的检查命令",
-            ana.checks.map((c) => line(c.join(" "), "需审阅后显式执行", "", "check")).join("") || empty(),
+            "检查命令（手动运行）",
+            ana.checks.map((c) => line(c.join(" "), "", "", "check")).join("") || empty(),
           );
       if (id === "history")
         result =
           (state.iteration && !["finished", "abandoned"].includes(state.phase)
             ? panel(
                 "本轮经验",
-                data.lessons.map((x) => line(x, "归档后可供同类任务引用", "", "bolt")).join("") || empty(),
+                data.lessons.map((x) => line(x, "", "", "bolt")).join("") || empty(),
                 canEdit ? btn("learn", "记录经验") : "",
               )
             : "") +
@@ -788,32 +710,22 @@
               .toLowerCase()
               .includes(query),
           )
-          .map(
-            ([k, v]) =>
-              "<article><small>" +
-              html(v.division) +
-              "</small><h3>" +
-              html(v.name) +
-              "</h3><p>" +
-              html(v.description) +
-              "</p><code>" +
-              html(k) +
-              "</code>" +
-              (canEdit
-                ? '<div class="actions topic">' +
-                  ((data.current.required || []).includes(k)
-                    ? tag("必审")
-                    : k in state.reviews
-                      ? btn("retire:" + k, "退出")
-                      : btn("invite:" + k, "加入")) +
-                  (data.events.some((e) => e.role === k)
-                    ? btn("rate:" + k, data.ratings[k] ? data.ratings[k].score + " 分 · 修改评分" : "评分")
-                    : "") +
-                  "</div>"
-                : "") +
-              "</article>",
-          )
-          .join("") || empty("无匹配角色");
+          .map(([k, v]) => {
+            const required = (data.current.required || []).includes(k);
+            const review =
+              canEdit && !required
+                ? k in state.reviews
+                  ? btn("retire:" + k, "退出")
+                  : btn("invite:" + k, "加入")
+                : "";
+            const rating =
+              canEdit && data.events.some((e) => e.role === k)
+                ? btn("rate:" + k, data.ratings[k] ? data.ratings[k].score + " 分 · 修改" : "评分")
+                : "";
+            return `<article><button class="role-info" data-role="${html(k)}"><b>${html(role(k))}</b><small>${html(v.description)}</small></button>
+              ${required ? '<span class="status">必审</span>' : ""}${review}${rating}</article>`;
+          })
+          .join("") || empty("没有匹配的角色");
     }
     function openNode(k) {
       const t = tasks.find((t) => t.id === k);
@@ -839,15 +751,14 @@
                       : x.kind === "review" && x.role === key,
               )
               .at(-1);
-      $("#dtitle").textContent = t
+      const title = t
         ? role(t.role)
         : k === "build"
           ? "实现说明"
           : k.startsWith("check_")
-            ? "验证记录"
+            ? checks[Number(k.slice(6))][0]
             : role(key);
-      $("#body").innerHTML = "<pre></pre>";
-      $("#body pre").textContent =
+      const content =
         [
           status === "stale" ? "已失效，以下是上次交付记录。" : zh[statusFor(k, status)],
           t?.title,
@@ -863,8 +774,11 @@
         ]
           .filter(Boolean)
           .join("\n\n") || "等待记录";
-      $("#ops").innerHTML = canEdit && t ? btn("reopen:" + t.id, "重开此任务及下游") : "";
-      $("dialog").showModal();
+      modal(
+        title,
+        "<pre>" + html(content) + "</pre>",
+        canEdit && t ? btn("reopen:" + t.id, "重开此任务及下游") : "",
+      );
     }
 
     let draft = {},
@@ -878,7 +792,7 @@
       $("#feedback").textContent = "";
       if (!$("dialog").open) $("dialog").showModal();
       else $("#dtitle").focus({ preventScroll: true });
-      $("dialog").scrollTop = 0;
+      $("#body").scrollTop = 0;
     }
     function toast(msg) {
       $("#notice").textContent = msg;
@@ -894,7 +808,7 @@
       try {
         await navigator.clipboard.writeText(text);
         if ($("dialog").open) $("dialog").close();
-        toast("已复制到剪贴板");
+        toast("已复制");
       } catch {
         modal("请手动复制", `<textarea readonly rows="8" id="manual">${html(text)}</textarea>`);
         $("#manual").select();
@@ -903,13 +817,12 @@
     function form() {
       modal(
         "新建需求",
-        `<p>先预览任务和分工，确认后再写入本地项目。</p>
- <label for="request">你想做什么？</label><span class="sub">写清要解决的问题和目标用户。</span>
- <textarea id="request" rows="3" maxlength="2000" placeholder="例如，按租户统计有效席位，避免重复计费。">${html(draft.request)}</textarea>
+        `<label for="request">需求</label>
+ <textarea id="request" rows="3" maxlength="2000" placeholder="按租户统计席位，避免重复计费">${html(draft.request)}</textarea>
  ${studio.flowField(draft.workflow)}
- <label for="criteria">验收条件</label><span class="sub">选填，每行一条可以验证的结果。</span>
- <textarea id="criteria" rows="3" placeholder="同一用户跨项目只计一次&#10;其他租户的管理员不能查看">${html(draft.criteria?.join("\n"))}</textarea>
- <label for="paths">允许任务修改的文件</label><span class="sub">选填，每行一个项目相对路径。留空将按项目结构推断，无法判断时由单人实现。</span>
+ <label for="criteria">验收条件 <span class="sub">选填，每行一条</span></label>
+ <textarea id="criteria" rows="3" placeholder="同一用户跨项目只计一次">${html(draft.criteria?.join("\n"))}</textarea>
+ <label for="paths">可修改的文件 <span class="sub">每行一个相对路径，留空自动推断</span></label>
  <textarea id="paths" rows="2" placeholder="billing.py&#10;test_service.py">${html(draft.paths?.join("\n"))}</textarea>`,
         primary("preview", "预览分工", "graph"),
       );
@@ -935,7 +848,7 @@
         .join("");
       modal(
         "确认分工",
-        `<div class="request">${html(draft.request)}</div><h3 class="topic">工作流 · ${html(x.workflow.name)}</h3><p>${html([...x.workflow.before.map((s) => s.name), "开发 → 评审 → 验证", ...x.workflow.after.map((s) => s.name)].join(" → "))}</p><h3 class="topic">开发任务</h3>${rows || line(role(x.writer), "单人实现，尚未限定文件。需要分工时请返回填写文件路径。", "", "code")}<h3 class="topic">独立评审</h3><p>${html(x.reviews.map(role).join("、"))}</p>${x.risks.map((r) => line(role(r.role), r.acceptance, "", "check")).join("")}<h3 class="topic">验收条件</h3><p>${draft.criteria.map(html).join("<br>") || "需完成项目检查"}</p><p class="topic">创建只保存需求和分工。请在编程工具里发出执行指令。</p>`,
+        `<div class="request">${html(draft.request)}</div><h3 class="topic">工作流 · ${html(x.workflow.name)}</h3><p>${html([...x.workflow.before.map((s) => s.name), "开发 → 评审 → 验证", ...x.workflow.after.map((s) => s.name)].join(" → "))}</p><h3 class="topic">开发任务</h3>${rows || line(role(x.writer), "单人开发。要分工，请返回指定文件。", "", "code")}<h3 class="topic">独立评审</h3><p>${html(x.reviews.map(role).join("、"))}</p>${x.risks.map((r) => line(role(r.role), r.acceptance, "", "check")).join("")}<h3 class="topic">验收条件</h3><p>${draft.criteria.map(html).join("<br>") || "需完成项目检查"}</p><p class="topic">创建后不会自动运行。</p>`,
         '<button id="back">返回修改</button>' + primary("create", "确认创建"),
       );
     }
@@ -994,8 +907,24 @@
       return Object.hasOwn(pages, hash) ? hash : "overview";
     }
     function paint(next) {
+      // Polling should not close a disclosure or move the keyboard user's focus.
+      const before = document.activeElement;
+      const record = (el) => el.dataset.record || el.textContent;
+      const summary = before.matches("#app summary") ? record(before) : null;
+      const focus = before.id
+        ? "#" + CSS.escape(before.id)
+        : ["node", "role", "act", "page"]
+            .map((k) =>
+              before.dataset[k] ? "#app [data-" + k + "=" + CSS.escape(before.dataset[k]) + "]" : "",
+            )
+            .join("");
+      const open = new Set(Array.from(document.querySelectorAll("#app details[open] > summary"), record));
       const query = $("#search")?.value;
       const scroll = $(".flow")?.scrollLeft;
+      if (state.iteration !== next.current.summary?.iteration) {
+        filtered = false;
+        open.clear();
+      }
       data = next;
       sync();
       show(current());
@@ -1004,6 +933,12 @@
         roster();
       }
       if (scroll && $(".flow")) $(".flow").scrollLeft = scroll;
+      if (open.size || summary)
+        document.querySelectorAll("#app details > summary").forEach((el) => {
+          if (open.has(record(el))) el.parentElement.open = true;
+          if (summary === record(el)) el.focus({ preventScroll: true });
+        });
+      if (focus && !before.isConnected && !$("dialog").open) $(focus)?.focus({ preventScroll: true });
     }
     let generation = 0;
     async function submit(b) {
@@ -1035,7 +970,8 @@
         await api("/manage", created ? { action: "create", ...draft } : change);
         if (created) {
           filtered = false;
-          location.hash = "overview";
+          history.replaceState(null, "", "#overview");
+          window.scrollTo(0, 0);
         }
         try {
           paint(await api("/state"));
@@ -1047,14 +983,12 @@
         if (created)
           modal(
             "需求已创建",
-            "<p>复制以下指令，发送给在此项目中打开的编程工具。执行后，回到这里跟踪进度。</p><pre>" +
-              html(promptText()) +
-              "</pre>",
+            "<p>把这段指令发给项目里的编程工具。</p><pre>" + html(promptText()) + "</pre>",
             primary("copyNow", "复制执行指令", "copy"),
           );
         else {
           $("dialog").close();
-          toast("已更新本地迭代");
+          toast("已保存");
         }
       } catch (err) {
         $("#feedback").textContent = err.message;
@@ -1085,13 +1019,12 @@
           )
             return;
           paint(next);
-          if (force) toast("已重新扫描项目");
+          if (force) toast("已刷新");
         }
-        $("#sync").textContent = "自动同步";
-        $("#sync").className = "tag good";
+        $("#sync").textContent = "";
       } catch (e) {
         $("#sync").textContent = "同步暂停";
-        $("#sync").className = "tag warn";
+
         if (force) toast(e.message);
       } finally {
         updating = false;
@@ -1136,6 +1069,14 @@
         location.hash = b.dataset.page;
         window.scrollTo(0, 0);
       }
+      if (b.dataset.role) {
+        const k = b.dataset.role,
+          v = data.catalog[k];
+        modal(
+          role(k),
+          `<p>${html(v.description)}</p><p class="topic">${html(v.division)}</p><code>${html(k)}</code>`,
+        );
+      }
       if (b.dataset.node) openNode(b.dataset.node);
       if (b.dataset.act) action(b.dataset.act);
       switch (b.id) {
@@ -1178,13 +1119,15 @@
         case "pending":
         case "all":
           filtered = b.id === "pending";
-          show("overview");
+          $("#all").setAttribute("aria-pressed", String(!filtered));
+          $("#pending").setAttribute("aria-pressed", String(filtered));
+          $("#taskRows").innerHTML = tracker();
           break;
       }
     });
     __STUDIO_JS__;
     window.onhashchange = () => {
-      if ($("dialog").open && $("dialog [data-studio]")) $("dialog").close();
+      if (!saving && $("dialog").open) $("dialog").close();
       show(current());
       const nav = $("nav");
       const selected = $("nav button.active");

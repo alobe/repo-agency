@@ -204,7 +204,8 @@
       .filter(Boolean)
       .join(" · ");
   }
-  let clipText = "",
+  let copyTimer,
+    clipText = "",
     chosen = null,
     showExample = true;
   function draw() {
@@ -221,10 +222,13 @@
     $("#char-count").textContent = request.value.length + " / 2000";
     $("#path-count").textContent = "";
     error.textContent = "";
+    clearTimeout(copyTimer);
+    copy.textContent = pair("复制方案", "Copy plan");
     $("#copy-feedback").textContent = "";
     $("#manual-copy").hidden = true;
     $("#manual-copy").value = "";
     summary.replaceChildren();
+    const expanded = new Set([...out.querySelectorAll("details[open]")].map((el) => el.dataset.id));
     out.replaceChildren();
     clipText = "";
     copy.disabled = true;
@@ -233,10 +237,7 @@
       ? pair("示例分工", "Sample plan")
       : pair("建议分工", "Suggested team");
     if (!goal) {
-      summary.textContent = pair(
-        "填入需求或点选示例，就能看到推荐团队。",
-        "Write a request or pick an example to preview your team.",
-      );
+      summary.textContent = pair("输入需求或选择示例。", "Enter a request or select an example.");
       return;
     }
     let paths;
@@ -257,19 +258,19 @@
     const waves = batches(paths.length ? tasks : suggest(hits));
     const reviews = [{ ...agencyDefaults.reviewer, id: "reviewer" }, ...hits];
     const summaryText = paths.length
-      ? pair("按文件推测分工", "Estimated from paths")
+      ? pair("根据路径", "By path")
       : hits.length
-        ? pair("按需求推测分工", "Estimated from keywords")
-        : pair("未匹配专项规则，使用默认分工", "No specialist rule matched. Using default roles.");
+        ? pair("根据关键词", "By keyword")
+        : pair("默认分工", "Default roles");
     const count = waves.flat().length;
     const stats = pair(
-      count + " 项任务 · " + reviews.length + " 项独立评审",
+      count + " 项任务 · " + reviews.length + " 项评审",
       count +
         " task" +
         (count === 1 ? "" : "s") +
         " · " +
         reviews.length +
-        " independent review" +
+        " review" +
         (reviews.length === 1 ? "" : "s"),
     );
     summary.append(node("strong", stats), node("span", summaryText));
@@ -288,13 +289,20 @@
         const brief = detail ? pair(detail[1], detail[2]) : info.name;
         const hit = hits.find((h) => h.role === t.role);
         const meta = t.paths.length ? t.paths.join(" · ") : hit ? reason(hit) : "";
-        const row = node("div", null, "assignment");
-        const head = node("div", null, "role-line");
+        const row = node(meta ? "details" : "div", null, "assignment");
+        const head = node("span", null, "role-line");
         head.append(node("strong", title(t.role)), node("code", t.id));
         if (t.depends.length)
           head.append(node("span", pair("等待 ", "After ") + t.depends.join(", "), "dependency"));
-        row.append(head, node("p", brief));
-        if (meta) row.append(node("span", meta, "evidence"));
+        if (meta) {
+          row.dataset.id = t.role;
+          if (expanded.has(t.role)) row.open = true;
+          const summary = node("summary");
+          const info = node("span");
+          info.append(head, node("span", brief, "role-brief"));
+          summary.append(info);
+          row.append(summary, node("span", meta, "evidence"));
+        } else row.append(head, node("span", brief, "role-brief"));
         section.append(row);
         lines.push(
           "- " + [...head.children].map((el) => el.textContent).join(" ") + " (" + t.role + ")",
@@ -306,6 +314,8 @@
     });
     const label = pair("独立评审与验收", "Independent reviews and checks");
     const review = node("details", null, "review-list");
+    review.dataset.id = "reviews";
+    if (expanded.has("reviews")) review.open = true;
     review.append(
       node("summary", label),
       node("p", pair("评审与开发由不同的人执行。", "Reviewers must be independent of implementers.")),
@@ -328,17 +338,7 @@
       "核对真实依赖并安排独立评审，所有必需检查通过后再归档。",
       "Check real dependencies and assign independent reviewers. Archive only after the required checks pass.",
     );
-    review.append(node("p", last));
-    out.append(
-      node(
-        "p",
-        pair("独立评审人选", "Independent reviewers") +
-          " · " +
-          reviews.map((item) => title(item.role)).join(pair("、", ", ")),
-        "review-names",
-      ),
-      review,
-    );
+    out.append(review);
     clipText = lines.concat("", last).join("\n");
     copy.disabled = false;
   }
@@ -388,11 +388,15 @@
     const field = $("#manual-copy");
     try {
       await navigator.clipboard.writeText(text);
-      if (text === clipText)
-        $("#copy-feedback").textContent = pair(
-          "分工和验收条件已复制。",
-          "Plan and acceptance checks copied.",
-        );
+      if (text === clipText) {
+        field.hidden = true;
+        $("#copy-feedback").textContent = "";
+        copy.textContent = pair("已复制", "Copied");
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copy.textContent = pair("复制方案", "Copy plan");
+        }, 2000);
+      }
     } catch {
       if (text !== clipText) return;
       field.hidden = false;
@@ -404,8 +408,8 @@
   };
   function translate() {
     request.placeholder = pair(
-      "例如，为管理员增加数据导出，手机号需要脱敏。",
-      "For example, let admins export data and mask phone numbers.",
+      "例如，导出用户列表时隐藏手机号。",
+      "For example, mask phone numbers in exported user lists.",
     );
     $("#manual-copy").setAttribute("aria-label", pair("手动复制方案", "Copy plan manually"));
     if (chosen !== null) request.value = pair(...samples[chosen]);

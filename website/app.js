@@ -2,95 +2,123 @@
 const $ = (s) => document.querySelector(s);
 let en = false,
   stage = 1,
+  selectedTask = null,
   windows = false;
 const pair = (zh, english) => (en ? english : zh);
 const labels = {
-  ready: ["就绪", "Ready"],
+  ready: ["可开始", "Ready"],
   waiting: ["等待依赖", "Waiting"],
-  active: ["执行中", "Running"],
-  done: ["已完成", "Done"],
+  active: ["进行中", "Running"],
+  done: ["完成", "Done"],
   pending: ["待处理", "Pending"],
   fix: ["需返工", "Rework"],
-  stale: ["已失效", "Expired"],
+  stale: ["需重审", "Expired"],
   passed: ["通过", "Passed"],
 };
 const scenes = [
   [
-    ["从文件依赖开始分工", "Plan from file dependencies"],
-    [
-      "目标是同一租户下的有效用户只计费一次。权限和计费各有负责人，测试依赖两边的结果。",
-      "Bill each active user once per tenant. Assign access and billing separately. The test task needs both results.",
-    ],
+    ["按文件分工", "Assign files"],
+    ["同一租户内，每位用户只计费一次。", "Count each user once per tenant."],
     [0, 0, 0],
     ["ready", "ready", "waiting", "pending", "pending"],
   ],
   [
-    ["权限和计费，可以同时开发", "Build two changes in parallel"],
-    [
-      "两位助手各自在独立的 Git 工作树里修改文件。权限和计费互不依赖，等两边都完成，再跑集成测试。",
-      "Two agents work on separate files in isolated Git worktrees. Integration tests wait for both changes.",
-    ],
+    ["并行开发", "Work in parallel"],
+    ["权限和计费各用一个工作树，合并后再测试。", "Merge access and billing changes before testing."],
     [0, 0, 0],
     ["active", "active", "waiting", "pending", "pending"],
   ],
   [
-    ["三位评审，检查同一版代码", "Review the same code"],
-    [
-      "实现完成后，代码和权限评审已通过。计费评审发现一名用户加入两个项目会多计一个席位，要求返工。",
-      "Code and access reviews pass. The billing reviewer finds that a user in two projects is counted twice and requests a fix.",
-    ],
+    ["计费评审未通过", "Billing review failed"],
+    ["同一用户加入两个项目时，系统会重复计费。", "A user in two projects gets billed twice."],
     [3, 2, 0],
     ["done", "done", "done", "fix", "pending"],
   ],
   [
-    ["重开计费，保留权限成果", "Reopen only affected work"],
-    [
-      "计费和依赖它的测试需要重做。权限代码仍然有效。修改后要重新评审，旧版本的通过记录不能用于归档。",
-      "Reopen billing and its downstream tests. Keep the access change. The updated code needs fresh reviews before it can be archived.",
-    ],
+    ["修复重复计费", "Fix double billing"],
+    ["保留权限改动，修正计费逻辑后重跑测试。", "Keep the access change. Fix billing and rerun tests."],
     [1, 0, 0],
     ["done", "active", "waiting", "stale", "pending"],
   ],
   [
-    ["证据齐全，再归档", "Archive with evidence"],
-    [
-      "去重逻辑通过了独立复审，项目测试也已通过。检查交接记录，确认本轮目标和验收条件都已满足，就可以归档。",
-      "Fresh reviews approve the fix, and the project tests pass. Read the handoff and confirm the acceptance criteria before archiving.",
-    ],
+    ["可以归档", "Ready to archive"],
+    ["复审和测试均通过。归档前请核对交接记录。", "All checks passed. Read the handoff before archiving."],
     [3, 3, 1],
     ["done", "done", "done", "passed", "passed"],
   ],
 ];
 const roles = [
-  ["身份与权限", "Access", "access.py"],
-  ["计费与支付", "Billing", "billing.py"],
-  ["自动化测试", "Tests", "test_service.py"],
-  ["独立评审", "Review", null],
-  ["项目验收", "Checks", "unit"],
+  [
+    "身份与权限",
+    "Access",
+    "access.py",
+    "只允许查询当前租户的成员。",
+    "Limit access to members of the current tenant.",
+  ],
+  [
+    "计费与支付",
+    "Billing",
+    "billing.py",
+    "按用户去重，排除停用账号。",
+    "Count unique active users across projects.",
+  ],
+  [
+    "自动化测试",
+    "Tests",
+    "test_service.py",
+    "覆盖跨项目、跨租户和停用账号。",
+    "Test multiple projects, tenants and disabled users.",
+  ],
+  [
+    "独立评审",
+    "Review",
+    null,
+    "由三位评审员分别核对代码、权限和计费。",
+    "Check code, access and billing independently.",
+  ],
+  [
+    "项目验收",
+    "Checks",
+    "unit",
+    "对最终代码运行单元测试。",
+    "Run unit tests against the reviewed changes.",
+  ],
 ];
 function select(container, index) {
   document
     .querySelectorAll(container + " button")
     .forEach((el, i) => el.setAttribute("aria-pressed", String(i === index)));
 }
+function showTask(index) {
+  selectedTask = index;
+  document.querySelectorAll(".task").forEach((row, i) => {
+    row.setAttribute("aria-pressed", String(i === index));
+  });
+  const role = roles[index];
+  const [title, body] = scenes[stage];
+  $("#story-title").textContent = role ? pair(role[0], role[1]) : pair(...title);
+  $("#story-text").textContent = role ? pair(role[3], role[4]) : pair(...body);
+}
 function render() {
-  const [title, body, counts, statuses] = scenes[stage];
+  const [, , counts, statuses] = scenes[stage];
   select("#phases", stage);
-  $("#story-title").textContent = pair(...title);
-  $("#story-text").textContent = pair(...body);
   $("#next").textContent = stage === 4 ? pair("重新演示", "Start over") : pair("下一阶段", "Next stage");
   $("#meters").innerHTML = counts
     .map((n, i) => {
       const total = i === 2 ? 1 : 3;
-      return `<div>${pair(["开发", "评审", "验收"][i], ["Build", "Review", "Checks"][i])}<b>${n} / ${total}</b><i style="--value:${(n / total) * 100}%"></i></div>`;
+      return `<div>${pair(["开发", "评审", "验收"][i], ["Build", "Review", "Checks"][i])}<b>${n} / ${total}</b></div>`;
     })
     .join("");
   $("#tasks").innerHTML = roles
     .map(([zh, english, file], i) => {
       const status = statuses[i];
-      return `<div class="task"><strong>${pair(zh, english)}</strong><code>${file || pair("代码 · 权限 · 计费", "Code · Access · Billing")}</code><span class="status ${status === "passed" ? "done" : status === "stale" ? "fix" : status}">${pair(...labels[status])}</span></div>`;
+      return `<button class="task" aria-controls="story"><strong>${pair(zh, english)}</strong><code>${file || pair("代码、权限、计费", "Code, access, billing")}</code><span class="status ${status === "stale" ? "fix" : status}">${pair(...labels[status])}</span></button>`;
     })
     .join("");
+  document.querySelectorAll(".task").forEach((row, i) => {
+    row.onclick = () => showTask(i === selectedTask ? null : i);
+  });
+  showTask(selectedTask);
 }
 let timer;
 function command() {
@@ -123,6 +151,9 @@ const title = document.title;
 function language() {
   document.documentElement.lang = pair("zh-CN", "en");
   document.title = pair(title, "Repo Agency · Coordinate coding agents in your repository");
+  $("#phases").setAttribute("aria-label", pair("示例阶段", "Workflow"));
+  $("#platform").setAttribute("aria-label", pair("操作系统", "Operating system"));
+  $("#sections").setAttribute("aria-label", pair("导航", "Navigation"));
   menu.setAttribute("aria-label", pair("导航菜单", "Navigation menu"));
   $("#lang").textContent = pair("EN", "中文");
   $("#lang").setAttribute("aria-label", pair("Switch to English", "切换为中文"));
@@ -139,11 +170,13 @@ document.querySelectorAll("#phases button").forEach(
   (b, i) =>
     (b.onclick = () => {
       stage = i;
+      selectedTask = null;
       render();
     }),
 );
 $("#next").onclick = () => {
   stage = (stage + 1) % scenes.length;
+  selectedTask = null;
   render();
 };
 document.querySelectorAll("#platform button").forEach(
@@ -163,7 +196,7 @@ $("#copy").onclick = async () => {
     const selection = window.getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
-    $("#copy").textContent = pair("请手动复制", "Copy manually");
+    $("#copy").textContent = pair("手动复制", "Select text");
   }
   clearTimeout(timer);
   timer = setTimeout(command, 2200);

@@ -1,14 +1,14 @@
 # Repo Agency
 
 [![CI](https://github.com/alobe/repo-agency/actions/workflows/ci.yml/badge.svg)](https://github.com/alobe/repo-agency/actions/workflows/ci.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-6741df)](LICENSE)
+[![MIT](https://img.shields.io/badge/license-MIT-6441cf)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/downloads/)
 
-[简体中文](README.md) · **English** · [Website](https://repo-agency.wang-2014.chatgpt.site/) · [Releases](https://github.com/alobe/repo-agency/releases/latest) · [Examples](examples/README.md) · [Workbench guide](docs/design-2.1.md)
+[简体中文](README.md) · **English** · [Website](https://repo-agency.wang-2014.chatgpt.site/) · [Releases](https://github.com/alobe/repo-agency/releases/latest) · [Examples](examples/README.md) · [Workbench guide](docs/design-2.2.md)
 
 Coordinate Codex, Claude Code, DeepSeek Harness and other agents in an existing repository. Repo Agency selects specialists using the request, file dependencies and actual changes. Independent tasks run in disposable Git worktrees. Reviews and checks apply to the same candidate, including uncommitted changes. Switch hosts and resume in the same working directory.
 
-**2.1.0** · Python 3.10+ standard library · 284 offline roles · 12 editable risk rules · Local workbench, CLI, project skill and MCP
+**2.2.0** · Python 3.10+ standard library · 284 offline roles · 12 editable risk rules · Local workbench, CLI, project skill and MCP
 
 ![Development, reviews and verification for a multi-tenant seat billing iteration](docs/assets/dashboard.png)
 

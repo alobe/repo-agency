@@ -21,6 +21,12 @@ git diff --check
 
 修改派工、工作树或验收逻辑时，建议构建后再运行[离线演示](examples/README.md)。`python3 examples/parallel.py` 需要 Git，`python3 examples/demo.py` 需要 POSIX 环境。两者在临时项目中模拟代理，无需模型账户。请核对跳过的测试，区分模拟验证和真实宿主验证。
 
+修改工作台时，可选运行浏览器回归测试。测试在临时目录里创建项目，检查窄屏和桌面上的整行点击、弹窗、筛选、同步和键盘焦点。需要在开发环境安装 Python 的 `playwright` 包和 Chromium。运行时不需要这两项依赖。
+
+```sh
+python3 -B tools/check_workbench.py
+```
+
 ## 提交 Pull Request
 
 - 每个 PR 聚焦一个问题，说明行为变化、关联 Issue、验证命令和结果，标明未覆盖的平台或场景。

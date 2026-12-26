@@ -7,84 +7,11 @@ const studio = (() => {
     backlog: backlogView,
     schedule: scheduleView,
   };
-  const captions = {
-    agent: "创建项目专家，定义职责、触发条件和工具偏好。",
-    library: "管理项目资料，按角色提供给任务书。",
-    workflow: "编排开发前的工作和交付前的签核。",
-    backlog: "分配独立 Git 工作区，跟踪多项需求。",
-    schedule: "查看本轮调用、用量和历史执行表现。",
-  };
-  // Line icons are local so both live and exported views need no network assets.
-  const paths = {
-    spark: "M10 3Q10 10 3 11q7 1 7 9 1-8 8-9-7-1-8-8ZM19 2v5m-2.5-2.5h5m-2 11v5m-2.5-2.5h5",
-    upload: "M4 14v6h16v-6M12 15V3m-5 5 5-5 5 5",
-    download: "M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5",
-    pencil: "m4 16 12-12q1.5-1.5 3 0l1 1q1.5 1.5 0 3L8 20l-5 1ZM14 6l4 4",
-    find: "M17 10a7 7 0 1 0-14 0 7 7 0 0 0 14 0Zm-2 5 6 6",
-    layout: "M3 4h8v16H3zM15 4h6v6h-6zM15 14h6v6h-6z",
-    circle: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v5m0-9v.3",
-    pause: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10 9v6m4-6v6",
-    play: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10 8.5l5 3.5-5 3.5Z",
-    tune: "M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Zm5 10a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z",
-    ledger: "M5 3h14v18l-3.5-2.2-3.5 2.2-3.5-2.2L5 21ZM9 8h6m-6 4h3m3 0h.25",
-    store: "M4 6a8 3 0 0 1 16 0v12a8 3 0 0 1-16 0ZM4 6a8 3 0 0 0 16 0M4 12a8 3 0 0 0 16 0",
-    plug: "M4 3h6v6H4zM14 15h6v6h-6zM7 9v6q0 3 3 3h4m3-3V9q0-3-3-3h-4",
-    lab: "M8 3h8M10 3v6L4 19q-1 2 1 2h14q2 0 1-2L14 9V3M8 13h8",
-    bot: "M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2Zm4 5v3m6-3v3M12 7V3m-1 0h2",
-    layers: "m3 7 9-4 9 4-9 4Zm0 5 9 4 9-4M3 17l9 4 9-4",
-    route:
-      "M5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm14 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM7.5 5.5H17a3.25 3.25 0 0 1 0 6.5H7a3.25 3.25 0 1 0 0 6.5h9.5",
-    pulse: "M2 12h5l3-8 4 16 3-8h5",
-    coin: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm3-12h-4a1.5 1.5 0 1 0 0 3h2a1.5 1.5 0 1 1 0 3H9m3-8v2m0 6v2",
-    charts: "M4 19V9m5 10V4m5 15v-7m5 7V6",
-    ok: "m5 12 4 4 10-10",
-    done: "M21 12a9 9 0 1 1-9-9q3 0 5 1.6M8 11l3.5 3.5L21 5",
-    tray: "M3 13 6 5h12l3 8v6H3Zm0 0h5l1.5 2h5l1.5-2h5",
-    skill: "m12 2 9 5v10l-9 5-9-5V7Zm0 10L3 7m9 5 9-5m-9 5v10",
-    bin: "M3 6h18m-12 0V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7",
-    arrow: "M4 12h16m-6-6 6 6-6 6",
-  };
-  const mark = (key) =>
-    Object.hasOwn(paths, key)
-      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`
-      : icon(key);
-  const glyphs = {
-    导入角色: "upload",
-    一句话创建: "spark",
-    选择模板: "layout",
-    编辑成员: "users",
-    导入团队: "upload",
-    导出团队: "download",
-    编辑: "pencil",
-    配置: "tune",
-    停用: "pause",
-    启用: "play",
-    版本: "history",
-    发现项目技能: "find",
-    添加: "plus",
-    查看与编辑: "pencil",
-    删除: "bin",
-    复制为新模板: "copy",
-    复制步骤任务书: "copy",
-    登记确认: "ok",
-    并行上限: "tune",
-    导入需求: "upload",
-    交接与进度: "route",
-    开始: "play",
-    刷新进度: "reload",
-    预算与隐私: "tune",
-    生成草稿: "spark",
-    确认已完成: "ok",
-  };
-  const badge = (name, tone = "") => `<span class="st-face ${tone}">${mark(name)}</span>`;
-  const amount = (n) => `<span class="st-count">${html(n)}</span>`;
-  const blank = (key, title, detail) =>
-    `<div class="st-empty">${badge(key)}<h3>${html(title)}</h3><p>${html(detail)}</p></div>`;
-  const block = (title, key, body, action = "", count) =>
-    `<div class="panel st-block"><div class="panelhead"><h2>${mark(key)}${html(title)}${count == null ? "" : amount(count)}</h2>${action}</div>${body}</div>`;
+  const blank = (title) => `<p class="st-empty">${html(title)}</p>`;
+  const block = (title, body, action = "") =>
+    `<div class="panel st-block"><div class="panelhead"><h2>${html(title)}</h2>${action}</div>${body}</div>`;
   function show(title, body, ops) {
     modal(title, `<div class="st-form">${body}</div>`, ops);
-    $("#body").scrollTop = 0;
   }
   let model,
     revision,
@@ -118,32 +45,27 @@ const studio = (() => {
       v,
     )}</select>`;
   const pair = (a, b) => `<div class="st-fields">${a}${b}</div>`;
-  const note = (msg, key = "circle") => `<div class="st-callout">${mark(key)}<p>${html(msg)}</p></div>`;
+  const note = (msg) => `<p class="st-note">${html(msg)}</p>`;
   const controls = (...items) => `<div class="st-actions">${items.join("")}</div>`;
   const actions = new Map();
-  let buttonId = 0;
-  function button(label, fn, primary = false, glyph = glyphs[label]) {
+  let buttonId = 0,
+    roleLimit = 12;
+  function button(label, fn, primary = false, glyph = "") {
     const id = ++buttonId;
     actions.set(id, fn);
-    return `<button data-studio="${id}" class="st-action ${primary ? "primary" : ""}">${glyph ? mark(glyph) : ""}${html(label)}</button>`;
+    return `<button data-studio="${id}" class="st-action${primary ? " primary" : ""}">${glyph ? icon(glyph) : ""}${html(label)}</button>`;
   }
   const add = (label, fn) => button(label, fn, true, "plus");
-  const item = (title, desc, buttons = "", status = "", glyph = "") =>
-    `<div class="st-item">${glyph ? badge(glyph) : ""}<article><h3>${html(title)}</h3>${desc ? `<p>${html(desc)}</p>` : ""}</article>${status ? tag(status) : ""}${buttons}</div>`;
-  const tiles = (body, kind = "") => `<div class="st-grid ${kind}">${body}</div>`;
-  const tile = (body, kind = "") => `<article class="st-tile ${kind}">${body}</article>`;
+  const statusText = (status) => (status ? tag(status) : "");
+  const item = (title, desc, buttons = "", status = "") =>
+    `<div class="st-item${buttons ? " st-open" : ""}"><article><h3>${html(title)}</h3>${desc ? `<p>${html(desc)}</p>` : ""}</article>${statusText(status)}${buttons}</div>`;
   const metrics = (arr) =>
-    tiles(
-      arr
-        .map(([label, value, sub, glyph, tone]) =>
-          tile(
-            `<div class="st-metric">${badge(glyph, tone)}${html(label)}</div><strong>${html(value)}</strong><small>${html(sub)}</small>`,
-          ),
-        )
-        .join(""),
-      "st-metrics",
-    );
-  const overline = (t, key) => `<span class="st-kicker">${mark(key)}${html(t)}</span>`;
+    `<dl class="st-metrics">${arr
+      .map(
+        ([label, value, sub]) =>
+          `<div><dt>${html(label)}</dt><dd>${html(value)}${sub ? `<small>${html(sub)}</small>` : ""}</dd></div>`,
+      )
+      .join("")}</dl>`;
   const checked = (id) =>
     Array.from(document.querySelectorAll("#st-" + id + " input:checked"), (e) => e.value);
   const choices = (id, a, v = []) =>
@@ -153,49 +75,118 @@ const studio = (() => {
   const ask = (title, details, fn, label = "确认") =>
     show(title, `<p>${html(details)}</p>`, button(label, fn, true));
   const post = (action, body) => api("/studio/" + domain, { action, data: body, revision });
-  async function save(action, body, message = "已保存到本地项目") {
+  async function save(action, body, message = "已保存") {
     const result = await post(action, body);
     $("dialog").close();
-    if (domain === "agent") {
+    if (
+      domain === "agent" &&
+      ((action === "save" && !model.roles.some((r) => r.id === body.id)) || action === "import")
+    ) {
+      roleLimit = 12;
       filter = "";
       scope = "all";
     }
     try {
       paint(await api("/state"));
     } catch {
-      toast("已保存，重新读取项目时出错，请刷新");
+      toast("已保存，请刷新查看");
       return;
     }
     toast(message);
     return result;
   }
-  function setHeading(ops) {
-    $("#heading").innerHTML =
-      `<div><div class="title"><h1>${pages[domain]}</h1></div><p>${captions[domain]}</p></div>${ops}`;
+  // Render the actual toolbar up front so narrow screens reserve the correct height.
+  function toolbar(key) {
+    const groups = {
+      agent: () =>
+        controls(
+          button("导入角色", importRole),
+          button("一句话创建", describe),
+          add("新建角色", () => editRole({})),
+        ),
+      library: () =>
+        controls(
+          button("发现项目技能", discover),
+          add("添加资料", () => resourceForm({})),
+        ),
+      workflow: () => controls(add("新建工作流", () => flowForm({ before: [], after: [] }))),
+      backlog: () =>
+        controls(
+          button("并行上限", concurrency),
+          button("导入需求", importRequests),
+          add("加入需求", () => queue({})),
+        ),
+      schedule: () => controls(button("预算与隐私", budget, true)),
+    };
+    $("#heading").innerHTML = `<h1 data-st-page="${key}">${pages[key]}</h1>${groups[key]()}`;
   }
   async function open(key) {
     const id = ++seq;
+    const refresh = $("#heading h1")?.dataset.stPage === key && $("#app").dataset.loaded === key;
     domain = key;
-    setHeading("");
-    $("#app").innerHTML = empty("读取本地项目…");
+    if (!refresh) {
+      actions.clear();
+      delete $("#app").dataset.loaded;
+      toolbar(key);
+      $("#heading .st-actions").inert = true;
+      $("#app").innerHTML = skeleton();
+    }
     try {
       const response = await api("/studio/" + key);
       if (id !== seq || current() !== key) return;
+      if (refresh && (response.revision === revision || $("dialog").open)) return;
+      const focused = document.activeElement;
+      const row = focused.closest("[data-st-row]");
+      const index = row && Array.from(row.querySelectorAll("button")).indexOf(focused);
+      const pos = focused.selectionStart;
+      if (refresh) {
+        // Toolbar handlers use the current model and can keep their original focus.
+        const keep = new Set(
+          Array.from(document.querySelectorAll("#heading [data-studio]"), (b) => Number(b.dataset.studio)),
+        );
+        for (const k of actions.keys()) if (!keep.has(k)) actions.delete(k);
+      }
       model = response.data;
       revision = response.revision;
-      actions.clear();
       views[key]();
+      $("#app").dataset.loaded = key;
+      $("#heading .st-actions").inert = false;
+      if (refresh && !focused.isConnected) {
+        const next = row
+          ? document
+              .querySelector(`[data-st-row="${CSS.escape(row.dataset.stRow)}"]`)
+              ?.querySelectorAll("button")[index]
+          : document.getElementById(focused.id);
+        next?.focus({ preventScroll: true });
+        if (pos != null && next) next.setSelectionRange(pos, focused.selectionEnd);
+      }
     } catch (e) {
-      if (id === seq && current() === key) $("#app").innerHTML = empty(e.message);
+      if (id !== seq || current() !== key) return;
+      if (refresh) toast(e.message);
+      else $("#app").innerHTML = empty(e.message);
     }
   }
   document.addEventListener("click", async (ev) => {
+    // Keep links, secondary controls and text selection independent of row activation.
+    if (
+      !ev.target.closest("button, a, input, label, select, textarea") &&
+      !window.getSelection()?.toString()
+    ) {
+      const row = ev.target.closest(".st-open");
+      if (row) {
+        const target = row.querySelector("button");
+        target?.focus({ preventScroll: true });
+        target?.click();
+        return;
+      }
+    }
     const b = ev.target.closest("button[data-studio]");
     if (!b || !token || saving) return;
     const fun = actions.get(Number(b.dataset.studio));
     if (!fun) return;
     generation++;
-    b.disabled = saving = true;
+    saving = true;
+    b.setAttribute("aria-busy", "true");
     $("#feedback").textContent = "";
     try {
       await fun();
@@ -203,7 +194,8 @@ const studio = (() => {
       if ($("dialog").open) $("#feedback").textContent = err.message;
       else toast(err.message);
     } finally {
-      b.disabled = saving = false;
+      b.removeAttribute("aria-busy");
+      saving = false;
     }
   });
   function textUpload(id, label, accept = "") {
@@ -226,49 +218,25 @@ const studio = (() => {
     ["both", "开发和评审"],
   ];
   const byName = (a) => a.map(role).join("、");
-  // The lines share the same anchor, so the artwork scales with the two banners.
-  const art = `<svg class="st-orbit" aria-hidden="true" viewBox="0 0 480 240" fill="none">
-    <g transform="translate(290 123) rotate(-25)" stroke="currentColor">
-      ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<ellipse rx="209" ry="${78 + i * 4}" transform="rotate(${i * 5})" opacity="${0.75 - i * 0.045}"/>`).join("")}
-      <g fill="white"><circle cx="-209" cy="0" r="3"/><circle cx="-165" cy="-48" r="2"/><circle cx="138" cy="68" r="3"/></g>
-    </g></svg>`;
-  function avatar(r) {
-    const key = r.id + " " + r.name;
-    if (/billing|payment|finance|计费|财务/.test(key)) return badge("ledger");
-    if (/data|migration|sql|数据/.test(key)) return badge("store", "st-blue");
-    if (/api|platform|接口/.test(key)) return badge("plug", "st-rose");
-    if (/security|identity|安全|审计/.test(key)) return badge("check", "st-iris");
-    if (/test|qa-|测试/.test(key)) return badge("lab", "st-blue");
-    if (/^engineering-ai-|automation|智能/.test(key)) return badge("bot");
-    if (/design|设计/.test(key)) return badge("pencil", "st-rose");
-    if (/engineering-|开发/.test(key)) return badge("code", "st-iris");
-    return badge("agent");
-  }
   function agentsView() {
-    setHeading(
-      controls(
-        button("导入角色", importRole),
-        button("一句话创建", describe),
-        add("新建角色", () => editRole({})),
-      ),
-    );
     const team = model.team,
       mine = model.roles.filter((r) => r.source !== "builtin" || r.version);
-    $("#app").innerHTML = `<div class="st-feature">${art}
-      <div class="st-split"><article>${overline("常驻评审团队" + (team.length ? " · " + team.length + " 位" : ""), "users")}
-        <h2 title="${html(byName(team))}">${team.length ? html(byName(team.slice(0, 3))) + (team.length > 3 ? " 等" : "") : "为下一轮选好固定评审"}</h2>
-        <p>常驻成员每轮评审，其他专家按风险自动加入。</p>
-      </article>${controls(button("选择模板", teamTemplates), button("编辑成员", editTeam), button("导入团队", importTeam), team.length ? button("导出团队", exportTeam) : "")}</div></div>
-    <div class="st-split st-directory"><div class="st-name"><h2>角色目录 <span id="st-count" class="st-count" aria-live="polite"></span></h2><p>项目已配置 ${mine.length} 位</p></div>
-    <div class="st-filter"><div class="st-find">${mark("find")}<input id="st-filter" type="search" aria-label="搜索角色" placeholder="搜索角色名、关键词或 ID" value="${html(filter)}"></div><select aria-label="筛选角色" id="st-scope">${options(
-      [
-        ["all", "全部角色"],
-        ["mine", "本项目配置"],
-        ["builtin", "内置角色"],
-        ["disabled", "已停用"],
-      ],
-      scope,
-    )}</select></div></div><div id="st-results"></div>`;
+    $("#app").innerHTML = `<div class="st-team st-open" data-st-row="@team">
+      <article><h2>常驻评审</h2><p title="${html(byName(team))}">${team.length ? html(byName(team.slice(0, 3))) + (team.length > 3 ? " 等 " + team.length + " 人" : "") : "按需求选择评审员"}</p></article>
+      ${controls(button("编辑成员", editTeam), button("选择模板", teamTemplates), button("导入团队", importTeam), team.length ? button("导出团队", exportTeam) : "")}
+    </div>
+    <div class="st-directory"><div class="st-filter">
+      <input id="st-filter" type="search" aria-label="搜索角色" placeholder="搜索角色、关键词或 ID" value="${html(filter)}">
+      <select aria-label="筛选角色" id="st-scope">${options(
+        [
+          ["all", "全部角色"],
+          ["mine", "本项目配置"],
+          ["builtin", "内置角色"],
+          ["disabled", "已停用"],
+        ],
+        scope,
+      )}</select><span id="st-count" aria-live="polite"></span>
+    </div><div id="st-results" class="panel st-block"></div></div>`;
     const rank = (r) =>
       r.source !== "builtin" || r.version
         ? 4
@@ -281,6 +249,7 @@ const studio = (() => {
               : 0;
     const start = buttonId;
     function search(count = 12) {
+      roleLimit = count;
       for (const k of actions.keys()) if (k > start) actions.delete(k);
       filter = $("#st-filter").value;
       scope = val("scope");
@@ -295,45 +264,50 @@ const studio = (() => {
               .includes(filter.toLowerCase()),
         )
         .sort((a, b) => rank(b) - rank(a));
-      $("#st-count").textContent = results.length;
-      $("#st-results").innerHTML = results.length
-        ? tiles(
-            results
-              .slice(0, count)
-              .map((r) =>
-                tile(
-                  `<div class="st-avatar">${avatar(r)}<div><h3>${html(r.name)}</h3><small title="${html(r.id)}">${html(r.id)}</small></div></div>
-       <div class="st-labels">
-         <span class="st-tag ${r.source === "builtin" ? "" : "st-purple"}">${{ project: "项目角色", markdown: "Markdown", builtin: "内置角色" }[r.source]}${r.version ? " · v" + html(r.version) : ""}</span>
-         <span class="st-tag ${r.enabled ? "" : "st-amber"}">${!r.enabled ? "已停用" : html(modes.find((m) => m[0] === r.mode)?.[1])}</span>
-         ${team.includes(r.id) ? `<span class="st-tag st-purple">${mark("users")}常驻</span>` : ""}
-       </div>
-       <p class="st-description" title="${html(r.description)}">${html(r.description)}</p>
-       ${r.skills.length + r.knowledge.length || r.runtime ? `<small class="st-bindings">${[r.skills.length ? r.skills.length + " 项技能" : "", r.knowledge.length ? r.knowledge.length + " 份资料" : "", r.runtime].filter(Boolean).map(html).join(" · ")}</small>` : ""}
-       ${controls(
-         button(r.source === "project" ? "编辑" : "配置", () => editRole(r)),
-         button(r.enabled ? "停用" : "启用", () =>
-           ask(r.enabled ? "停用角色" : "启用角色", r.name + " · 修改角色会让当前迭代的旧证据失效。", () =>
-             save(r.enabled ? "disable" : "enable", { id: r.id }),
-           ),
-         ),
-         r.version ? button("版本", () => history(r)) : "",
-       )}`,
-                  "st-role",
-                ),
-              )
-              .join(""),
-          ) + (results.length > count ? button("显示更多", () => search(count + 24)) : "")
-        : blank("find", "没有匹配的角色", "换个关键词，或选择「全部角色」重新搜索。");
+      $("#st-count").textContent = results.length + " 个角色";
+      $("#st-results").innerHTML =
+        results
+          .slice(0, count)
+          .map((r) => {
+            const meta = [
+              { project: "项目角色", markdown: "Markdown" }[r.source],
+
+              team.includes(r.id) ? "常驻" : "",
+              r.skills.length ? r.skills.length + " 项技能" : "",
+              r.knowledge.length ? r.knowledge.length + " 份资料" : "",
+              r.runtime,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            return `<div class="st-item st-open st-role" data-st-row="${html(r.id)}">
+          <article><h3>${html(r.name)} ${meta ? `<small>${html(meta)}</small>` : ""}</h3>
+            <p title="${html(r.id + " · " + r.description)}">${html(r.description || r.id)}</p>
+          </article>
+          ${r.enabled ? `<span class="st-status">${html(modes.find(([m]) => m === r.mode)?.[1])}</span>` : '<span class="st-status st-exception">已停用</span>'}
+          ${controls(
+            button(r.source === "project" ? "编辑" : "配置", () => editRole(r)),
+            r.version ? button("版本", () => history(r)) : "",
+            button(r.enabled ? "停用" : "启用", () =>
+              ask(
+                r.enabled ? "停用角色" : "启用角色",
+                r.name + (active ? " · 修改后需重新验收。" : ""),
+                () => save(r.enabled ? "disable" : "enable", { id: r.id }),
+              ),
+            ),
+          )}
+        </div>`;
+          })
+          .join("") + (results.length > count ? button("显示更多", () => search(count + 24)) : "") ||
+        blank("没有匹配的角色");
     }
     $("#st-filter").oninput = () => search();
     $("#st-scope").onchange = () => search();
-    search();
+    search(roleLimit);
   }
   function describe() {
     show(
       "一句话创建角色",
-      `<p>用本地规则生成草稿。用引号标出希望匹配的业务词。</p>${area("brief", "你希望谁来做什么？", "", "例如，支付对账专家，负责检查「退款」和「重复扣款」，关注 billing/*.py。", 5)}`,
+      `<p>用引号标出触发词。</p>${area("brief", "你希望谁来做什么？", "", "例如，支付对账专家，负责检查「退款」和「重复扣款」，关注 billing/*.py。", 5)}`,
       button(
         "生成草稿",
         async () => {
@@ -347,7 +321,7 @@ const studio = (() => {
   function importRole() {
     show(
       "导入角色",
-      `<p>仅提取角色文字。确认前不会写入，权限和工具需重新选择。</p>${select("format", "格式", ["auto", "markdown", "agency", "claude", "codex", "dsh"], "auto")}${model.discovered.length ? select("found", "已发现的项目角色", [["", "从文件或文本导入"], ...model.discovered.map((r) => [r.path, r.path])], "") : ""}${textUpload("text", "本机文件", ".md,.json,.toml,.txt")}${area("text", "或粘贴原文", "", "# 审计专家\n核对资金变动与审计日志。", 5)}${field("rid", "指定角色 ID（可选）")}`,
+      `<p>只导入文字，权限和工具需重新选择。</p>${select("format", "格式", ["auto", "markdown", "agency", "claude", "codex", "dsh"], "auto")}${model.discovered.length ? select("found", "已发现的项目角色", [["", "从文件或文本导入"], ...model.discovered.map((r) => [r.path, r.path])], "") : ""}${textUpload("text", "本机文件", ".md,.json,.toml,.txt")}${area("text", "或粘贴原文", "", "# 审计专家\n核对资金变动与审计日志。", 5)}${field("rid", "指定角色 ID（可选）")}`,
       button(
         "预览角色",
         async () => {
@@ -383,16 +357,16 @@ const studio = (() => {
             ) +
             field("desc", "简短介绍", r.description) +
             area("body", "角色职责与输出要求", r.body, "说明需要检查的内容，以及交付的证据。", 5)
-          : note(r.description)) +
+          : note(r.id + " · " + r.description)) +
         select("mode", "工作范围", modes, r.mode || "review") +
         pair(
           area("keywords", "触发词", join(r.keywords), "退款，重复扣款", 2),
           area("paths", "文件匹配", join(r.paths), "billing/*.py", 2),
         ) +
         area("acceptance", "触发后的验收要求", r.acceptance, "设置触发词或文件匹配时必填", 2) +
-        `<details ${r.skills?.length || r.knowledge?.length ? "open" : ""}><summary>绑定技能、知识和工具</summary><p>仅选择可随任务书发给执行器的资料。</p>${material("skills", "技能")}${material("knowledge", "项目知识")}${field("tools", "工具标识（逗号分隔，不授予权限）", r.tools?.join(", "))}</details>
-      <details ${r.runtime ? "open" : ""}><summary>执行器和模型偏好</summary>${pair(select("runtime", "执行器", [["", "跟随本次执行"], "native", "codex", "claude", "dsh", "adapter"], r.runtime), field("model", "模型", r.model))}<p>需在命令行显式允许此路由。native 和 dsh 由宿主选择模型。</p></details>` +
-        (active ? note("保存会使当前迭代的旧证据失效。") : ""),
+        `<details ${r.skills?.length || r.knowledge?.length ? "open" : ""}><summary>绑定技能、知识和工具</summary><p>资料会随任务书发给执行器。</p>${material("skills", "技能")}${material("knowledge", "项目知识")}${field("tools", "工具标识（逗号分隔，不授予权限）", r.tools?.join(", "))}</details>
+      <details ${r.runtime ? "open" : ""}><summary>执行器和模型偏好</summary>${pair(select("runtime", "执行器", [["", "跟随本次执行"], "native", "codex", "claude", "dsh", "adapter"], r.runtime), field("model", "模型", r.model))}<p>需在命令行授权。native 和 dsh 由宿主选模型。</p></details>` +
+        (active ? note("保存后需重新验收。") : ""),
       button(
         "保存角色",
         () => {
@@ -425,9 +399,9 @@ const studio = (() => {
         .map((v) =>
           item(
             "v" + v.version + " · " + (v.name || r.name),
-            v.time || "默认配置",
+            (v.time || "默认配置") + (v.version === r.version ? " · 当前版本" : ""),
             v.version === r.version
-              ? "当前"
+              ? ""
               : button("查看", () =>
                   show(
                     "恢复为 v" + v.version,
@@ -443,16 +417,14 @@ const studio = (() => {
   function teamTemplates() {
     show(
       "团队模板",
-      note("选择后替换后续迭代的常驻评审。调整配置会使当前证据过期。") +
+      note("应用后会替换常驻评审。" + (active ? "当前迭代需重新验收。" : "")) +
         model.templates
-          .map((t) =>
-            item(
-              t.name,
-              t.description + " · " + byName(t.roles),
-              button("应用", () => save("template", { id: t.id })),
-            ),
+          .map(
+            (t, i) =>
+              `<label class="st-option"><input type="radio" name="team" value="${html(t.id)}" ${i === 0 ? "checked" : ""}><span>${html(t.name)}<small>${html(t.description + " · " + byName(t.roles))}</small></span></label>`,
           )
           .join(""),
+      button("应用", () => save("template", { id: $("#body input[name=team]:checked").value }), true),
     );
   }
   function editTeam() {
@@ -462,7 +434,7 @@ const studio = (() => {
       .sort(([a], [b]) => Number(model.team.includes(b)) - Number(model.team.includes(a)));
     show(
       "编辑常驻评审",
-      `<p>最多 32 位，取消全部勾选可清空团队。</p><div class="st-find">${mark("find")}<input id="st-member" type="search" aria-label="搜索成员" placeholder="搜索角色名或 ID"></div>` +
+      `<div class="st-find"><input id="st-member" type="search" aria-label="搜索成员" placeholder="搜索角色名或 ID"></div>` +
         choices("team", roster, model.team) +
         `<p id="st-selection" aria-live="polite"></p>`,
       button("保存成员", () => save("team", { roles: checked("team") }), true),
@@ -474,7 +446,7 @@ const studio = (() => {
         row.hidden = !row.textContent.toLowerCase().includes(query);
         if (!row.hidden) shown++;
       }
-      $("#st-selection").textContent = `已选 ${checked("team").length} 位 · 匹配 ${shown} 位`;
+      $("#st-selection").textContent = `已选 ${checked("team").length} / 32 · 匹配 ${shown} 位`;
     };
     $("#st-member").oninput = refresh;
     if ($("#st-team")) $("#st-team").onchange = refresh;
@@ -509,25 +481,15 @@ const studio = (() => {
   }
 
   function libraryView() {
-    setHeading(
-      controls(
-        button("发现项目技能", discover),
-        add("添加资料", () => resourceForm({})),
-      ),
-    );
     $("#app").innerHTML =
-      note("绑定的资料会随任务书发给所选执行器。请移除密钥、隐私和未审阅的指令。", "check") +
-      '<div class="st-columns">' +
       [
-        ["skills", "技能", "例如 API 兼容性检查步骤"],
-        ["knowledge", "项目知识", "例如席位计费口径与例外"],
+        ["skills", "技能"],
+        ["knowledge", "项目知识"],
       ]
-        .map(([k, n, h]) => {
+        .map(([k, n]) => {
           const rows = model.items.filter((i) => i.kind === k);
-          const key = k === "skills" ? "skill" : "library";
           return block(
             n,
-            key,
             rows
               .map((r) =>
                 item(
@@ -539,19 +501,15 @@ const studio = (() => {
                       ask("删除本地资料", r.name, () => save("delete", { kind: k, id: r.id }), "删除"),
                     ),
                   ),
-                  "",
-                  "file",
                 ),
               )
-              .join("") || blank(key, "还没有" + n, h + "。"),
+              .join("") || blank("暂无" + n),
             button("添加", () => resourceForm({ kind: k })),
-            rows.length,
           );
         })
         .join("") +
-      '</div><div class="st-jump">' +
-      link("agent", "打开 Agent 中心绑定角色") +
-      mark("arrow") +
+      '<div class="st-jump">' +
+      link("agent", "绑定角色") +
       "</div>";
   }
   function discover() {
@@ -566,8 +524,7 @@ const studio = (() => {
               button("预览", async () => resourceForm(await post("preview", { path }), true)),
             ),
           )
-          .join("") ||
-          blank("find", "未发现宿主技能文件", "也可以使用「添加资料」上传已有的 Markdown 文件。")),
+          .join("") || blank("未找到 SKILL.md 文件")),
     );
   }
   function resourceForm(r, preview = false) {
@@ -590,7 +547,7 @@ const studio = (() => {
           )) +
         textUpload("text", "从文件填充（可选）", ".md,.txt") +
         area("text", "Markdown 正文", r.text, "# 席位计费口径\n停用账户不占用席位。", 9) +
-        "<p>每份最多 32 KiB。更新后需重新核对当前迭代。</p>",
+        "<p>最多 32 KiB。资料会发给执行器，请删除密钥和隐私信息。更新后需重新验收。</p>",
       button(
         "保存资料",
         () => {
@@ -612,58 +569,75 @@ const studio = (() => {
       ["verify", "实际验证"],
       ...t.after.map((r, i) => ["after-" + i, r.name]),
     ];
-    return `<div class="st-track">${stages.map(([id, s], i) => `<span${id === current ? ' aria-current="step"' : ""}>${i ? mark("more") : ""}<b>${html(s)}</b></span>`).join("")}</div>`;
+    return `<div class="st-track">${stages.map(([id, s], i) => `<span${id === current ? ' aria-current="step"' : ""}>${i ? icon("more") : ""}<b>${html(s)}</b></span>`).join("")}</div>`;
   }
   function workflowView() {
-    setHeading(controls(add("新建工作流", () => flowForm({ before: [], after: [] }))));
     const a = model.active,
       g = a?.gate;
-    $("#app").innerHTML =
-      (a
-        ? `<div class="st-feature">${art}<div class="st-split"><article>${overline("当前流程 · " + a.template.name, "route")}<h2>${html(g?.name || zh[a.phase] || a.phase)}</h2><p>${html(g ? (g.role ? role(g.role) : "人工确认") + " · " + g.goal : "本轮按创建时的流程执行")}</p></article>${
-            g
-              ? controls(
-                  button("复制步骤任务书", async () => copy((await post("brief", {})).brief)),
-                  button("登记确认", () => approve(g), true),
-                )
-              : link("overview", "查看进度")
-          }</div>${steps(a.template, g?.step || a.phase)}</div>` +
-          (a.approvals.length
-            ? block(
-                "历次确认记录",
-                "history",
-                a.approvals.map((e) => item(e.name + " · " + e.by, e.note + " · " + e.time)).join(""),
+    const currentFlow = a
+      ? `<div class="st-current st-open" data-st-row="@active">
+      <div class="st-split">
+        <article><h2>${html(a.template.name)}</h2>
+          <p>${html(g ? (g.role ? role(g.role) : "人工确认") + " · " + g.goal : zh[a.phase] || a.phase)}</p>
+        </article>
+        ${
+          g
+            ? controls(
+                button("登记确认", () => approve(g), true),
+                button("复制步骤任务书", async () => copy((await post("brief", {})).brief)),
               )
-            : "")
-        : note("新建需求时可选择模板。创建后固定本轮流程，编辑模板只影响未来需求。", "route")) +
-      `<div class="st-name"><h2>工作流模板 ${amount(model.templates.length)}</h2></div>` +
-      tiles(
+            : link("overview", "查看进度")
+        }
+      </div>${steps(a.template, g?.step || a.phase)}
+    </div>`
+      : "";
+    const approvals = a?.approvals.length
+      ? block(
+          "确认记录",
+          a.approvals.map((e) => item(e.name + " · " + e.by, e.note + " · " + e.time)).join(""),
+        )
+      : "";
+    $("#app").innerHTML =
+      currentFlow +
+      approvals +
+      block(
+        "工作流模板",
         model.templates
           .map((t) => {
             const builtin = model.builtin.includes(t.id);
-            return tile(
-              `<div class="st-split"><div class="st-avatar">${badge({ saas: "layers", quick: "bolt", quality: "check" }[t.id] || "route", builtin ? "st-iris" : "")}<h3>${html(t.name)}</h3></div><span class="st-tag ${builtin ? "" : "st-purple"}">${builtin ? "内置" : "项目"}</span></div>${steps(t)}<p>${html(t.reviewers.length ? "额外必审 · " + byName(t.reviewers) : "使用项目评审规则")}</p><small>${t.max_reworks ? "超过 " + t.max_reworks + " 轮返工需授权" : "不限返工轮次"}</small>` +
-                controls(
-                  button("复制为新模板", () => flowForm({ ...t, id: "", name: t.name + " · 副本" })),
-                  builtin ? "" : button("编辑", () => flowForm(t)),
-                  builtin
-                    ? ""
-                    : button("删除", () =>
-                        ask("删除工作流", t.name, () => save("delete", { id: t.id }), "删除"),
-                      ),
-                ),
-              "st-flow",
+            const copyFlow = button("复制为新模板", () =>
+              flowForm({ ...t, id: "", name: t.name + " · 副本" }),
             );
+            const meta = [
+              builtin ? "内置" : "",
+              t.reviewers.length ? "必审 " + byName(t.reviewers) : "",
+              t.max_reworks ? "返工超过 " + t.max_reworks + " 轮需授权" : "",
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            return `<div class="st-item st-open st-flow" data-st-row="${html(t.id)}">
+          <article><h3>${html(t.name)} <small>${html(meta)}</small></h3>${steps(t)}</article>
+          ${
+            builtin
+              ? controls(copyFlow)
+              : controls(
+                  button("编辑", () => flowForm(t)),
+                  copyFlow,
+                  button("删除", () =>
+                    ask("删除工作流", t.name, () => save("delete", { id: t.id }), "删除"),
+                  ),
+                )
+          }
+        </div>`;
           })
           .join(""),
-        "st-flows",
       );
   }
   function approve(g) {
     show(
       g.name,
       note(g.goal) +
-        "<p>先核对任务书、交接记录和实际证据。仅记录已经完成的工作。</p>" +
+        "<p>请核对证据，只确认已完成的工作。</p>" +
         field("by", "实际负责人", "", "姓名或独立标识") +
         area("note", "结论和证据", "", "已验证的内容、依据与待决事项", 5),
       button(
@@ -688,8 +662,8 @@ const studio = (() => {
         field("id", "流程 ID", t.id, "launch", t.id ? "readonly" : ""),
         field("name", "流程名称", t.name),
       ) +
-        section("before", "开发前 · 拖动或点击箭头排序") +
-        note("开发 → 独立评审 → 实际验证 · 必须保留") +
+        section("before", "开发前") +
+        note("固定步骤 · 开发、独立评审、实际验证") +
         section("after", "交付前") +
         field("reviewers", "额外必审角色 ID（逗号分隔）", t.reviewers?.join(", ")) +
         field("max", "返工上限（0 表示不限）", t.max_reworks || 0, "", 'type="number" min="0" max="20"'),
@@ -753,38 +727,25 @@ const studio = (() => {
     }
     for (const k of ["before", "after"]) t[k].forEach((r) => insert(k, r));
   }
-  function backlogView() {
-    setHeading(
-      controls(
-        button("并行上限", () =>
-          show(
-            "同时占用的工作区",
-            field("limit", "需求数 · 1 至 8", model.limit, "", 'type="number" min="1" max="8"'),
-            button("保存", () => save("limit", { limit: Number(val("limit")) }), true),
-          ),
-        ),
-        button("导入需求", importRequests),
-        add("加入需求", () => queue({})),
-      ),
+  function concurrency() {
+    show(
+      "并行上限",
+      field("limit", "工作区数量（1 至 8）", model.limit, "", 'type="number" min="1" max="8"'),
+      button("保存", () => save("limit", { limit: Number(val("limit")) }), true),
     );
+  }
+  function backlogView() {
     const items = model.items;
+    const stats = [
+      "工作区 " + model.active + " / " + model.limit,
+      "排队 " + items.filter((r) => r.status === "queued").length,
+      "已合入 " + items.filter((r) => r.status === "merged").length,
+      model.branch && "分支 " + model.branch,
+    ].filter(Boolean);
     $("#app").innerHTML =
-      metrics([
-        ["待开始", items.filter((r) => r.status === "queued").length, "按优先级排列", "clock"],
-        ["工作区", model.active + " / " + model.limit, "含待合入需求", "layers", "st-blue"],
-        [
-          "已合入",
-          items.filter((r) => r.status === "merged").length,
-          model.branch || "本地项目",
-          "done",
-          "st-iris",
-        ],
-        ["有阻塞", items.filter((r) => r.blockers.length).length, "文件、资源或分支", "warn", "st-amber"],
-      ]) +
-      (!model.git ? note("可先录入需求。启动并行工作区需要已有提交的 Git 分支。") : "") +
+      (!model.git ? note("启动工作区需要有提交记录的 Git 分支。") : "") +
       block(
-        "需求列表",
-        "tray",
+        stats.join("　"),
         items
           .map((r) => {
             const actions = [];
@@ -797,7 +758,7 @@ const studio = (() => {
                     () =>
                       ask(
                         "创建独立工作区",
-                        "将在本地新建分支和迭代，不启动模型。工作流 · " +
+                        "新建本地分支和迭代，不启动模型。工作流 · " +
                           (data.workflows.find((w) => w.id === (r.workflow || "quick"))?.name ||
                             r.workflow) +
                           "。" +
@@ -815,28 +776,24 @@ const studio = (() => {
                 button("取消", () =>
                   ask(
                     "取消需求",
-                    "进行中的需求须先在子工作区中止或完成。取消仅释放名额，保留工作区和历史。" + r.request,
+                    (r.workspace ? "请先结束子工作区任务。取消后保留工作区和历史。" : "") + r.request,
                     () => save("cancel", { id: r.id }),
                     "确认取消",
                   ),
                 ),
               );
-            const status = { active: "st-blue", delivered: "st-iris", merged: "st-purple" }[r.status] || "";
-            return `<div class="st-item st-backlog">
-              <span class="st-priority ${r.priority < 3 ? "st-amber" : ""}">P${html(r.priority)}</span>
+            return `<div class="st-item st-backlog${actions.length ? " st-open" : ""}" data-st-row="${html(r.id)}">
+              <span class="st-priority">P${html(r.priority)}</span>
               <article><h3>${html(r.request)}</h3>
-              <div class="st-meta"><span>${html(r.id)}</span><span>${r.source === "local" ? "本地" : html(r.source)}</span>
-              ${r.paths.map((p) => `<code>${html(p)}</code>`).join("")}
-              ${r.phase !== r.status ? `<span>${html(zh[r.phase] || r.phase)}</span>` : ""}</div>
-              ${r.blockers.map((b) => `<p class="st-blocked">${mark("warn")}${html(b)}</p>`).join("")}
+              <p>${html([r.id, r.source === "local" ? "" : r.source, r.paths.join(", "), r.phase !== r.status ? zh[r.phase] || r.phase : ""].filter(Boolean).join(" · "))}</p>
+              ${r.blockers.map((b) => `<p class="st-blocked">${html(b)}</p>`).join("")}
               </article>
-              <span class="st-tag ${status}">${r.status === "merged" ? mark("ok") : ""}${html(zh[r.status] || r.status)}</span>
-              ${controls(...actions)}
+              ${statusText(r.status)}
+              ${actions.length ? controls(...actions) : ""}
             </div>`;
           })
-          .join("") || blank("tray", "需求池还是空的", "加入或导入独立需求，指定文件后即可检查冲突。"),
+          .join("") || blank("暂无需求"),
         button("刷新进度", () => open("backlog")),
-        items.length,
       );
   }
   function queue(r) {
@@ -928,31 +885,27 @@ const studio = (() => {
   function scheduleView() {
     const u = model.usage,
       b = model.budget,
-      cap = (n) => (n ? "上限 " + n : "不限");
-    setHeading(controls(button("预算与隐私", budget, true)));
-    const estimates = u.calls
-      ? `本轮有 ${u.estimated_calls} 次 Token 估算、${u.estimated_cost_calls} 次金额估算、${u.unknown_cost_calls} 次未计价。`
-      : "";
+      cap = (n) => (n ? "上限 " + n : "");
+    const estimates = [
+      u.estimated_calls && u.estimated_calls + " 次估算 Token",
+      u.estimated_cost_calls && u.estimated_cost_calls + " 次估算费用",
+      u.unknown_cost_calls && u.unknown_cost_calls + " 次未计价",
+    ]
+      .filter(Boolean)
+      .join("，");
     const route = (r) => role(r.role) + " · " + r.runtime + (r.model ? " / " + r.model : "");
     $("#app").innerHTML =
       metrics([
-        ["调用次数", u.calls, cap(b.max_calls), "pulse"],
-        ["Token", u.tokens.toLocaleString(), cap(b.max_tokens), "layers", "st-blue"],
-        [
-          "费用（USD）",
-          money(u.cost_usd),
-          b.max_cost_usd ? "上限 " + money(b.max_cost_usd) : "不限",
-          "coin",
-          "st-iris",
-        ],
-        ["峰值并发", u.peak_jobs, cap(b.max_jobs), "charts", "st-rose"],
+        ["调用次数", u.calls, cap(b.max_calls)],
+        ["Token", u.tokens.toLocaleString(), cap(b.max_tokens)],
+        ["费用（USD）", money(u.cost_usd), b.max_cost_usd ? "上限 " + money(b.max_cost_usd) : ""],
+        ["峰值并发", u.peak_jobs, cap(b.max_jobs)],
       ]) +
       note(
-        `${model.restricted ? "仅允许 native 或可信适配器。" : ""}${estimates}仅统计框架调度的调用，实际费用以服务商账单为准。`,
+        `${model.restricted ? "仅允许 native 或可信适配器。" : ""}${estimates ? estimates + "。" : ""}仅统计框架调度的调用，费用以账单为准。`,
       ) +
       block(
         "最近调用",
-        "pulse",
         model.recent
           .map((r) =>
             item(
@@ -960,13 +913,23 @@ const studio = (() => {
               [r.task, r.time, r.tokens + " tokens", money(r.cost_usd), r.duration_ms + " ms"].join(" · "),
               "",
               { success: "pass", failed: "fail", reserved: "running" }[r.status] || r.status,
-              "bot",
             ),
           )
-          .join("") ||
-          blank("pulse", "本轮暂无调度记录", "框架调度执行器后，将在此显示调用时间、用量和结果。"),
+          .join("") || blank("本轮暂无调用"),
       ) +
-      `<div class="st-columns">${block("历史执行表现", "history", model.performance.map((r) => item(route(r), r.successes + "/" + r.calls + " 次调用成功 · 平均 " + r.avg_ms + " ms")).join("") || blank("charts", "暂无执行样本", "有调用记录后，可比较成功率与平均耗时。"))}${block("路由建议", "route", model.recommendations.map((r) => item(route(r), r.reason)).join("") || blank("route", "暂时没有建议", "积累成功记录后，按角色推荐合适的执行器。"))}</div>`;
+      (model.performance.length
+        ? block(
+            "历史表现",
+            model.performance
+              .map((r) =>
+                item(route(r), r.successes + "/" + r.calls + " 次调用成功 · 平均 " + r.avg_ms + " ms"),
+              )
+              .join(""),
+          )
+        : "") +
+      (model.recommendations.length
+        ? block("路由建议", model.recommendations.map((r) => item(route(r), r.reason)).join(""))
+        : "");
   }
   function budget() {
     const b = model.budget;
@@ -980,8 +943,8 @@ const studio = (() => {
     ];
     show(
       "预算与隐私",
-      note("按迭代在调用前预估，不能中断单次超额生成。次数、Token、金额上限填 0 表示不限。") +
-        `<div class="st-fields">${fields.map(([k, n]) => field(k, n, b[k], "", 'type="number" min="0" step="any"')).join("")}</div><label><input type="checkbox" id="st-local" ${b.local_only ? "checked" : ""}>仅允许 native 或可信适配器</label><p>请自行核对宿主和适配器的数据去向。本设置无法阻断宿主联网。</p>` +
+      note("调用前预估，无法中断超额生成。次数、Token、金额填 0 表示不限。") +
+        `<div class="st-fields">${fields.map(([k, n]) => field(k, n, b[k], "", 'type="number" min="0" step="any"')).join("")}</div><label><input type="checkbox" id="st-local" ${b.local_only ? "checked" : ""}>仅允许 native 或可信适配器</label><p>此设置无法阻止宿主联网。</p>` +
         area("sensitive_paths", "敏感路径（每行一个匹配规则）", join(b.sensitive_paths), "secrets/*", 2) +
         area("sensitive_roles", "敏感角色 ID", join(b.sensitive_roles), "", 2),
       button(
