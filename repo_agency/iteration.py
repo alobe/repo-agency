@@ -8,6 +8,7 @@ from pathlib import Path
 from . import (
     __version__,
     agents,
+    materials,
     memory,
     planner,
     resources,
@@ -78,7 +79,18 @@ def save(root, state):
     write(root, ACTIVE, encode(state))
 
 
-def start(root, request, paths, extra, criteria, *, persist=True, workflow=None):
+def start(
+    root,
+    request,
+    paths,
+    extra,
+    criteria,
+    *,
+    persist=True,
+    workflow=None,
+    attachments=None,
+    share_materials=False,
+):
     if safe(root, ACTIVE).exists():
         old = load(root)
         if not old.get("closed"):
@@ -100,9 +112,14 @@ def start(root, request, paths, extra, criteria, *, persist=True, workflow=None)
         "events": [],
     }
     cfg = config(root)
-    state["targets"] = list(dict.fromkeys(paths))
+    if attachments:
+        attachments.attach(state, share_materials)
+    state["targets"] = materials.writable(state, list(dict.fromkeys(paths)))
     state["understanding"] = planner.inspect_project(root, request, paths, base["files"])
-    hits = roles.route(request, state["paths"], cfg["rules"])
+    state["understanding"]["impact"] = materials.writable(
+        state, state["understanding"]["impact"], inferred=True
+    )
+    hits = roles.route(materials.query(state), state["paths"], cfg["rules"])
     state["learning"] = memory.recall(root, memory.signals(state["paths"], hits))
     fixed = {cfg["reviewer"], cfg["implementer"], *state["extra"], *(r["role"] for r in hits)}
     enabled = roles.load_catalog(root)
@@ -115,6 +132,8 @@ def start(root, request, paths, extra, criteria, *, persist=True, workflow=None)
     ][:1]
     plan(root, state, base)
     if persist:
+        if attachments:
+            attachments.persist(root)
         save(root, state)
     return state
 
@@ -130,7 +149,7 @@ def plan(root, s, snap=None):
     cfg = config(root)
     current = snapshot.changed(s["baseline"], snap)
     s["paths"] = sorted(set(s["paths"]) | set(current) | set(snap["dirty"]))
-    hits = roles.route(s["request"], s["paths"], cfg["rules"])
+    hits = roles.route(materials.query(s), s["paths"], cfg["rules"])
     reviewer = cfg["reviewer"]
     tasks = {reviewer: ["核实原始需求及实际代码差异，报告可复现问题。", *s["criteria"]]}
     for hit in hits:
@@ -169,6 +188,10 @@ def plan(root, s, snap=None):
                 resources.signature(root),
                 scheduling.policy(root),
                 wf,
+                s.get("materials", []),
+                s.get("material_origins", []),
+                s.get("share_materials", False),
+                materials.references(s),
             ]
         )
     )
@@ -310,11 +333,12 @@ def brief(root, s, p, task):
         "project": s.get("understanding", {}),
         "lessons": s.get("learning", {}).get("lessons", []),
         "request": s["request"],
+        **materials.references(s),
         "role": rid,
         "task": task,
         "baseline_head": s["baseline"]["head"],
         "candidate": p["candidate"],
-        "paths": s["paths"],
+        "paths": materials.writable(s, s["paths"], inferred=True),
         "changed_since_start": p["changed"],
         "requirements": requirements,
         "role_acceptance": agents.profile(root, rid)["acceptance"],
@@ -441,12 +465,13 @@ def handoff(s, p):
         lines.extend("  - " + item for item in criteria)
     for task in s.get("tasks", []):
         lines.append(f"- {task['id']} · {task['title']} · {p['task_status'][task['id']]}")
+    if s.get("materials"):
+        lines.append(f"## 需求资料 · {len(s['materials'])} 份")
+        lines.append("本机查看清单：`materials list`。已授权后可用 `materials show 文件编号` 打开副本。")
     if info["workflow"]["steps"] or s.get("approvals"):
         lines.append("## 工作流 · " + info["workflow"]["name"])
         for e in s.get("approvals", []):
-            lines.append(
-                f"- {e['time']} · {e['name']} · {e['by']} · {e['candidate'][:12]}\n  {e['note']}"
-            )
+            lines.append(f"- {e['time']} · {e['name']} · {e['by']} · {e['candidate'][:12]}\n  {e['note']}")
         if info["workflow"]["gate"]:
             lines.append("待处理 · " + info["workflow"]["gate"]["name"])
     if s.get("lessons"):

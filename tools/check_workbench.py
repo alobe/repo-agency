@@ -22,7 +22,19 @@ def check(page, root):
     page.locator("#first").click()
     request = page.locator("#request")
     expect(request).to_be_focused()
+    sample = Path(__file__).resolve().parents[1] / "examples/requirements"
+    page.locator("#materialFolder").set_input_files(str(sample))
+    expect(page.locator(".material-row")).to_have_count(3)
+    expect(request).to_have_value("订阅升级按剩余天数补差价")
+    assert len(page.locator("#criteria").input_value().splitlines()) == 7
+    share = page.locator("#shareMaterials")
+    expect(share).not_to_be_checked()
+    share.check()
     request.fill("统计租户席位")
+    page.locator("[data-remove]").first.click()
+    expect(page.locator(".material-row")).to_have_count(2)
+    expect(share).not_to_be_checked()
+    expect(request).to_have_value("统计租户席位")
     page.locator("#paths").fill("billing.py")
     page.locator("#preview").click()
     page.locator("#back").click()
@@ -30,6 +42,10 @@ def check(page, root):
     page.locator("#preview").click()
     page.locator("#create").click()
     expect(page.locator("dialog #copyNow")).to_be_visible()
+    dismiss()
+
+    page.locator("#viewMaterials").click()
+    expect(page.locator(".material-row")).to_have_count(2)
     dismiss()
 
     for width in (360, 1440):

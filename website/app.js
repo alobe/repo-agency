@@ -186,19 +186,36 @@ document.querySelectorAll("#platform button").forEach(
       command();
     }),
 );
-$("#copy").onclick = async () => {
+async function copyText(source) {
   try {
-    await navigator.clipboard.writeText($("#cmd").textContent);
-    $("#copy").textContent = pair("已复制", "Copied");
+    await navigator.clipboard.writeText(source.textContent.trim().replace(/\s+/g, " "));
+    return pair("已复制", "Copied");
   } catch {
+    const details = source.closest("details");
+    if (details) details.open = true;
     const range = document.createRange();
-    range.selectNodeContents($("#cmd"));
+    range.selectNodeContents(source);
     const selection = window.getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
-    $("#copy").textContent = pair("手动复制", "Select text");
+    return pair("手动复制", "Select text");
   }
+}
+$("#copy").onclick = async () => {
+  $("#copy").textContent = await copyText($("#cmd"));
   clearTimeout(timer);
   timer = setTimeout(command, 2200);
 };
+document.querySelectorAll("[data-copy]").forEach((button) => {
+  let reset;
+  const output = button.querySelector("[aria-live]");
+  const original = output.textContent;
+  button.onclick = async () => {
+    output.textContent = await copyText($("#" + button.dataset.copy));
+    clearTimeout(reset);
+    reset = setTimeout(() => {
+      output.textContent = pair(original, output.dataset.en);
+    }, 2200);
+  };
+});
 language();

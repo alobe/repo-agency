@@ -4,11 +4,11 @@
 [![MIT](https://img.shields.io/badge/license-MIT-6441cf)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/downloads/)
 
-**简体中文** · [English](README.en.md) · [项目主页](https://repo-agency.wang-2014.chatgpt.site/) · [下载发行版](https://github.com/alobe/repo-agency/releases/latest) · [示例](examples/README.md) · [新版工作台指南](docs/design-2.2.md)
+**简体中文** · [English](README.en.md) · [项目主页](https://repo-agency.wang-2014.chatgpt.site/) · [下载发行版](https://github.com/alobe/repo-agency/releases/latest) · [示例](examples/README.md) · [聊天启动](docs/chat.md) · [需求资料](docs/materials.md)
 
 在现有代码仓库里，让 Codex、Claude Code、DeepSeek Harness 或其他宿主协作交付一项需求。Repo Agency 根据需求、文件依赖和实际改动选择专家，把可并行的开发任务分到独立 Git 工作树。评审和测试都对应同一份候选代码，换工具时可在原目录接续。
 
-**2.2.0** · Python 3.10+ 标准库 · 284 个离线角色 · 12 类可编辑风险规则 · 本机工作台、CLI、项目技能和 MCP
+**2.3.0** · Python 3.10+ 标准库 · 284 个离线角色 · 12 类可编辑风险规则 · 本机工作台、CLI、项目技能和 MCP
 
 ![工作台展示多租户席位需求的开发任务、评审和验收进度](docs/assets/dashboard.png)
 
@@ -18,7 +18,23 @@
 
 试验区只在当前页面使用默认规则，不上传输入、不读仓库、不调用模型。仅输入需求时展示建议分工。填写文件后按路径分组，真实的代码依赖、项目规则和历史需要在本地工作台核对。
 
-## 在项目里开始
+## 在聊天里开始
+
+在项目目录打开 Codex、Claude Code 或 DeepSeek Harness。第一次去[官网复制安装消息](https://repo-agency.wang-2014.chatgpt.site/#start)，发给当前工具。它会核对程序、安装一次用户技能并打开工作台。其他项目可以直接说
+
+> 使用 agency-iterate 初始化、启动工作台。
+
+有需求文档时，把路径也说出来。
+
+> 使用 agency-iterate 打开工作台，把 ~/需求/订阅升级 文件夹带进新建需求，我先核对。
+
+浏览器会打开已填好的草稿。正在迭代时，新草稿进入需求池。再打开同一个项目会复用工作台。宿主需要能运行本机 Python 并保留后台进程。[首次安装、查看地址和停止](docs/chat.md)
+
+用[三份示例文件](examples/requirements)试一次。可在工作台选文件夹、拖入文件或填本机路径。展开文档、Excel 和原型，核对提取的标题、验收和公式。确认的目标和验收会写入任务书。默认不共享正文摘录。PDF 和设计源文件保留副本，未做 OCR。[查看支持的格式和隐私边界](docs/materials.md)
+
+![选择需求资料、核对七条验收标准并预览分工](docs/assets/requirements.png)
+
+## 从终端打开
 
 下载 [repo-agency.pyz](https://github.com/alobe/repo-agency/releases/latest/download/repo-agency.pyz)，在**目标项目根目录**运行。把示例中的程序路径换成实际下载位置。Windows 可把 `python3` 换成 `py -3`。
 
@@ -29,7 +45,7 @@ python3 /path/to/repo-agency.pyz ui
 
 首次运行会在项目内安装程序、配置和宿主技能，启动仅监听 `127.0.0.1` 的工作台并打开浏览器。已有安装会直接复用。若想先查看要写入的文件，可先运行 `python3 /path/to/repo-agency.pyz init --dry-run`。
 
-1. 在工作台点击 **新建需求**，填写目标和可验证的验收条件。可选填允许修改的文件，每行一个项目相对路径。未指定文件时，工具会根据项目分析推荐范围。无法推断时采用单人实现。
+1. 在工作台点击 **新建需求**，添加需求资料，或直接填写目标和可验证的验收条件。可选填允许修改的文件，每行一个项目相对路径。未指定文件时，工具会根据项目分析推荐范围。无法推断时采用单人实现。
 2. 点击 **预览分工**，核对每位实现者可写的文件、依赖关系和评审角色，再点 **确认创建**。若代码或规则已变化，请重新预览。
 3. **复制执行指令**，发给在同一目录打开的 Codex、Claude Code 或 DeepSeek Harness 会话。工作台负责记录和展示进度，创建需求不会启动模型或修改业务代码。由宿主按授权派工、回传结果和运行检查。
 4. 查看开发、评审和验收各自的完成数。点击任务查看文件和交付证据。需要返工时重开相关任务，再让宿主接续。验收满足后可在工作台归档。

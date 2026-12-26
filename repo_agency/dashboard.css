@@ -1056,3 +1056,234 @@ details details {
     display: none;
   }
 }
+
+/* Keep the editor and its actions still as files are added or expanded. */
+dialog:has(#intake, #back) {
+  width: min(672px, 94vw);
+}
+.pad:has(#intake, #back) {
+  height: min(786px, 92dvh);
+}
+.pad:has(#savedMaterials) {
+  height: min(510px, 92dvh);
+}
+.plan-fields {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.plan-fields select {
+  width: 100%;
+}
+.file-options {
+  padding: 4px 3px 10px;
+}
+.file-options button {
+  flex: none;
+}
+.material-content:not(:has(pre, img)) {
+  display: none;
+}
+#body #criteria,
+#body #st-criteria {
+  line-height: 1.5;
+  padding-block: 4px;
+}
+.pad:has(#intake, #back) #body {
+  flex: 1;
+}
+.welcome .actions {
+  justify-content: center;
+}
+.composer {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.composer:focus-within,
+.dropping .composer {
+  outline: 2px solid var(--focus);
+}
+#body #intake textarea {
+  margin: 0;
+  border: none;
+  outline: none;
+  min-height: 64px;
+}
+.composer .actions {
+  gap: 2px;
+  padding: 4px;
+}
+.composer button,
+.material-row > button {
+  border-color: transparent;
+  padding: 6px 8px;
+}
+.composer button[aria-expanded="true"],
+.dropping .composer,
+.dropping textarea {
+  background: var(--soft);
+  color: var(--accent-strong);
+}
+#body #intake input[hidden] {
+  display: none;
+}
+#pathEntry {
+  margin-top: 12px;
+}
+#body #materialPath {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+#materialStatus,
+#pathEntry small {
+  display: block;
+  margin: 7px 0;
+}
+#materialList details {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+#materialList summary {
+  color: inherit;
+  font-weight: 500;
+}
+#materialList .skipped summary {
+  padding: 8px 0;
+  color: #855300;
+}
+.material-row {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+.material-row > button {
+  position: absolute;
+  top: 7px;
+  right: 0;
+  width: 34px;
+  font-size: 18px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.material-row > button:hover {
+  color: #a32438;
+}
+.material-row summary {
+  padding: 9px 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+}
+.material-row summary::-webkit-details-marker {
+  display: none;
+}
+#materialList .material-row summary {
+  padding-right: 40px;
+}
+.material-row summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  flex: none;
+}
+.material-row details[open] summary::before {
+  transform: rotate(135deg);
+}
+.material-row summary small,
+#viewMaterials small {
+  display: block;
+  font-weight: 400;
+}
+.material-content,
+.skipped[open] {
+  background: var(--page);
+  max-height: min(340px, 40dvh);
+  overflow: auto;
+}
+.material-content {
+  padding: 12px;
+  margin-bottom: 6px;
+  border-radius: 6px;
+}
+.material-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: auto;
+}
+#body .material-content pre {
+  font-size: 13px;
+  user-select: text;
+}
+#body #intake .share {
+  display: flex;
+  align-items: center;
+  margin: 12px 0 3px;
+  font-weight: 500;
+}
+#body #shareMaterials {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0 8px 0 0;
+}
+#intake ~ .st-fields {
+  margin-top: 16px;
+}
+#body #intake ~ .st-fields label {
+  margin: 0 0 7px;
+}
+#viewMaterials {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  gap: 8px;
+  text-align: left;
+  padding: 12px;
+  background: var(--page);
+  border-radius: 8px;
+}
+#viewMaterials:hover {
+  background: var(--soft);
+}
+#viewMaterials span {
+  flex: 1;
+  min-width: 0;
+}
+#viewMaterials small {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+@media (max-width: 390px) {
+  .composer button {
+    padding: 8px 6px;
+  }
+  .composer svg {
+    display: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .plan-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(338px, 1.5fr);
+  }
+  .material-row summary span:first-child {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .material-row > button {
+    top: 3px;
+  }
+}

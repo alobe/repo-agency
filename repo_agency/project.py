@@ -81,10 +81,14 @@ def write(root, rel, data):
         Path(temp).unlink(missing_ok=True)
 
 
+class LockBusy(ValueError):
+    """Another process owns the requested project lock."""
+
+
 @contextmanager
-def lock(root):
+def lock(root, rel=".agency/local/lock"):
     """Use OS locks, released on process death, including during agent runs."""
-    path = safe(root, ".agency/local/lock")
+    path = safe(root, rel)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a+b") as fp:
         try:
@@ -98,7 +102,7 @@ def lock(root):
 
                 fcntl.flock(fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
-            raise ValueError("另一个协调命令正在运行，请等待其结束。") from exc
+            raise LockBusy("另一个协调命令正在运行，请等待其结束。") from exc
         yield
 
 

@@ -1,6 +1,6 @@
 """Frozen workflow templates with ordered, evidence-bearing checkpoints."""
 
-from . import agents, project, resources, roles
+from . import materials, agents, project, resources, roles
 
 FILE = ".agency/workflows.json"
 
@@ -130,9 +130,7 @@ def gate(s, p, ready=False):
             base = _stamp([base, p["candidate"], s["events"]])
         for i, row in enumerate(cfg[side]):
             key = f"{side}-{i}"
-            previous = next(
-                (e for e in reversed(evidence) if e["step"] == key and e["base"] == base), None
-            )
+            previous = next((e for e in reversed(evidence) if e["step"] == key and e["base"] == base), None)
             if not previous:
                 return {
                     **row,
@@ -144,9 +142,7 @@ def gate(s, p, ready=False):
             base = _stamp([base, previous])
     limit = cfg["max_reworks"]
     if limit:
-        rejected = list(
-            dict.fromkeys(e["candidate"] for e in s["events"] if e.get("outcome") == "changes")
-        )
+        rejected = list(dict.fromkeys(e["candidate"] for e in s["events"] if e.get("outcome") == "changes"))
         if len(rejected) > limit:
             key = f"escalation-{len(rejected)}"
             base = _stamp([scope, rejected])
@@ -226,6 +222,7 @@ def manage(root, action, data, *, web=False):
                 {
                     "step": current,
                     "request": s["request"],
+                    **materials.references(s),
                     "criteria": s["criteria"],
                     "tasks": s.get("tasks", []),
                     "context": it.context(root),

@@ -91,7 +91,7 @@ def envelope(root, domain):
     return {"revision": project.digest(project.encode(version)), "data": data}
 
 
-def web(root, domain, message):
+def web(root, domain, message, *, drafts=None):
     if not isinstance(message, dict) or not isinstance(message.get("data"), dict):
         raise ValueError("请求格式错误。")
     action = message["action"]
@@ -102,6 +102,16 @@ def web(root, domain, message):
         payload = message["data"].copy()
         if domain in ("agent", "backlog"):
             payload["revision"] = snap["data"].get("revision")
+        if domain == "backlog" and action in ("add", "edit") and payload.get("materials"):
+            from . import backlog
+
+            key = payload["materials"]
+            if drafts is None:
+                raise ValueError("请重新添加资料。")
+            batch = drafts.take(key)
+            result = backlog.manage(root, action, payload, web=True, attachments=batch)
+            drafts.discard(key)
+            return result
         return _perform(root, domain, action, payload, web=True)
 
 
@@ -112,11 +122,7 @@ def cli(root, args):
     payload = json.loads(read(args.file) if args.file else args.data or "{}")
     if not isinstance(payload, dict):
         raise ValueError("请提供 JSON 对象。")
-    if (
-        args.cmd == "agent"
-        and args.action == "import"
-        and payload.get("schema") == "repo-agency/team-v1"
-    ):
+    if args.cmd == "agent" and args.action == "import" and payload.get("schema") == "repo-agency/team-v1":
         payload = {"pack": payload}
     if args.cmd == "agent" and args.action == "import":
         # A downloaded JSON document cannot confirm its own installation.

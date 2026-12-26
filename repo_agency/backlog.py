@@ -7,6 +7,7 @@ from . import (
     backlog_git as git,
     backlog_sources as sources,
     iteration as it,
+    materials,
     project,
     workflow as flows,
 )
@@ -53,9 +54,7 @@ def _fields(root, data):
     if type(priority) is not int or not 1 <= priority <= 5:
         raise ValueError("优先级为 1–5 的整数，1 最高。")
     workflow = data.get("workflow", "")
-    if not isinstance(workflow, str) or (
-        workflow and not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", workflow)
-    ):
+    if not isinstance(workflow, str) or (workflow and not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", workflow)):
         raise ValueError("工作流标识不合法。")
     if workflow:
         flows.select(root, workflow)
@@ -120,7 +119,9 @@ def _conflicts(item, active):
 def _summary(root, item, active, available, branch, head):
     conflicts = _conflicts(item, active)
     blockers = []
-    row = {k: v for k, v in item.items() if k != "settings"}
+    row = {k: v for k, v in item.items() if k not in ("settings", "material_origins")}
+    if "materials" in item:
+        row.update(materials.summary(item))
     row.update(phase=item["status"], blockers=blockers, conflicts=conflicts)
     if item["status"] == "queued":
         if not item["paths"]:
@@ -189,12 +190,14 @@ def _launch(root, board, item, *, previous=None, transplant=None):
     from . import workflow
 
     workflow.select(root, item.get("workflow") or "quick")
+    materials.writable(item, item["paths"])
+    batch = materials.restore(root, item) if item.get("materials") else None
     files, settings = git.prepare(root, item, previous)
     # Persist the reservation before creating a worktree. A crash leaves a
     # discoverable path and an occupied slot instead of an invisible branch.
     item["updated"] = it.now()
     _write(root, board)
-    git.launch(root, item, files, settings, transplant=transplant)
+    git.launch(root, item, files, settings, transplant=transplant, attachments=batch)
 
 
 def _transition(root, board, item, action, data):
@@ -236,7 +239,7 @@ def _transition(root, board, item, action, data):
     item["updated"] = it.now()
 
 
-def manage(root, action, data, *, web=False):
+def manage(root, action, data, *, web=False, attachments=None):
     """Mutate one parent queue. All payloads contain data, never CLI arguments."""
     if action not in (WEB if web else ACTIONS) or not isinstance(data, dict):
         raise ValueError("不支持此需求操作。")
@@ -264,12 +267,19 @@ def manage(root, action, data, *, web=False):
                 known.add(key)
         result.update(imported=imported, skipped=skipped)
     elif action == "add":
-        result["id"] = _add(root, board, data)["id"]
+        item = _add(root, board, data)
+        result["id"] = item["id"]
     else:
         item = next((i for i in board["items"] if i["id"] == data.get("id")), None)
         if not item:
             raise ValueError("需求不存在。")
         _transition(root, board, item, action, data)
         result["id"] = item["id"]
+    if action in ("add", "edit"):
+        if attachments is not None:
+            item.update(attachments.fields(data.get("share_materials", False)))
+        materials.writable(item, item["paths"])
+        if attachments is not None:
+            attachments.persist(root)
     _write(root, board)
     return {**result, **model(root)}

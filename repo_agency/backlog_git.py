@@ -192,10 +192,7 @@ def child(root, item):
     common = ["rev-parse", "--path-format=absolute", "--git-common-dir"]
     if _git(path, *common) != _git(root, *common) or identity(path)[0] != expected:
         raise ValueError("工作树仓库或所属分支已变化。")
-    if (
-        Path(os.fsdecode(_git(path, "rev-parse", "--show-toplevel").rstrip(b"\n"))).resolve()
-        != path
-    ):
+    if Path(os.fsdecode(_git(path, "rev-parse", "--show-toplevel").rstrip(b"\n"))).resolve() != path:
         raise ValueError("工作树目录不匹配。")
     return path
 
@@ -237,7 +234,7 @@ def prepare(root, item, previous=None):
     return files, settings
 
 
-def launch(root, item, files, settings, *, transplant=None):
+def launch(root, item, files, settings, *, transplant=None, attachments=None):
     path, ref = location(root, item)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Do not check out the repository's local state, links or unreviewed metadata.
@@ -254,6 +251,8 @@ def launch(root, item, files, settings, *, transplant=None):
         raise ValueError("创建期间项目代码发生变化，请检查保留的工作树。")
     opts = {"workflow": item["workflow"]} if item.get("workflow") else {}
     with project.lock(path):
+        if attachments:
+            opts.update(attachments=attachments, share_materials=item["share_materials"])
         state = it.start(path, item["request"], item["paths"], [], item["criteria"], **opts)
         item["iteration"] = state["id"]
         if transplant:
@@ -281,9 +280,7 @@ def _match_tree(path, tree, changes):
         if entry:
             metadata, _, name = entry.partition(b"\t")
             staged[os.fsdecode(name)] = metadata.split()[-1]
-    blobs = (
-        _git(path, "hash-object", "--no-filters", "--", *present).splitlines() if present else []
-    )
+    blobs = _git(path, "hash-object", "--no-filters", "--", *present).splitlines() if present else []
     if staged != dict(zip(present, blobs)):
         raise ValueError("Git 提交内容与验收字节不同，请检查换行转换和 Git 过滤器。")
 
@@ -300,6 +297,8 @@ def _accepted(root, item, path):
     if (
         s["baseline"]["head"] != item["base"]
         or s["request"] != item["request"]
+        or s.get("materials", []) != item.get("materials", [])
+        or s.get("share_materials", False) != item.get("share_materials", False)
         or s.get("targets") != item["paths"]
         or s["criteria"] != item["criteria"]
         or s["workflow"]["id"] != (item.get("workflow") or "quick")
@@ -348,9 +347,7 @@ def deliver(root, item, path):
                 raise ValueError("待交付 Git 树与验收文件不一致。")
             _match_tree(path, tree, changes)
             commit = (
-                _git(path, "commit-tree", tree, "-p", head, "-m", f"Deliver {item['id']}")
-                .decode()
-                .strip()
+                _git(path, "commit-tree", tree, "-p", head, "-m", f"Deliver {item['id']}").decode().strip()
             )
             _accepted(root, item, path)
             if identity(path) != (item["branch"], head):

@@ -5,7 +5,7 @@ import re
 import unicodedata
 from pathlib import PurePosixPath
 
-from . import agents, project, roles
+from . import materials, agents, project, roles
 
 TASK_ID = re.compile(r"[a-z][a-z0-9-]{0,47}")
 MAX_TASKS = 48
@@ -147,14 +147,14 @@ def _title(group, request, cfg):
     return f"{action} · {target} · {('。'.join(focus) or request)[:500]}"
 
 
-def automatic(root, request, cfg, context, paths):
+def automatic(root, request, cfg, context, paths, *, signal=None):
     """Group related edits, order contracts before consumers, collapse dependency cycles."""
     catalog = agents.writable_roles(root, cfg)
     cfg = {**cfg, "rules": agents.build_rules(root, cfg)}
     groups = {}
     for name in dict.fromkeys(paths):
         check_path(root, name)
-        kind, role = _kind(name, cfg, request)
+        kind, role = _kind(name, cfg, signal or request)
         if role not in catalog:
             role = cfg["implementer"]
         if role not in catalog:
@@ -210,11 +210,12 @@ def automatic(root, request, cfg, context, paths):
 def propose(root, s, cfg, paths, runtime=None, timeout=180):
     """Explicit --runtime permits a read-only planner, still behind scope validation."""
     allowed = list(dict.fromkeys(paths or s.get("targets", []) or s["understanding"]["impact"]))
+    allowed = materials.writable(s, allowed, inferred=not paths and not s.get("targets"))
     if not allowed:
         raise ValueError("无法确定可写文件。用 plan --paths 指定新文件，或导入计划。")
     for path in allowed:
         check_path(root, path)
-    proposal = automatic(root, s["request"], cfg, s["understanding"], allowed)
+    proposal = automatic(root, s["request"], cfg, s["understanding"], allowed, signal=materials.query(s))
     if not runtime:
         return proposal
     from . import scheduling
@@ -223,12 +224,13 @@ def propose(root, s, cfg, paths, runtime=None, timeout=180):
     candidates = {t["role"] for t in proposal} | {cfg["implementer"]}
     candidates.update(r["role"] for r in agents.build_rules(root, cfg))
     candidates.update(
-        m["id"] for m in roles.search(root, s["request"], limit=8) if m["division"] == "project"
+        m["id"] for m in roles.search(root, materials.query(s), limit=8) if m["division"] == "project"
     )
     eligible = sorted(candidates.intersection(catalog))
 
     spec = {
         "request": s["request"],
+        **materials.references(s),
         "criteria": s["criteria"],
         "project": s["understanding"],
         "draft": proposal,

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>订阅升级原型</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0 auto; max-width: 530px; padding: clamp(24px, 9vh, 88px) 16px;
+      color: #201c29; background: #f8f7fa;
+      font: 15px/1.55 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+    }
+    main { padding: clamp(20px, 5vw, 36px); background: white; border: 1px solid #e4e0e9; border-radius: 16px }
+    h1 { font-size: 24px; margin: 0 }
+    p { margin: 6px 0; color: #645f70 }
+    dl { margin: 20px 0 }
+    dl div { display: flex; justify-content: space-between; padding: 7px 0 }
+    dd { margin: 0; font-weight: 550 }
+    .amount { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eceaf0; padding-top: 16px }
+    strong { font-size: 26px }
+    a, summary { color: #5a35af; cursor: pointer }
+    a:focus-visible, summary:focus-visible { outline: 3px solid #b5a5da; outline-offset: 3px }
+    .action { display: block; text-align: center; text-decoration: none; margin-top: 24px; padding: 12px; color: white; background: #6039bd; border-radius: 8px; font-weight: 600 }
+    .action:hover { background: #482698 }
+    footer { text-align: center; margin: 16px auto; font-size: 13px; color: #645f70 }
+    footer a { margin-inline-start: 12px }
+    .result { display: none }
+    .result:target { display: block }
+    main:has(.result:target) #confirm { display: none }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="confirm" tabindex="-1">
+      <h1>升级到专业版</h1>
+      <p>只补本月剩余 10 天的差价，支付后立即生效。</p>
+      <dl>
+        <div><dt>基础版</dt><dd>¥99.00 / 月</dd></div>
+        <div><dt>专业版</dt><dd>¥199.00 / 月</dd></div>
+        <div><dt>本次计费</dt><dd>7 月 22 日至 31 日</dd></div>
+        <div><dt>下次续费</dt><dd>8 月 1 日　¥199.00</dd></div>
+      </dl>
+      <div class="amount">本次应付 <strong>¥32.26</strong></div>
+      <details>
+        <summary>怎么算的？</summary>
+        <p>月差价 ¥100.00 × 剩余 10 天 ÷ 本月 31 天，四舍五入到分。</p>
+      </details>
+      <a class="action" href="#paid">确认升级并支付 ¥32.26</a>
+    </section>
+    <section id="paid" class="result" tabindex="-1">
+      <h1>已升级到专业版</h1>
+      <p>已支付 ¥32.26。团队成员现在可以使用专业版功能。</p>
+      <p>8 月 1 日续费 ¥199.00。</p>
+      <a class="action" href="#confirm">返回确认页</a>
+    </section>
+    <section id="failed" class="result" tabindex="-1">
+      <h1>支付失败</h1>
+      <p>未扣款，团队仍在使用基础版。</p>
+      <a class="action" href="#confirm">重新确认</a>
+    </section>
+  </main>
+  <footer>原型演示，不会扣款<a href="#failed">模拟支付失败</a></footer>
+</body>
+</html>

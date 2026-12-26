@@ -1,12 +1,14 @@
 """Coordinate a scoped task graph across native agents and CLI worktrees."""
 
-from . import agents, iteration as it, planner, project, resources, roles
+from . import materials, agents, iteration as it, planner, project, resources, roles
 
 
 def apply(root, s, tasks, replace=False):
     if s.get("tasks") and not replace:
         raise ValueError("已有任务图。要替换它需要 --replace，旧评审将失效。")
-    s["tasks"] = planner.validate(root, tasks)
+    validated = planner.validate(root, tasks)
+    materials.writable(s, [f for t in validated for f in t["paths"]])
+    s["tasks"] = validated
     s["generation"] = s.get("generation", 0) + 1
     s["results"] = {}
     s["paths"] = sorted(set(s["paths"]) | {f for t in tasks for f in t["paths"]})
@@ -87,6 +89,7 @@ def brief(root, s, p, key):
         raise ValueError(f"{key} 未就绪，查看 graph 或使用 reopen。")
     payload = {
         "task": t,
+        **materials.references(s),
         "request": s["request"],
         "candidate": p["candidate"],
         "context": it.context(root),
@@ -162,9 +165,7 @@ def run(root, s, p, schedule):
     from . import worktrees
 
     if all(x == "done" for x in p["task_status"].values()):
-        raise ValueError(
-            "所有任务已登记。若需返工，请先 reopen <任务ID>，或复核后用 record build 登记。"
-        )
+        raise ValueError("所有任务已登记。若需返工，请先 reopen <任务ID>，或复核后用 record build 登记。")
     while True:
         ready = [t for t in s["tasks"] if p["task_status"][t["id"]] in ("ready", "stale")]
         if not ready:

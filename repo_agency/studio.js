@@ -762,7 +762,8 @@ const studio = (() => {
                           (data.workflows.find((w) => w.id === (r.workflow || "quick"))?.name ||
                             r.workflow) +
                           "。" +
-                          r.request,
+                          r.request +
+                          (r.materials?.length ? "。" + sharingText(r.share_materials) : ""),
                         () => save("start", { id: r.id }),
                         "创建工作区",
                       ),
@@ -785,7 +786,7 @@ const studio = (() => {
             return `<div class="st-item st-backlog${actions.length ? " st-open" : ""}" data-st-row="${html(r.id)}">
               <span class="st-priority">P${html(r.priority)}</span>
               <article><h3>${html(r.request)}</h3>
-              <p>${html([r.id, r.source === "local" ? "" : r.source, r.paths.join(", "), r.phase !== r.status ? zh[r.phase] || r.phase : ""].filter(Boolean).join(" · "))}</p>
+              <p>${html([r.id, r.source === "local" ? "" : r.source, r.materials?.length ? r.materials.length + " 份资料" : "", r.paths.join(", "), r.phase !== r.status ? zh[r.phase] || r.phase : ""].filter(Boolean).join(" · "))}</p>
               ${r.blockers.map((b) => `<p class="st-blocked">${html(b)}</p>`).join("")}
               </article>
               ${statusText(r.status)}
@@ -796,14 +797,19 @@ const studio = (() => {
         button("刷新进度", () => open("backlog")),
       );
   }
-  function queue(r) {
+  async function queue(r, initial = {}) {
+    if (r.materials?.length) initial = await api("/intake", { action: "read", item: r.id });
+    beginIntake(initial);
     show(
       r.id ? "更新需求" : "加入需求池",
-      area("request", "需求目标", r.request) +
-        flowField(r.workflow) +
-        select("priority", "优先级", ["1", "2", "3", "4", "5"], String(r.priority || 3)) +
-        area("paths", "独占的可写文件 · 每行一个", join(r.paths), "billing.py\ntest_billing.py") +
-        area("criteria", "验收条件 · 每行一条", join(r.criteria)),
+      composer(r.request, "st-") +
+        `<label for="st-criteria">验收条件 <span class="sub" id="criteriaCount"></span></label>
+          <textarea rows="4" id="st-criteria">${html(join(r.criteria))}</textarea>` +
+        pair(
+          `<div>${flowField(r.workflow)}</div>`,
+          select("priority", "优先级", ["1", "2", "3", "4", "5"], String(r.priority || 3)),
+        ) +
+        area("paths", "独占的可写文件 · 每行一个", join(r.paths), "billing.py\ntest_billing.py", 2),
       button(
         r.id ? "保存" : "加入",
         () =>
@@ -814,10 +820,13 @@ const studio = (() => {
             criteria: lines("#st-criteria"),
             workflow: $("#flowChoice").value,
             priority: Number(val("priority")),
+            ...intakeFields(),
           }),
         true,
       ),
     );
+    bindIntake("st-");
+    $("#st-request").focus();
   }
   function importRequests() {
     show(
@@ -960,5 +969,5 @@ const studio = (() => {
       ),
     );
   }
-  return { open, has: (id) => Object.hasOwn(views, id), flowField };
+  return { open, has: (id) => Object.hasOwn(views, id), flowField, queue };
 })();

@@ -62,8 +62,8 @@
   </dialog>
   <div id="notice" role="status"></div>
   <script>
-    let data = __STATE__;
     const token = "__TOKEN__";
+    let data = __STATE__;
     const $ = (s) => document.querySelector(s),
       html = (s) =>
         String(s ?? "").replace(
@@ -482,11 +482,17 @@
     function overview() {
       if (!state.iteration) {
         return token
-          ? `<div class="welcome"><h2>还没有需求</h2><p>先预览分工，再确认创建。</p>${primary("first", "新建需求", "plus")}</div>`
+          ? `<div class="welcome"><h2>还没有需求</h2><p>写下需求，或导入文档、原型和表格。</p><div class="actions">${primary("first", "新建需求", "plus")}<button id="fromFolder">${icon("folder")}从文件夹导入</button></div></div>`
           : empty("暂无需求。运行 python3 .agency/agency.pyz ui 打开工作台。");
       }
       const [message, page, action, warn] = guidance();
       const filters = `<div class="segment" role="group" aria-label="任务筛选"><button id="all" aria-pressed="${!filtered}">全部</button><button id="pending" aria-pressed="${filtered}">未完成</button></div>`;
+      const materials =
+        token && state.materials?.length
+          ? `<button id="viewMaterials" class="panel">
+           ${icon("folder")}<span>需求资料 · ${state.materials.length} 份<small>${html(state.materials.map((f) => f.name).join("、"))}</small></span>${icon("more")}
+          </button>`
+          : "";
       const criteria = state.criteria.length
         ? panel(
             "验收条件",
@@ -495,7 +501,7 @@
         : "";
       return `<button class="guide${warn ? " warn" : ""}" data-page="${page}"><span>${html(message)}</span><span>${action}${icon("more")}</span></button>
         <div class="overview"><div>${panel("任务", '<div id="taskRows">' + tracker() + "</div>", filters)}</div>
-        <div>${criteria}${panel("最近动态", timeline(), link("check", "全部记录"))}</div></div>`;
+        <div>${materials}${criteria}${panel("最近动态", timeline(), link("check", "全部记录"))}</div></div>`;
     }
     function show(id) {
       document.querySelectorAll("nav button").forEach((b) => {
@@ -814,18 +820,371 @@
         $("#manual").select();
       }
     }
+    // One local draft travels between the form and the plan. Never embed it in exported state.
+    let intake;
+    function beginIntake(initial = {}) {
+      intake = { draft: "", files: [], skipped: [], filled: {}, ...initial };
+      if (!canShare(intake.files)) intake.share_materials = false;
+    }
+    async function resumeIntake(key) {
+      // The URL holds only an opaque draft ID. Paths never come from the URL.
+      history.replaceState(null, "", location.pathname + location.search + (active ? "#backlog" : ""));
+      saving = true;
+      modal(active ? "加入需求池" : "新建需求", skeleton());
+      try {
+        await show(current());
+        if (active && $("#app").dataset.loaded !== "backlog") throw Error("需求池加载失败，请刷新后重试。");
+        const initial = await api("/intake", { action: "resume", draft: key });
+        initial.share_materials = false;
+        initial.prefill = true;
+        if (active) await studio.queue({}, initial);
+        else {
+          beginIntake(initial);
+          form();
+        }
+      } catch (e) {
+        modal("无法打开需求草稿", `<p>${html(e.message)}</p>`);
+      } finally {
+        saving = false;
+      }
+    }
+    function releaseIntake() {
+      if (intake?.draft) api("/intake", { action: "discard", draft: intake.draft }).catch(() => {});
+      intake = undefined;
+    }
+    function intakeFields() {
+      if ($("#materialPath")?.value.trim()) {
+        if ($("#pathEntry").hidden) $("#togglePath").click();
+        $("#materialPath").focus();
+        throw Error("路径尚未添加。请点「添加」或清空路径。");
+      }
+      return { materials: intake.draft, share_materials: !!intake.share_materials };
+    }
+    const kinds = {
+      text: "文本",
+      document: "文档",
+      sheet: "表格",
+      prototype: "原型",
+      image: "图片",
+      pdf: "PDF",
+    };
+    function fileSize(bytes) {
+      return bytes < 1024
+        ? bytes + " B"
+        : bytes < 1024 * 1024
+          ? Math.ceil(bytes / 1024) + " KB"
+          : (bytes / 1024 / 1024).toFixed(1) + " MB";
+    }
+    function canShare(files) {
+      return files.some((f) => f.share_chars > 0);
+    }
+    function materialRows(files, edit = false, shared = false) {
+      return files
+        .map((f) => {
+          const image = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(f.image || "");
+          const limit =
+            f.text && f.share_chars < Array.from(f.text).length
+              ? `<span class="share-limit" ${shared ? "" : "hidden"}> · 仅分享前 ${f.share_chars} 字</span>`
+              : "";
+          return `<div class="material-row">
+          <details>
+            <summary><span><bdi>${html(f.name)}</bdi><small>${kinds[f.kind] || "附件"} · ${fileSize(f.size)}${f.truncated ? " · 部分文字" : f.text ? "" : image ? " · 可预览" : " · 仅原件"}${limit}</small></span></summary>
+            <div class="row file-options">
+              <button data-download="${html(f.id)}" aria-label="保存副本 ${html(f.name)}">保存副本</button>
+              ${f.note ? `<small>${html(f.note)}</small>` : ""}
+            </div>
+            <div class="material-content">
+              ${f.text ? `<pre tabindex="0">${html(f.text)}</pre>` : ""}
+              ${image ? `<img loading="lazy" src="${f.image}" alt="${html(f.name)}">` : ""}
+            </div>
+          </details>
+          ${edit ? `<button data-remove="${html(f.id)}" aria-label="移除 ${html(f.name)}" title="移除">×</button>` : ""}
+        </div>`;
+        })
+        .join("");
+    }
+    async function downloadMaterial(button) {
+      const source = intake ? { draft: intake.draft } : { iteration: state.iteration };
+      button.disabled = true;
+      try {
+        const result = await api("/intake", { action: "download", ...source, id: button.dataset.download });
+        if (!button.isConnected || !$("dialog").open) return;
+        // Preserve the original bytes without navigating to the file or executing its contents.
+        const bytes = Uint8Array.from(atob(result.data), (c) => c.charCodeAt(0));
+        const link = document.createElement("a");
+        link.download = result.name;
+        link.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      } catch (e) {
+        if (button.isConnected) $("#feedback").textContent = e.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+    function sharingText(shared) {
+      return shared
+        ? "Agent 可读取提取的文字，原件留在本机。"
+        : "仅在本机保留资料。Agent 可见需求和验收条件。";
+    }
+    function planMaterials() {
+      if (!intake.files.length) return "";
+      return `<h3 class="topic">需求资料 · ${intake.files.length} 份</h3><p>${sharingText(intake.share_materials)}</p>${materialRows(intake.files, false, intake.share_materials)}`;
+    }
+    async function viewMaterials() {
+      modal("需求资料", `<div id="savedMaterials">${skeleton()}</div>`);
+      const target = $("#savedMaterials");
+      try {
+        const result = await api("/intake", { action: "read", iteration: state.iteration });
+        target.innerHTML = `<p>${sharingText(result.share_materials ?? state.share_materials)}</p>${materialRows(result.files, false, result.share_materials)}`;
+      } catch (e) {
+        target.textContent = e.message;
+      }
+    }
+    function composer(request, prefix = "") {
+      return `<div id="intake">
+        <label for="${prefix}request">需求目标 <span class="sub">可拖入文档、原型或表格</span></label>
+        <div class="composer">
+          <textarea id="${prefix}request" rows="2" maxlength="2000" placeholder="描述要解决的问题，或从文件导入">${html(request)}</textarea>
+          <div class="actions">
+            <button id="pickFiles">${icon("file")}选文件</button>
+            <button id="pickFolder">${icon("folder")}选文件夹</button>
+            <button id="togglePath" aria-controls="pathEntry" aria-expanded="false">本机路径</button>
+          </div>
+          <input hidden type="file" multiple id="materialFiles">
+          <input hidden type="file" multiple webkitdirectory id="materialFolder">
+        </div>
+        <div id="pathEntry" hidden>
+          <div class="row">
+            <input id="materialPath" aria-label="文件或文件夹路径" placeholder="如 docs/结算需求" autocomplete="off" spellcheck="false">
+            <button id="addPath">添加</button>
+          </div>
+          <small>支持相对项目的路径或绝对路径。文件夹会包含子目录。</small>
+        </div>
+        <small id="materialStatus" role="status"></small>
+        <div id="materialList"></div>
+      </div>`;
+    }
+    // Chrome's directory reader returns at most 100 entries per batch. Capture entries
+    // synchronously while DataTransfer is live, then walk them with bounded work.
+    async function browserFiles(items, skipped) {
+      const files = [];
+      let bytes = intake.files.reduce((sum, f) => sum + f.size, 0),
+        inspected = 0;
+      const extensions = new Set(data.material_extensions);
+      // The local service checks names too. Filter sensitive files before reading bytes.
+      const sensitive =
+        /(^|[_. -])(env|credentials?|secrets?|passwords?|tokens?|private[-_ ]?key|id_rsa|id_ed25519|api[-_ ]?key|service[-_ ]?account|auth(?=\.json$)|cookies?)([_. -]|$)/i;
+      async function visit(entry, prefix = "") {
+        if (++inspected > 2048 || intake.files.length + files.length >= 32) return false;
+        const name = prefix + (entry.webkitRelativePath || entry.name);
+        const parts = name.split(/[\\/]/);
+        if (parts.some((s) => sensitive.test(s))) {
+          skipped.push(name + " · 疑似敏感文件");
+          return true;
+        }
+        if (
+          parts.some((s) =>
+            /^(\.|~\$)|^(node_modules|__pycache__|venv|dist|build|vendor|coverage|__macosx)$/i.test(s),
+          )
+        ) {
+          skipped.push(name + " · 隐藏项、临时文件或依赖目录");
+          return true;
+        }
+        try {
+          if (entry.isDirectory) {
+            const reader = entry.createReader();
+            for (;;) {
+              const batch = await new Promise((ok, fail) => reader.readEntries(ok, fail));
+              if (!batch.length) return true;
+              for (const child of batch) if (!(await visit(child, name + "/"))) return false;
+            }
+          }
+          if (extensions.size && !extensions.has(name.slice(name.lastIndexOf(".")).toLowerCase())) {
+            skipped.push(name + " · 不支持此格式");
+            return true;
+          }
+          const file = entry.isFile ? await new Promise((ok, fail) => entry.file(ok, fail)) : entry;
+          if (file.size === 0) skipped.push(name + " · 空文件");
+          else if (file.size > 8 * 1024 * 1024) skipped.push(name + " · 单个文件不能超过 8 MiB");
+          else if (file.size + bytes > 24 * 1024 * 1024) skipped.push(name + " · 资料合计不能超过 24 MiB");
+          else {
+            const data = await new Promise((ok, fail) => {
+              const reader = new FileReader();
+              reader.onload = () => ok(reader.result.split(",")[1]);
+              reader.onerror = fail;
+              reader.readAsDataURL(file);
+            });
+            files.push({ name, data });
+            bytes += file.size;
+          }
+        } catch {
+          skipped.push(name + " · 无法读取，请检查权限");
+        }
+        return true;
+      }
+      for (const item of items)
+        if (!(await visit(item))) {
+          skipped.push(
+            inspected > 2048 ? "目录内容过多，请选择更小的文件夹" : "最多添加 32 个文件，其余已跳过",
+          );
+          break;
+        }
+      return files;
+    }
+    function bindIntake(prefix = "") {
+      const request = $("#" + prefix + "request"),
+        criteria = $("#" + prefix + "criteria");
+      const area = $("#intake"),
+        path = $("#materialPath"),
+        list = $("#materialList");
+      const status = $("#materialStatus");
+      function countCriteria() {
+        const count = lines("#" + criteria.id).length;
+        $("#criteriaCount").textContent = count ? `${count} 条，每行一条` : "选填，每行一条";
+      }
+      criteria.oninput = countCriteria;
+      function render() {
+        countCriteria();
+        const { files, skipped } = intake;
+        const total = files.reduce((sum, f) => sum + f.size, 0);
+        status.textContent = files.length
+          ? `已添加 ${files.length} 份 · ${fileSize(total)}。原件留在本机。`
+          : "从文件补齐空白的目标和验收条件。原件留在本机。";
+        list.innerHTML =
+          (skipped.length
+            ? `<details class="skipped"><summary>已跳过 ${skipped.length} 项</summary>${skipped.map((s) => `<p>${html(s)}</p>`).join("")}</details>`
+            : "") +
+          materialRows(files, true, intake.share_materials) +
+          (canShare(files)
+            ? `<label class="share"><input type="checkbox" id="shareMaterials" ${intake.share_materials ? "checked" : ""}>允许 Agent 读取提取的文字</label>`
+            : "") +
+          (files.length ? "<small>需求目标和验收条件会交给 Agent，请先核对。</small>" : "");
+        if ($("#shareMaterials"))
+          $("#shareMaterials").onchange = (e) => {
+            intake.share_materials = e.target.checked;
+            list.querySelectorAll(".share-limit").forEach((el) => {
+              el.hidden = !intake.share_materials;
+            });
+          };
+      }
+      // Keep the user's words, even if they start typing during a large import.
+      function suggest(field, value) {
+        if (field.value !== (intake.filled[field.id] ?? "")) return;
+        field.value = value;
+        intake.filled[field.id] = field.value;
+      }
+      async function update(action, { items = [], paths = [], id } = {}) {
+        if (saving) return;
+        saving = true;
+        const previous = status.textContent;
+        const submit = $("#ops .primary");
+        submit.disabled = true;
+        $("#feedback").textContent = "";
+        status.textContent = "正在读取本机资料…";
+        try {
+          const skipped = [],
+            files = await browserFiles(items, skipped);
+          if (action === "add" && !paths.length && !files.length) {
+            intake.skipped = skipped.length ? skipped : ["没有找到文件，请改用本机路径。"];
+          } else {
+            const result = await api("/intake", { action, draft: intake.draft, id, paths, files });
+            const added = result.files.length > intake.files.length;
+            const shared = intake.share_materials && result.files.length === intake.files.length;
+            Object.assign(intake, result, {
+              share_materials: shared,
+              skipped: skipped.concat(result.skipped || []),
+            });
+            suggest(request, result.title || "");
+            suggest(criteria, (result.criteria || []).join("\n"));
+            if (paths.length) {
+              if (added) path.value = "";
+              else if (!intake.skipped.length) intake.skipped.push("文件夹为空，请选择其他文件夹。");
+            }
+          }
+          render();
+          if (paths.length && path.value && list.querySelector(".skipped"))
+            list.querySelector(".skipped").open = true;
+          if (action === "remove") (list.querySelector("[data-remove]") || $("#pickFiles")).focus();
+        } catch (e) {
+          status.textContent = previous;
+          $("#feedback").textContent = e.message;
+        } finally {
+          submit.disabled = false;
+          saving = false;
+        }
+      }
+      for (const [button, input] of [
+        ["#pickFiles", "#materialFiles"],
+        ["#pickFolder", "#materialFolder"],
+      ]) {
+        $(button).onclick = () => {
+          if (!saving) $(input).click();
+        };
+        $(input).onchange = (e) => {
+          const items = Array.from(e.target.files);
+          e.target.value = "";
+          if (items.length) update("add", { items });
+        };
+      }
+      $("#togglePath").onclick = (e) => {
+        const box = $("#pathEntry");
+        box.hidden = !box.hidden;
+        e.currentTarget.setAttribute("aria-expanded", String(!box.hidden));
+        if (!box.hidden) path.focus();
+      };
+      $("#addPath").onclick = () => {
+        const name = path.value.trim().replace(/^(['"])(.+)\1$/, "$2");
+        if (name) update("add", { paths: [name] });
+        else path.focus();
+      };
+      path.onkeydown = (e) => {
+        if (e.key === "Enter" && !e.isComposing) $("#addPath").click();
+      };
+      list.onclick = (e) => {
+        const b = e.target.closest("[data-remove]");
+        if (b) update("remove", { id: b.dataset.remove });
+      };
+      area.ondragover = (e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        area.classList.add("dropping");
+      };
+      area.ondragleave = (e) => {
+        if (!area.contains(e.relatedTarget)) area.classList.remove("dropping");
+      };
+      area.ondrop = (e) => {
+        area.classList.remove("dropping");
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        const dt = e.dataTransfer;
+        const items = Array.from(dt.items || [])
+          .filter((i) => i.kind === "file")
+          .map((i) => i.webkitGetAsEntry?.() || i.getAsFile())
+          .filter(Boolean);
+        update("add", { items: items.length ? items : Array.from(dt.files) });
+      };
+      if (intake.prefill) {
+        suggest(request, intake.title || "");
+        suggest(criteria, intake.criteria.join("\n"));
+        intake.prefill = false;
+      }
+      render();
+    }
+
     function form() {
       modal(
         "新建需求",
-        `<label for="request">需求</label>
- <textarea id="request" rows="3" maxlength="2000" placeholder="按租户统计席位，避免重复计费">${html(draft.request)}</textarea>
- ${studio.flowField(draft.workflow)}
- <label for="criteria">验收条件 <span class="sub">选填，每行一条</span></label>
- <textarea id="criteria" rows="3" placeholder="同一用户跨项目只计一次">${html(draft.criteria?.join("\n"))}</textarea>
- <label for="paths">可修改的文件 <span class="sub">每行一个相对路径，留空自动推断</span></label>
- <textarea id="paths" rows="2" placeholder="billing.py&#10;test_service.py">${html(draft.paths?.join("\n"))}</textarea>`,
+        `${composer(draft.request)}
+ <label for="criteria">验收条件 <span class="sub" id="criteriaCount"></span></label>
+ <textarea id="criteria" rows="4" placeholder="同一用户跨项目只计一次">${html(draft.criteria?.join("\n"))}</textarea>
+ <div class="plan-fields">
+ <div>${studio.flowField(draft.workflow)}</div>
+ <div><label for="paths">可修改的代码文件 <span class="sub">每行一个相对路径，留空自动推断</span></label>
+ <textarea id="paths" rows="2" placeholder="billing.py&#10;test_service.py">${html(draft.paths?.join("\n"))}</textarea></div></div>`,
         primary("preview", "预览分工", "graph"),
       );
+      bindIntake();
       $("#request").focus();
     }
     function lines(id) {
@@ -848,7 +1207,7 @@
         .join("");
       modal(
         "确认分工",
-        `<div class="request">${html(draft.request)}</div><h3 class="topic">工作流 · ${html(x.workflow.name)}</h3><p>${html([...x.workflow.before.map((s) => s.name), "开发 → 评审 → 验证", ...x.workflow.after.map((s) => s.name)].join(" → "))}</p><h3 class="topic">开发任务</h3>${rows || line(role(x.writer), "单人开发。要分工，请返回指定文件。", "", "code")}<h3 class="topic">独立评审</h3><p>${html(x.reviews.map(role).join("、"))}</p>${x.risks.map((r) => line(role(r.role), r.acceptance, "", "check")).join("")}<h3 class="topic">验收条件</h3><p>${draft.criteria.map(html).join("<br>") || "需完成项目检查"}</p><p class="topic">创建后不会自动运行。</p>`,
+        `<div class="request">${html(draft.request)}</div>${planMaterials()}<h3 class="topic">工作流 · ${html(x.workflow.name)}</h3><p>${html([...x.workflow.before.map((s) => s.name), "开发 → 评审 → 验证", ...x.workflow.after.map((s) => s.name)].join(" → "))}</p><h3 class="topic">开发任务</h3>${rows || line(role(x.writer), "单人开发。要分工，请返回指定文件。", "", "code")}<h3 class="topic">独立评审</h3><p>${html(x.reviews.map(role).join("、"))}</p>${x.risks.map((r) => line(role(r.role), r.acceptance, "", "check")).join("")}<h3 class="topic">验收条件</h3><p>${draft.criteria.map(html).join("<br>") || "需完成项目检查"}</p><p class="topic">创建后不会自动运行。</p>`,
         '<button id="back">返回修改</button>' + primary("create", "确认创建"),
       );
     }
@@ -954,8 +1313,12 @@
             criteria: lines("#criteria"),
             workflow: $("#flowChoice").value,
             paths: lines("#paths"),
+            ...intakeFields(),
           };
-          if (!draft.request) throw Error("请写下需求目标。");
+          if (!draft.request) {
+            $("#request").focus();
+            throw Error("请写下需求目标。");
+          }
           preview(await api("/manage", { action: "preview", ...draft }));
           return;
         }
@@ -969,6 +1332,7 @@
         const created = b.id === "create";
         await api("/manage", created ? { action: "create", ...draft } : change);
         if (created) {
+          intake = undefined;
           filtered = false;
           history.replaceState(null, "", "#overview");
           window.scrollTo(0, 0);
@@ -983,8 +1347,8 @@
         if (created)
           modal(
             "需求已创建",
-            "<p>把这段指令发给项目里的编程工具。</p><pre>" + html(promptText()) + "</pre>",
-            primary("copyNow", "复制执行指令", "copy"),
+            "<p>在当前项目的 Agent 聊天框里粘贴并发送这段指令。</p><pre>" + html(promptText()) + "</pre>",
+            '<button id="seeProgress">查看进度</button>' + primary("copyNow", "复制执行指令", "copy"),
           );
         else {
           $("dialog").close();
@@ -1059,6 +1423,10 @@
       if (saving) e.preventDefault();
     };
     $("dialog").onclose = () => {
+      if ($("dialog").open) return;
+      releaseIntake();
+      draft = {};
+      $("#body").replaceChildren();
       $("#feedback").textContent = "";
     };
     document.addEventListener("click", (ev) => {
@@ -1077,13 +1445,20 @@
           `<p>${html(v.description)}</p><p class="topic">${html(v.division)}</p><code>${html(k)}</code>`,
         );
       }
+      if (b.dataset.download) downloadMaterial(b);
       if (b.dataset.node) openNode(b.dataset.node);
       if (b.dataset.act) action(b.dataset.act);
       switch (b.id) {
+        case "viewMaterials":
+          viewMaterials();
+          break;
         case "new":
         case "first":
+        case "fromFolder":
           draft = {};
+          beginIntake();
           form();
+          if (b.id === "fromFolder") $("#pickFolder").click();
           break;
         case "back":
           form();
@@ -1096,6 +1471,7 @@
         case "finish":
           action("finish");
           break;
+        case "seeProgress":
         case "close":
           $("dialog").close();
           break;
@@ -1139,7 +1515,9 @@
     };
     window.onresize = draw;
     sync();
-    window.onhashchange();
+    const initialDraft = token && /^#draft=([0-9a-f]{40})$/.exec(location.hash);
+    if (initialDraft) resumeIntake(initialDraft[1]);
+    else window.onhashchange();
     if (token) {
       setInterval(() => refresh(), 3000);
       document.addEventListener("visibilitychange", () => refresh());

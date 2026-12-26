@@ -389,7 +389,9 @@ def _in_use(root, cfg):
     snap = snapshot.capture(root)
     paths.update(snapshot.changed(current["baseline"], snap))
     paths.update(snap["dirty"])
-    hits = roles.route(current["request"], sorted(paths), routes(root, cfg)["rules"])
+    from . import materials
+
+    hits = roles.route(materials.query(current), sorted(paths), routes(root, cfg)["rules"])
     reviewers.update(hit["role"] for hit in hits)
     return writers, reviewers
 

@@ -35,7 +35,7 @@
         <a href="#playground" data-en="Playground">预览分工</a>
         <a href="#roles" data-en="Custom roles">自定义角色</a>
 
-        <a href="#start" data-en="Get started">安装指南</a>
+        <a href="#start" data-en="Get started">开始使用</a>
         <a href="#faq" data-en="FAQ">常见问题</a>
       </nav>
       <div class="tools">
@@ -61,16 +61,17 @@
             >
           </h1>
           <p
-            data-en="Split work across Codex, Claude Code or DeepSeek Harness subagents. Track file changes, reviews and tests locally."
+            data-en="Open your project in Codex, Claude Code or DeepSeek Harness. Start with a folder of specs and track each task, review and test locally."
           >
-            用 Codex、Claude Code 或 DeepSeek Harness 分派任务，在本地查看文件改动、评审意见和测试结果。
+            在 Codex、Claude Code 或 DeepSeek Harness
+            里指定需求文件夹，分派任务，在本地跟踪开发、评审和测试。
           </p>
           <div class="buttons">
-            <a class="btn primary" href="#playground" data-en="Preview a plan">预览分工</a>
-            <a class="btn" href="#start" data-en="Install">安装使用</a>
+            <a class="btn primary" href="#start" data-en="Start in chat">从聊天开始</a>
+            <a class="btn" href="#playground" data-en="Preview a plan">预览分工</a>
           </div>
           <div class="facts">
-            <a href="https://github.com/alobe/repo-agency/releases/latest">v2.2.0</a>
+            <a href="https://github.com/alobe/repo-agency/releases/latest">v2.3.0</a>
             <span data-en="284 offline roles">284 个离线角色</span>
           </div>
         </div>
@@ -105,9 +106,9 @@
         <div class="wrap">
           <h2 id="try-title" data-en="Preview a plan">预览分工</h2>
           <p
-            data-en="This page uses local rules. It never uploads your text, reads your repository or calls a model."
+            data-en="This demo uses browser rules only. It never uploads text, reads files or calls a model."
           >
-            浏览器按默认规则分工，不上传内容、不读仓库、不调用模型。
+            这里用浏览器规则演示分工，不上传文字、不读文件、不调用模型。
           </p>
           <div class="split trial-grid">
             <div class="brief">
@@ -157,9 +158,9 @@
               <button id="jump-plan" class="btn primary" data-en="View plan">查看分工</button>
               <p
                 class="tip"
-                data-en="The local workbench also considers dependencies, project rules and past changes."
+                data-en="Use the local workbench to add documents, prototypes or spreadsheets."
               >
-                本机工作台还会核对代码依赖、项目规则和历史记录。
+                在本机工作台可添加需求文档、原型和计算表。
               </p>
             </div>
             <div class="plan" id="plan" tabindex="-1" role="region" aria-labelledby="plan-title">
@@ -234,55 +235,119 @@
         </div>
       </section>
 
-      <section id="start">
+      <section id="start" aria-labelledby="start-title">
         <div class="wrap split">
           <div>
-            <h2 data-en="Install locally">本地安装</h2>
-            <p data-en="Use Python 3.10+ and Git. Parallel worktrees need at least one commit.">
-              需要 Python 3.10+ 和 Git。并行工作树需要仓库已有提交。
-            </p>
-            <a
-              class="btn primary"
-              href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency.pyz"
-              data-en="Download repo-agency.pyz"
-              >下载 repo-agency.pyz</a
+            <h2 id="start-title" data-en="Start in chat">从聊天开始</h2>
+            <p
+              data-en="Open your project and paste the setup message into your coding tool. It installs the skill once and opens the local workbench. Requires Python 3.10+."
             >
+              打开项目，把安装消息发给编程助手。它会为当前工具安装一次技能，并打开本机工作台。需要 Python
+              3.10+。
+            </p>
+            <button class="btn primary" id="install-copy" data-copy="install-message">
+              <span aria-live="polite" data-en="Copy setup message">复制首次安装消息</span>
+            </button>
+            <details class="setup-text">
+              <summary data-en="Read the setup message">查看安装消息</summary>
+              <p
+                id="install-message"
+                data-en='In this project, install Repo Agency v2.3.0. Download repo-agency.pyz and SHA256SUMS.txt from https://github.com/alobe/repo-agency/releases/download/v2.3.0/ into a temporary directory. Require one exact filename match and verify the SHA-256 before running anything. Stop on any failure. In the project root, run python3 -I -S "/full/path/repo-agency.pyz" skill install --host HOST --launch. Use codex for Codex, claude for Claude Code or dsh for DeepSeek Harness. On Windows use py -3. Add --no-open for remote sessions. Install for this tool only, skip upgrades and return the actual URL.'
+              >
+                在当前项目安装 Repo Agency v2.3.0。从
+                https://github.com/alobe/repo-agency/releases/download/v2.3.0/ 下载 repo-agency.pyz 和
+                SHA256SUMS.txt 到独立临时目录。按文件名精确核对唯一一条
+                SHA-256，失败就停止。校验通过后，在项目根目录执行 python3 -I -S "&lt;repo-agency.pyz
+                绝对路径&gt;" skill install --host &lt;当前宿主&gt; --launch。Codex 用 codex，Claude Code 用
+                claude，DeepSeek Harness 用 dsh。Windows 用 py -3，远程加
+                --no-open。只装当前工具，不升级已有安装。把实际网址给我。
+              </p>
+            </details>
             <a
               class="textlink"
-              href="https://github.com/alobe/repo-agency/releases/latest"
-              data-en="Release notes and checksums"
-              >版本说明与校验值</a
+              href="https://github.com/alobe/repo-agency/blob/main/docs/chat.md"
+              data-en="Chat setup and troubleshooting"
+              >聊天使用与排错</a
             >
           </div>
           <div class="steps">
-            <h3 data-en="Run in your project root">在项目根目录执行</h3>
-            <p
-              data-en="Adjust the download path if needed. The first run installs project files and skills, then opens the workbench."
-            >
-              按下载位置调整路径。首次运行会安装项目工具和技能，并打开工作台。
-            </p>
-            <div class="terminal">
-              <div class="term-head spread">
-                <div id="platform" role="group" aria-label="操作系统">
-                  <button aria-pressed="true">macOS / Linux</button>
-                  <button aria-pressed="false">Windows</button>
-                </div>
-                <button id="copy" aria-live="polite" data-en="Copy">复制命令</button>
-              </div>
-              <code id="cmd">python3 ~/Downloads/repo-agency.pyz ui</code>
+            <h3 data-en="After setup, try these messages">装好后，直接说</h3>
+            <div class="chat-list">
+              <button data-copy="chat-open">
+                <span
+                  id="chat-open"
+                  data-en="Use agency-iterate to initialize this project and open the workbench."
+                  >使用 agency-iterate 初始化、启动工作台</span
+                >
+                <span aria-live="polite" data-en="Copy">复制</span>
+              </button>
+              <button data-copy="chat-preview">
+                <span
+                  id="chat-preview"
+                  data-en="Use agency-iterate to open the workbench with ~/specs/subscriptions as a draft. Do not create the request yet."
+                  >使用 agency-iterate 打开工作台，把 ~/需求/订阅升级 文件夹带进新建需求，先不创建</span
+                >
+                <span aria-live="polite" data-en="Copy">复制</span>
+              </button>
+              <button data-copy="chat-progress">
+                <span
+                  id="chat-progress"
+                  data-en="Use agency-iterate to check progress. What's still blocked?"
+                  >使用 agency-iterate 查看进度，还有哪些任务受阻？</span
+                >
+                <span aria-live="polite" data-en="Copy">复制</span>
+              </button>
             </div>
             <p
-              data-en="Create a request, review file ownership and send the copied instructions to your coding tool in this repository."
+              data-en="Replace ~/specs/subscriptions with your own path. To keep private documents out of chat, select them in the local workbench."
             >
-              点击「新建需求」，预览分工并核对文件归属。确认后复制执行指令，发给同一项目中的编程工具。
+              把 ~/需求/订阅升级 换成你的路径。敏感资料可直接在本机工作台选择。
             </p>
             <a
-              id="guide"
               class="textlink"
-              href="https://github.com/alobe/repo-agency/blob/main/README.md"
-              data-en="Setup and upgrades"
-              >安装与升级指南</a
+              href="https://github.com/alobe/repo-agency/blob/main/docs/materials.md"
+              data-en="File types and sharing"
+              >文件格式与分享范围</a
             >
+            <details class="terminal-option">
+              <summary data-en="Run from a terminal">用终端启动</summary>
+              <div class="facts">
+                <a
+                  class="textlink"
+                  href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency.pyz"
+                  data-en="Download repo-agency.pyz"
+                  >下载 repo-agency.pyz</a
+                >
+                <a
+                  class="textlink"
+                  href="https://github.com/alobe/repo-agency/releases/latest"
+                  data-en="Release and checksums"
+                  >版本与校验值</a
+                >
+              </div>
+              <p
+                data-en="Verify the file, adjust the path and run in the project root. The first run installs project skills."
+              >
+                校验文件后，在项目根目录执行。按下载位置调整路径。首次启动会安装项目技能。
+              </p>
+              <div class="terminal">
+                <div class="term-head spread">
+                  <div id="platform" role="group" aria-label="操作系统">
+                    <button aria-pressed="true">macOS / Linux</button>
+                    <button aria-pressed="false">Windows</button>
+                  </div>
+                  <button id="copy" aria-live="polite" data-en="Copy">复制命令</button>
+                </div>
+                <code id="cmd">python3 ~/Downloads/repo-agency.pyz ui</code>
+              </div>
+              <a
+                id="guide"
+                class="textlink"
+                href="https://github.com/alobe/repo-agency/blob/main/README.md"
+                data-en="Setup and upgrades"
+                >安装与升级指南</a
+              >
+            </details>
           </div>
         </div>
       </section>
@@ -303,6 +368,14 @@
               data-en="Planning and progress tracking run locally. Running an agent may use credits or cost money."
             >
               预览分工和查看进度不调用模型。编程工具执行任务时，可能消耗额度或产生费用。
+            </p>
+          </details>
+          <details>
+            <summary data-en="Who can read my documents?">谁能看到需求资料？</summary>
+            <p
+              data-en="The local workbench keeps materials on your machine by default. Sharing sends limited text extracts to agents. Your chat provider can see messages and tool results."
+            >
+              工作台默认将资料保留在本机。开启分享后，执行和评审助手会收到部分提取文字。聊天服务商可能看到你发送的消息和工具返回的内容。
             </p>
           </details>
           <details>
@@ -331,7 +404,7 @@
       <a href="https://github.com/alobe/repo-agency/blob/main/docs/comparison.md" data-en="Comparison"
         >工具对比</a
       >
-      <a href="https://github.com/alobe/repo-agency/blob/main/docs/design-2.2.md" data-en="Workbench guide"
+      <a href="https://github.com/alobe/repo-agency/blob/main/docs/chat.md" data-en="Workbench guide"
         >工作台指南</a
       >
       <a href="https://github.com/msitarzewski/agency-agents">Agency Agents</a>

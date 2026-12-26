@@ -9,6 +9,8 @@ from importlib.resources import files
 from . import (
     __version__,
     activity,
+    documents,
+    materials,
     insight,
     iteration as it,
     memory,
@@ -72,7 +74,7 @@ def revision(root):
     return project.digest(project.encode([stamps, requests, markers]))
 
 
-def work_request(root, data):
+def work_request(root, data, drafts=None):
     """Create exactly the plan shown, or fail if the preview is no longer valid."""
     request = data.get("request")
     if not isinstance(request, str) or not 1 <= len(request.strip()) <= 2000:
@@ -92,7 +94,21 @@ def work_request(root, data):
     criteria = lines("criteria", 24)
     with project.lock(root):
         previous = it.load(root)["id"] if project.safe(root, it.ACTIVE).exists() else None
-        s = it.start(root, request, paths, [], criteria, persist=False, workflow=data.get("workflow"))
+        key = data.get("materials")
+        if key and drafts is None:
+            raise ValueError("请重新添加资料。")
+        batch = drafts.take(key) if key else None
+        s = it.start(
+            root,
+            request,
+            paths,
+            [],
+            criteria,
+            persist=False,
+            workflow=data.get("workflow"),
+            attachments=batch,
+            share_materials=data.get("share_materials", False),
+        )
         if paths or s["understanding"]["impact"]:
             proposal = planner.propose(root, s, it.config(root), s["targets"])
             team.apply(root, s, proposal)
@@ -115,7 +131,11 @@ def work_request(root, data):
         if data["action"] == "create":
             if data.get("preview") != version:
                 raise ValueError("需求、文件或项目规则有变化，请重新预览。")
+            if batch:
+                batch.persist(root)
             it.save(root, s)
+            if batch:
+                drafts.discard(key)
             return {"ok": True, "iteration": s["id"]}
         return {
             "preview": version,
@@ -127,7 +147,7 @@ def work_request(root, data):
         }
 
 
-def model(root):
+def model(root, *, live=False):
     stamp = revision(root)
     current = {}
     s = it.load(root) if project.safe(root, it.ACTIVE).is_file() else {}
@@ -143,12 +163,15 @@ def model(root):
                 *(r["role"] for r in p["risks"]),
             }
         )
+    if live and current and s.get("materials"):
+        current["summary"] = {**current["summary"], **materials.summary(s)}
     from itertools import islice
 
     history = list(islice(memory.archives(root), 50))
     analysis = insight.analyze(root)
     return {
         "project": root.name,
+        "material_extensions": sorted(documents.SUPPORTED) if live else [],
         "workflows": [{"id": w["id"], "name": w["name"]} for w in workflow.catalog(root)],
         "analysis": analysis,
         "current": current,
@@ -185,7 +208,7 @@ def render(root, token=""):
     for ext in ("js", "css"):
         asset = files("repo_agency").joinpath("studio." + ext).read_text(encoding="utf-8")
         html = html.replace("__STUDIO_" + ext.upper() + "__", asset)
-    payload = json.dumps(model(root), ensure_ascii=True).replace("<", r"\u003c")
+    payload = json.dumps(model(root, live=bool(token)), ensure_ascii=True).replace("<", r"\u003c")
     return html.replace("__TOKEN__", token).replace("__STATE__", payload).encode()
 
 
@@ -199,6 +222,7 @@ def server(root, port):
     from . import cli
 
     token = secrets.token_hex(32)
+    drafts = materials.Drafts()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -213,7 +237,7 @@ def server(root, port):
             self.send_header("Cache-Control", "no-store")
             self.send_header(
                 "Content-Security-Policy",
-                "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+                "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
             )
             # A tab can close or reload while a poll is still rendering.
             with suppress(BrokenPipeError, ConnectionResetError):
@@ -239,7 +263,9 @@ def server(root, port):
                 if self.headers.get("X-Agency-Token") != token:
                     return self.reply(403, b"{}")
                 try:
-                    value = model(root) if self.path == "/state" else {"revision": revision(root)}
+                    value = (
+                        model(root, live=True) if self.path == "/state" else {"revision": revision(root)}
+                    )
                     return self.reply(200, project.encode(value))
                 except (OSError, ValueError, TypeError, KeyError):
                     return self.reply(409, b'{"error":"Invalid project state"}')
@@ -253,7 +279,7 @@ def server(root, port):
         def do_POST(self):
             if (
                 not self.valid()
-                or (self.path != "/manage" and not self.domain())
+                or (self.path not in ("/manage", "/intake") and not self.domain())
                 or self.headers.get("Origin") != "http://" + self.server.address
                 or self.headers.get("X-Agency-Token") != token
                 or self.headers.get_content_type() != "application/json"
@@ -261,14 +287,25 @@ def server(root, port):
                 return self.reply(403, b"{}")
             try:
                 length = int(self.headers.get("Content-Length", 0))
-                if not 0 < length <= (1024 * 1024 if self.domain() else 65536):
+                limit = (
+                    34 * 1024 * 1024
+                    if self.path == "/intake"
+                    else (1024 * 1024 if self.domain() else 65536)
+                )
+                if not 0 < length <= limit:
                     raise ValueError("非法消息长度")
                 data = json.loads(self.rfile.read(length))
+                if not isinstance(data, dict):
+                    raise ValueError("请求格式错误。")
+                if self.path == "/intake":
+                    return self.reply(200, project.encode(drafts.handle(root, data)))
                 if self.domain():
-                    return self.reply(200, project.encode(studio.web(root, self.domain(), data)))
+                    return self.reply(
+                        200, project.encode(studio.web(root, self.domain(), data, drafts=drafts))
+                    )
                 command = data["action"]
                 if command in ("preview", "create"):
-                    return self.reply(200, project.encode(work_request(root, data)))
+                    return self.reply(200, project.encode(work_request(root, data, drafts)))
                 if command not in ("invite", "rate", "learn", "retire", "reopen", "finish"):
                     raise ValueError("无此管理操作")
                 opts = ["-C", str(root), command]
@@ -296,20 +333,12 @@ def server(root, port):
                 self.reply(409, project.encode({"error": str(exc)[:300]}))
 
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd.session_digest = project.digest(token.encode())
     httpd.address = "127.0.0.1:" + str(httpd.server_port)
     return httpd
 
 
 def serve(root, port, open_browser=False):
-    with server(root, port) as httpd:
-        print("Repo Agency · http://" + httpd.address, flush=True)
-        if open_browser:
-            import webbrowser
-            from threading import Thread
+    from . import launcher
 
-            Thread(target=webbrowser.open, args=("http://" + httpd.address,), daemon=True).start()
-        try:
-            httpd.serve_forever()
-        except KeyboardInterrupt:
-            pass
-    return 0
+    return launcher.serve(root, port, open_browser)

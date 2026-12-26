@@ -615,13 +615,60 @@ div.assignment,
 #role-reset {
   padding: 8px;
 }
-#start .btn {
-  margin: 24px 0 12px;
+#install-copy {
+  margin: 22px 0 10px;
+  min-width: min(13rem, 100%);
 }
-.steps > a {
+.setup-text,
+.terminal-option {
+  font-size: 0.9375rem;
+}
+.setup-text {
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.setup-text p {
+  user-select: all;
+}
+.chat-list,
+.terminal-option {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.chat-list button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 0;
+  text-align: start;
+  font-size: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.chat-list [aria-live] {
+  flex: none;
+  color: var(--accent);
+  font-size: 0.875rem;
+  min-width: 4.5rem;
+  text-align: end;
+}
+.chat-list + p,
+.terminal-option p {
+  font-size: 0.9375rem;
+  margin: 16px 0 8px;
+}
+.terminal-option .facts {
+  margin: 0;
+  color: var(--ink);
+}
+.terminal-option p {
+  padding: 0;
+}
+.terminal-option > a {
   display: block;
-  margin-top: 16px;
   width: fit-content;
+  margin-bottom: 16px;
 }
 .terminal {
   border-radius: 9px;

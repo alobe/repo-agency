@@ -53,11 +53,7 @@ def _validate(data):
             not isinstance(values, list)
             or len(values) > 200
             or any(
-                not isinstance(v, str)
-                or not v
-                or v.strip() != v
-                or len(v) > 600
-                or not v.isprintable()
+                not isinstance(v, str) or not v or v.strip() != v or len(v) > 600 or not v.isprintable()
                 for v in values
             )
         ):
@@ -105,6 +101,12 @@ def remember_materials(root, s, ids):
     visible = {project.CONFIG, ".agency/context.md", *s.get("material_paths", [])}
     # Lessons are frozen at start. Capture their provenance at the same time,
     # so deleting a history file later cannot relax the current restrictions.
+    visible.update(s.get("material_origins", []))
+    visible.update(row["name"] for row in s.get("materials", []))
+    if s.get("share_materials"):
+        from . import materials
+
+        visible.update(materials._storage(row) for row in s.get("materials", []))
     if "material_paths" not in s:
         sources = {lesson["source"] for lesson in s.get("learning", {}).get("lessons", [])}
         inherited = set()
@@ -350,9 +352,7 @@ class _Ledger:
                     options = {"model": name} if name else {}
                     if runtime == "adapter":
                         options.update(adapter=adapter, role=role, task=task)
-                    with activity.tracking(
-                        self.root, self.iteration, task, runtime, writable, timeout
-                    ):
+                    with activity.tracking(self.root, self.iteration, task, runtime, writable, timeout):
                         answer = runtimes.run(
                             runtime, prompt, cwd, writable=writable, timeout=timeout, **options
                         )
@@ -365,19 +365,14 @@ class _Ledger:
                 # A crash leaves the prior reservation charged. Never store raw input/output.
                 with self.lock:
                     self.running -= 1
-                    tokens = report.get(
-                        "tokens", _tokens(prompt) + _tokens(answer) if answer else estimate
-                    )
+                    tokens = report.get("tokens", _tokens(prompt) + _tokens(answer) if answer else estimate)
                     row.update(
                         status="success" if success else "failed",
                         duration_ms=round((time.monotonic() - start) * 1000),
                         tokens=tokens,
                         estimated="tokens" not in report,
-                        cost_usd=report.get(
-                            "cost_usd", _price(tokens, self.cfg["usd_per_million"])
-                        ),
-                        cost_estimated="cost_usd" not in report
-                        and bool(self.cfg["usd_per_million"]),
+                        cost_usd=report.get("cost_usd", _price(tokens, self.cfg["usd_per_million"])),
+                        cost_estimated="cost_usd" not in report and bool(self.cfg["usd_per_million"]),
                     )
                     project.write(self.root, self.path, project.encode(self.rows))
 

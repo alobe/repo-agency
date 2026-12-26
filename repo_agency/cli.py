@@ -11,6 +11,8 @@ from . import (
     __version__,
     dispatch,
     iteration as it,
+    launcher,
+    materials,
     memory,
     planner,
     project,
@@ -36,6 +38,7 @@ def parser():
     cli.add_argument("--version", action="version", version=__version__)
     sub = cli.add_subparsers(dest="cmd", required=True)
     add = sub.add_parser
+    launcher.register(add)
     ui = add(
         "ui",
         help="首次自动安装到当前目录，启动本机工作台并打开浏览器",
@@ -95,7 +98,14 @@ def parser():
     search.add_argument("--limit", type=positive, default=10)
     add("role", help="查看一位专家的完整定义").add_argument("id")
     start = add("start", help="创建一轮迭代并按风险选择专家")
-    start.add_argument("request")
+    start.add_argument("request", nargs="?")
+    start.add_argument("--source", action="append", default=[], help="只读需求文件或目录，可重复")
+    start.add_argument(
+        "--share-materials", action="store_true", help="将资料文字摘录交给规划、实现和评审 Agent"
+    )
+    intake = add("materials", help="预览本机需求资料，查看本轮附件")
+    intake.add_argument("action", choices=("preview", "list", "show"))
+    intake.add_argument("inputs", nargs="*")
     start.add_argument("--workflow", help="工作流 ID，默认 quick")
     from . import studio
 
@@ -120,9 +130,7 @@ def parser():
     add("status", help="扫描最新代码和规则，展示任务、风险及验证状态")
     add("handoff", help="输出可交接的 Markdown 摘要")
     add("history", help="列出已归档迭代")
-    add("brief", help="生成原生子代理任务书").add_argument(
-        "task", help="build 或 status 中的评审角色 ID"
-    )
+    add("brief", help="生成原生子代理任务书").add_argument("task", help="build 或 status 中的评审角色 ID")
     record = add("record", help="登记真实的子代理或人工工作结果")
     record.add_argument("task")
     record.add_argument("--by", required=True, help="实际执行者标识")
@@ -164,6 +172,8 @@ def parser():
 def perform(args):
     cmd = args.cmd
     start = args.project.resolve()
+    if cmd in ("skill", "workbench"):
+        return launcher.perform(args)
     if cmd == "init":
         dest = (start / args.path).resolve() if args.path else start
         hosts = list(project.HOSTS) if args.host == "all" else [] if args.host == "none" else [args.host]
@@ -190,6 +200,9 @@ def perform(args):
                     file=sys.stderr,
                 )
         return dashboard.serve(root, args.port, open_browser=not args.no_open)
+    if cmd == "materials":
+        root = project.locate(start, missing_ok=args.action == "preview") or start
+        return materials.cli(root, args.action, args.inputs)
     root = project.locate(start, missing_ok=cmd == "progress")
     if cmd == "progress":
         from . import progress
@@ -203,9 +216,7 @@ def perform(args):
             return native.workers(root)
         if cmd == "worker-brief":
             return native.pending(root, args.id)["prompt"]
-        return native.respond(
-            root, args.id, sys.stdin.read() if args.note == "-" else args.note, args.fail
-        )
+        return native.respond(root, args.id, sys.stdin.read() if args.note == "-" else args.note, args.fail)
     if cmd == "mcp":
         from . import mcp
 
@@ -254,12 +265,20 @@ def perform(args):
             files = sorted(project.safe(root, ".agency/local/history").glob("*.json"))
             return [project.read(root, f.relative_to(root))["result"] for f in files]
         if cmd == "start":
+            batch = materials.Batch().collect(root, args.source, []) if args.source else None
+            if batch and not batch.files:
+                raise ValueError("没有可用的需求资料。" + "、".join(batch.skipped[:4]))
+            if not batch and (not args.request or args.share_materials):
+                raise ValueError("请提供需求目标，或用 --source 指定需求资料。")
+            suggestion = batch.suggest() if batch else {}
             s = it.start(
                 root,
-                args.request,
+                args.request or suggestion["title"],
                 args.path,
                 args.role,
-                args.accept,
+                args.accept or (suggestion.get("criteria", []) if args.share_materials else []),
+                attachments=batch,
+                share_materials=args.share_materials,
                 workflow=getattr(args, "workflow", None),
             )
         else:
@@ -271,11 +290,7 @@ def perform(args):
         if cmd == "handoff" and s.get("closed"):
             return s["handoff"]
         it.editable(s)
-        if (
-            cmd != "finish"
-            and hasattr(args, "expected")
-            and it.plan(root, s)["candidate"] != args.expected
-        ):
+        if cmd != "finish" and hasattr(args, "expected") and it.plan(root, s)["candidate"] != args.expected:
             raise ValueError("当前版本发生变化，请刷新工作台。")
         if cmd == "invite":
             if args.role not in s["extra"]:
@@ -381,6 +396,8 @@ def perform(args):
             it.close(root, s, p, getattr(args, "reason", None))
             return s["result"]
         result = team.graph(s, p) if cmd in ("graph", "plan", "reopen") else it.overview(s, p)
+        if cmd == "start" and batch:
+            result.update(materials.summary(s), skipped=batch.skipped[:50])
         if not readonly and not (cmd == "plan" and args.preview):
             it.save(root, s)
         return result

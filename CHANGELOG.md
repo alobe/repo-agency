@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.3.0] — 需求资料与聊天启动 / Requirement files and chat launch
+
+[从聊天开始](https://repo-agency.wang-2014.chatgpt.site/#start) · [工作台图解](https://github.com/alobe/repo-agency/blob/v2.3.0/docs/materials.md) · [需求示例](https://github.com/alobe/repo-agency/tree/v2.3.0/examples/requirements) · [下载单文件程序](https://github.com/alobe/repo-agency/releases/download/v2.3.0/repo-agency.pyz)
+
+在项目中打开 Codex、Claude Code 或 DeepSeek Harness，首次使用先按[安装消息](https://github.com/alobe/repo-agency/blob/v2.3.0/docs/chat.md)安装用户技能。以后直接说
+
+> 使用 agency-iterate 初始化、启动工作台，把 ~/需求/订阅升级 里的资料带进新建需求，我先看分工。
+
+- 从文件、文件夹、拖放或本机路径开始。已有迭代时，新草稿进入需求池，不打断手上的工作。
+- 核对从需求文档提取的标题与验收条件，查看 Excel 公式和保存值、HTML 原型文字及图片。PDF 和设计源文件可保存副本，不做 OCR。
+- 勾选后才把正文摘录交给 Agent。目标和验收条件始终会进入任务书。确认前会重新核对本机路径来源。工作台不会自动调用模型。
+
+**从旧版升级**。暂停派工，停止旧工作台。下载并核对校验和后，在项目根目录执行以下命令。请按实际下载位置调整路径。已有配置、自定义角色和历史保留。升级后须重新验收进行中的任务。
+
+```sh
+python3 -I -S ~/Downloads/repo-agency.pyz init --upgrade --host none --dry-run
+python3 -I -S ~/Downloads/repo-agency.pyz init --upgrade --host none
+python3 -I -S .agency/agency.pyz workbench
+```
+
+### English
+
+Install the personal skill once per host. Ask it to open a local workbench with a file or folder. Review the suggested title, acceptance checks, spreadsheet formulas and prototype text before creating an iteration. An active iteration sends new drafts to the backlog. Workers receive the approved goal and checks. Sharing document excerpts is opt-in. The Python standard library remains the only runtime requirement.
+
+[Installation guide](https://github.com/alobe/repo-agency/blob/v2.3.0/README.en.md). Stop older workbenches and workers before upgrading. Revalidate active work afterward.
+
 ## [2.2.0] — 简化工作台 / Compact workbench
 
 [官网示例](https://repo-agency.wang-2014.chatgpt.site/#demo) · [工作台图解](https://github.com/alobe/repo-agency/blob/v2.2.0/docs/design-2.2.md) · [下载单文件程序](https://github.com/alobe/repo-agency/releases/download/v2.2.0/repo-agency.pyz)
@@ -99,6 +125,7 @@ Run `python3 /path/to/repo-agency.pyz ui` at the project root. For upgrades, sto
 
 Run `python3 repo-agency.pyz init /path/to/project --upgrade` with the new archive. Project configuration, custom roles and history are preserved. Existing rules are not overwritten. Recheck active work because the updated policy version invalidates previous acceptance.
 
+[2.3.0]: https://github.com/alobe/repo-agency/releases/tag/v2.3.0
 [2.2.0]: https://github.com/alobe/repo-agency/releases/tag/v2.2.0
 [2.1.0]: https://github.com/alobe/repo-agency/releases/tag/v2.1.0
 [2.0.0]: https://github.com/alobe/repo-agency/releases/tag/v2.0.0

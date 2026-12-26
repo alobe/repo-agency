@@ -4,11 +4,11 @@
 [![MIT](https://img.shields.io/badge/license-MIT-6441cf)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/downloads/)
 
-[简体中文](README.md) · **English** · [Website](https://repo-agency.wang-2014.chatgpt.site/) · [Releases](https://github.com/alobe/repo-agency/releases/latest) · [Examples](examples/README.md) · [Workbench guide](docs/design-2.2.md)
+[简体中文](README.md) · **English** · [Website](https://repo-agency.wang-2014.chatgpt.site/) · [Releases](https://github.com/alobe/repo-agency/releases/latest) · [Examples](examples/README.md) · [Chat setup](docs/chat.md) · [Requirement files](docs/materials.md)
 
 Coordinate Codex, Claude Code, DeepSeek Harness and other agents in an existing repository. Repo Agency selects specialists using the request, file dependencies and actual changes. Independent tasks run in disposable Git worktrees. Reviews and checks apply to the same candidate, including uncommitted changes. Switch hosts and resume in the same working directory.
 
-**2.2.0** · Python 3.10+ standard library · 284 offline roles · 12 editable risk rules · Local workbench, CLI, project skill and MCP
+**2.3.0** · Python 3.10+ standard library · 284 offline roles · 12 editable risk rules · Local workbench, CLI, project skill and MCP
 
 ![Development, reviews and verification for a multi-tenant seat billing iteration](docs/assets/dashboard.png)
 
@@ -18,7 +18,17 @@ Open the [request playground](https://repo-agency.wang-2014.chatgpt.site/#playgr
 
 The playground runs the default rules in your browser. It never uploads input, reads a repository or calls a model. Text alone suggests work areas. File paths enable grouping. Use the local workbench to check actual code dependencies, custom rules and project history.
 
-## Start in your project
+## Start in chat
+
+Open your project in Codex, Claude Code or DeepSeek Harness. [Copy the first-time setup message](https://repo-agency.wang-2014.chatgpt.site/#start) and send it to your coding assistant. It installs a personal skill for the current host. It needs Python 3.10+ and a host that allows background processes. In any other project, say
+
+> Use agency-iterate to initialize this project and open the workbench. Bring the files in ~/specs/subscriptions into a draft for me to check.
+
+Omit the folder to just open the workbench. An existing server is reused. An active iteration sends new drafts to the backlog. To install from a verified download, run `python3 -I -S /path/to/repo-agency.pyz skill install --host codex --launch`, using `claude` or `dsh` for other hosts. Use `workbench status` or `workbench stop` with the same executable to find the URL or stop the service.
+
+Select or drop the [example folder](examples/requirements). Check the suggested title and criteria against the document, Excel formulas and static HTML text. The approved goal and criteria enter the brief. Only enable excerpt sharing if the selected agents may read that content. PDFs and design files are kept as local copies without OCR. [Formats and limits](docs/materials.md)
+
+## Start from a terminal
 
 Download [repo-agency.pyz](https://github.com/alobe/repo-agency/releases/latest/download/repo-agency.pyz). Run it from your **target project root**, replacing the paths below. On Windows, use `py -3` in place of `python3`.
 
@@ -31,7 +41,7 @@ On first use, `ui` installs the project CLI, configuration and host skills. It s
 
 The workbench and detailed documentation are primarily in Simplified Chinese.
 
-1. Choose **新建需求** (New request). Describe the goal, add acceptance criteria and optionally list writable files, one relative path per line. If omitted, Repo Agency suggests files from the project structure or falls back to one writer.
+1. Choose **新建需求** (New request). Choose files, a folder or a local path, or describe the goal. Confirm acceptance criteria and optionally list writable files, one relative path per line. If omitted, Repo Agency suggests files from the project structure or falls back to one writer.
 2. Select **预览分工** (Preview) and review file ownership, dependencies and reviewers. Choose **确认创建** (Create). Changes to code or policy invalidate the preview.
 3. Choose **复制执行指令** (Copy instructions) and send the result to your coding agent in the same project. The workbench records the plan. Creating an iteration makes no model calls or application edits. The host dispatches workers and returns evidence.
 4. Track development, review and verification separately. Open a task for details, reopen it for rework or archive the iteration once it passes. The workbench checks progress markers every three seconds. Refresh manually to rescan local edits.
