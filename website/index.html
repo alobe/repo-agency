@@ -3,16 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Repo Agency · 本地研发工作台</title>
+    <title>Repo Agency · 从需求到验收的本地研发工作台</title>
     <meta
       name="description"
-      content="在代码仓库中协调 Codex、Claude Code 或 DeepSeek Harness 的子任务，查看开发进度、评审和测试结果。"
+      content="在浏览器整理需求单，交给本地的 AI 编程团队开发。按每条验收条件核对实测结果，向客户发送离线验收单。"
     />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
     <script src="./rules.js" defer></script>
     <script src="./router.js" defer></script>
     <script src="./app.js" defer></script>
+    <script src="./intake.js" defer></script>
     <script src="./playground.js" defer></script>
     <script src="./role.js" defer></script>
   </head>
@@ -31,11 +32,11 @@
         </svg>
       </button>
       <nav id="sections" aria-label="Navigation">
-        <a href="#demo" data-en="Demo">进度示例</a>
+        <a href="#intake" data-en="Request brief">整理需求</a>
         <a href="#playground" data-en="Playground">预览分工</a>
         <a href="#roles" data-en="Custom roles">自定义角色</a>
 
-        <a href="#start" data-en="Get started">开始使用</a>
+        <a href="#start" data-en="Get started">打开工作台</a>
         <a href="#faq" data-en="FAQ">常见问题</a>
       </nav>
       <div class="tools">
@@ -56,23 +57,24 @@
       <div class="wrap hero">
         <div class="lead">
           <h1>
-            <span data-en="Coordinate agents">在代码仓库里</span><br /><span data-en="in your repository"
-              >给编程助手分工</span
+            <span data-en="Build with agents.">让 AI 协作开发</span><br /><span
+              data-en="Verify each result."
+              >按需求逐条验收</span
             >
           </h1>
           <p
-            data-en="Open your project in Codex, Claude Code or DeepSeek Harness. Start with a folder of specs and track each task, review and test locally."
+            data-en="Write a brief, develop in your repository with Codex, Claude Code or DeepSeek Harness, and check the results with your client."
           >
-            在 Codex、Claude Code 或 DeepSeek Harness
-            里指定需求文件夹，分派任务，在本地跟踪开发、评审和测试。
+            产品写清需求，开发用 Codex、Claude Code 或 DeepSeek Harness
+            在本地实现。测试逐项核对，客户用离线验收单反馈。
           </p>
           <div class="buttons">
-            <a class="btn primary" href="#start" data-en="Start in chat">从聊天开始</a>
-            <a class="btn" href="#playground" data-en="Preview a plan">预览分工</a>
+            <a class="btn primary" href="#intake" data-en="Write a brief">整理需求单</a>
+            <a class="btn" href="#start" data-en="Get the workbench">打开工作台</a>
           </div>
           <div class="facts">
-            <a href="https://github.com/alobe/repo-agency/releases/latest">v2.4.0</a>
-            <span data-en="284 offline roles">284 个离线角色</span>
+            <a href="https://github.com/alobe/repo-agency/releases/latest">v2.5.0</a>
+            <span data-en="Open source · Local execution">开源 · 本地运行</span>
           </div>
         </div>
         <section id="demo" aria-labelledby="demo-title">
@@ -102,38 +104,125 @@
           </div>
         </section>
       </div>
+      <section id="intake" class="wrap" aria-labelledby="intake-title">
+        <h2 id="intake-title" data-en="Write a request brief">整理需求单</h2>
+        <p
+          data-en="No installation or account. Everything stays in this tab. Download your brief before leaving."
+        >
+          免安装，不用登录。内容只留在当前页面，离开前请下载。
+        </p>
+        <div class="split trial-grid">
+          <div>
+            <div class="spread">
+              <label for="intake-source" data-en="Notes or chat">原始说明或聊天记录</label>
+              <button id="intake-example" data-en="Try an example">填入示例</button>
+            </div>
+            <textarea
+              id="intake-source"
+              rows="8"
+              spellcheck="false"
+              autocomplete="off"
+              aria-describedby="intake-hint"
+            ></textarea>
+            <div class="buttons">
+              <button id="intake-fill" class="btn" data-en="Suggest fields">提取到需求单</button>
+              <button id="intake-read" data-en="Open .md or .txt">选择 .md 或 .txt</button>
+              <input type="file" id="intake-file" accept=".md,.markdown,.txt" hidden />
+            </div>
+            <p
+              class="tip"
+              id="intake-hint"
+              data-en="Uses headings, lists and questions. Review suggestions or edit directly. Never paste secrets."
+            >
+              按标题、清单和问句提取。请核对结果，也可直接填表。不要粘贴敏感信息。
+            </p>
+            <p id="intake-result" role="status"></p>
+          </div>
+          <div>
+            <label for="intake-goal" data-en="Goal">目标</label>
+            <input id="intake-goal" autocomplete="off" spellcheck="false" />
+            <label for="intake-checks" data-en="Acceptance criteria · one per line, up to 12"
+              >验收条件 · 每行一条，最多 12 条</label
+            >
+            <textarea id="intake-checks" rows="3" spellcheck="false" autocomplete="off"></textarea>
+            <label for="intake-questions" data-en="Open questions · optional">待确认问题 · 可选</label>
+            <textarea id="intake-questions" rows="2" spellcheck="false" autocomplete="off"></textarea>
+            <label class="intake-share">
+              <input type="checkbox" id="intake-include" disabled />
+              <span data-en="Include original notes in the file">下载时附上原始说明</span>
+            </label>
+            <details id="intake-preview">
+              <summary data-en="Preview the file">预览文件内容</summary>
+              <pre id="intake-body" tabindex="0"></pre>
+            </details>
+            <p id="intake-error" role="alert"></p>
+            <div class="buttons">
+              <button class="btn primary" id="intake-download" data-en="Download .md">
+                下载需求单 .md
+              </button>
+              <button class="btn" id="intake-jump" aria-controls="playground" data-en="Preview team">
+                预览分工
+              </button>
+            </div>
+            <p
+              class="tip"
+              data-en="Pass the file to your developer. Drop it into a new request in the local workbench to review the suggested goal and criteria."
+            >
+              把文件交给开发者，在本机工作台「新建需求」中拖入文件，核对目标和验收条件。
+            </p>
+          </div>
+        </div>
+        <noscript>请开启 JavaScript 整理需求。 Enable JavaScript to create your brief.</noscript>
+      </section>
       <section id="playground" aria-labelledby="try-title">
         <div class="wrap">
           <h2 id="try-title" data-en="Preview a plan">预览分工</h2>
-          <p data-en="Try 16 default rules in your browser. No uploads, file access or model calls.">
-            用 16 条默认规则预览分工。仅在浏览器中运行，不上传文字、不读文件、不调用模型。
+          <p data-en="Try 16 default rules in your browser. No uploads or model calls.">
+            用 16 条默认规则预览分工。仅在浏览器中运行，不上传文字、不调用模型。
           </p>
           <div class="split trial-grid">
             <div class="brief">
-              <div class="spread">
-                <label for="request" data-en="Request">需求</label>
-                <button id="clear-brief" data-en="Clear">清空</button>
-              </div>
-              <div class="writing">
-                <textarea
-                  id="request"
-                  rows="4"
-                  maxlength="2000"
-                  aria-describedby="brief-help"
-                  spellcheck="false"
-                  autocomplete="off"
-                  placeholder="例如，导出用户列表时隐藏手机号。"
-                ></textarea>
+              <div id="linked-brief" hidden>
                 <div class="spread">
-                  <span id="brief-help" data-en="Leave out sensitive data.">请勿填写敏感信息。</span>
-                  <span id="char-count">0 / 2000</span>
+                  <h3 data-en="From the brief">来自需求单</h3>
+                  <button id="unlink-brief" data-en="Use separate input">独立输入</button>
                 </div>
+                <p id="linked-goal"></p>
+                <ol id="linked-criteria"></ol>
+                <a href="#intake" class="textlink" data-en="Edit brief">返回修改需求单</a>
+                <p
+                  class="tip"
+                  data-en="Only the goal and file paths suggest developers. Criteria can add reviewers. Notes and questions stay out."
+                >
+                  根据目标和文件路径建议开发分工。验收条件只补充评审，原始说明和待确认问题不参与。
+                </p>
               </div>
-              <div class="presets">
-                <span data-en="Examples">示例</span>
-                <button data-example="0" data-en="Billing">席位计费</button>
-                <button data-example="1" data-en="API &amp; UI">接口与页面</button>
-                <button data-example="2" data-en="Export">数据导出</button>
+              <div id="free-brief">
+                <div class="spread">
+                  <label for="request" data-en="Request">需求</label>
+                  <button id="clear-brief" data-en="Clear">清空</button>
+                </div>
+                <div class="writing">
+                  <textarea
+                    id="request"
+                    rows="4"
+                    maxlength="2000"
+                    aria-describedby="brief-help"
+                    spellcheck="false"
+                    autocomplete="off"
+                    placeholder="例如，导出用户列表时隐藏手机号。"
+                  ></textarea>
+                  <div class="spread">
+                    <span id="brief-help" data-en="Leave out sensitive data.">请勿填写敏感信息。</span>
+                    <span id="char-count">0 / 2000</span>
+                  </div>
+                </div>
+                <div class="presets">
+                  <span data-en="Examples">示例</span>
+                  <button data-example="0" data-en="Billing">席位计费</button>
+                  <button data-example="1" data-en="API &amp; UI">接口与页面</button>
+                  <button data-example="2" data-en="Export">数据导出</button>
+                </div>
               </div>
               <details id="file-options">
                 <summary>
@@ -246,24 +335,44 @@
       <section id="start" aria-labelledby="start-title">
         <div class="wrap split">
           <div>
-            <h2 id="start-title" data-en="Start in chat">从聊天开始</h2>
+            <h2 id="start-title" data-en="Open the local workbench">打开本机工作台</h2>
+            <p
+              data-en="Download and unzip the desktop launcher. Pick a project folder to initialize the workbench. Requires Python 3.10+ with Tk."
+            >
+              解压桌面启动包，打开项目选择器，选择项目文件夹即可初始化。需要 Python 3.10+ 和 Tk。
+            </p>
+            <div class="buttons desktop-start">
+              <a
+                class="btn primary"
+                href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency-desktop.zip"
+                data-en="Get the launcher"
+                >下载桌面启动包</a
+              >
+              <a
+                class="textlink"
+                href="https://github.com/alobe/repo-agency/blob/main/docs/desktop.md"
+                data-en="Setup guide"
+                >启动指南</a
+              >
+            </div>
+            <h3 data-en="Or start in chat">也可从聊天开始</h3>
             <p
               data-en="Open your project and paste the setup message into your coding tool. It installs the skill once and opens the local workbench. Requires Python 3.10+."
             >
               打开项目，把安装消息发给编程助手。它会为当前工具安装一次技能，并打开本机工作台。需要 Python
               3.10+。
             </p>
-            <button class="btn primary" id="install-copy" data-copy="install-message">
+            <button class="btn" id="install-copy" data-copy="install-message">
               <span aria-live="polite" data-en="Copy setup message">复制首次安装消息</span>
             </button>
             <details class="setup-text">
               <summary data-en="Read the setup message">查看安装消息</summary>
               <p
                 id="install-message"
-                data-en='In this project, install Repo Agency v2.4.0. Download repo-agency.pyz and SHA256SUMS.txt from https://github.com/alobe/repo-agency/releases/download/v2.4.0/ into a temporary directory. Require one exact filename match and verify the SHA-256 before running anything. Stop on any failure. In the project root, run python3 -I -S "/full/path/repo-agency.pyz" skill install --host HOST --launch. Use codex for Codex, claude for Claude Code or dsh for DeepSeek Harness. On Windows use py -3. Add --no-open for remote sessions. Install for this tool only, skip upgrades and return the actual URL.'
+                data-en='In this project, install Repo Agency v2.5.0. Download repo-agency.pyz and SHA256SUMS.txt from https://github.com/alobe/repo-agency/releases/download/v2.5.0/ into a temporary directory. Require one exact filename match and verify the SHA-256 before running anything. Stop on any failure. In the project root, run python3 -I -S "/full/path/repo-agency.pyz" skill install --host HOST --launch. Use codex for Codex, claude for Claude Code or dsh for DeepSeek Harness. On Windows use py -3. Add --no-open for remote sessions. Install for this tool only, skip upgrades and return the actual URL.'
               >
-                在当前项目安装 Repo Agency v2.4.0。从
-                https://github.com/alobe/repo-agency/releases/download/v2.4.0/ 下载 repo-agency.pyz 和
+                在当前项目安装 Repo Agency v2.5.0。从
+                https://github.com/alobe/repo-agency/releases/download/v2.5.0/ 下载 repo-agency.pyz 和
                 SHA256SUMS.txt 到独立临时目录。按文件名精确核对唯一一条
                 SHA-256，失败就停止。校验通过后，在项目根目录执行 python3 -I -S "&lt;repo-agency.pyz
                 绝对路径&gt;" skill install --host &lt;当前宿主&gt; --launch。Codex 用 codex，Claude Code 用
@@ -362,6 +471,31 @@
       <section class="wrap split" id="faq">
         <h2 data-en="FAQ">常见问题</h2>
         <div>
+          <details>
+            <summary data-en="How do clients review the work?">客户怎样验收？</summary>
+            <p
+              data-en="QA records each result and its evidence. Choose and redact the client-facing text, then send the offline HTML acceptance sheet. Import their JSON feedback into your workbench. Clients need no repository access."
+            >
+              测试人员逐条记录结果和依据。自选对外文字并脱敏，导出离线 HTML
+              验收单发给客户。客户无需访问代码仓库，反馈的 JSON 文件可导回工作台。
+            </p>
+          </details>
+          <details>
+            <summary data-en="Can I verify work that’s already done?">已经开发完了，能直接验收吗？</summary>
+            <p
+              data-en="Choose “Verify existing work” in the workbench and submit the changes for independent review. Check each result against the original criteria."
+            >
+              在工作台选择「验收已有成果」，把现有改动提交独立评审，再按原始验收条件逐项核对。
+            </p>
+          </details>
+          <details>
+            <summary data-en="Does a request start development?">创建需求会直接改代码吗？</summary>
+            <p
+              data-en="No. Downloading a brief or opening the workbench starts no agents. Your authorized coding tool runs the tasks."
+            >
+              不会。下载需求单、打开工作台都不调用模型。开发任务由你授权的编程工具执行。
+            </p>
+          </details>
           <details>
             <summary data-en="Do I need all three tools?">三个工具都要安装吗？</summary>
             <p

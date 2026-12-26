@@ -39,6 +39,20 @@ def parser():
     sub = cli.add_subparsers(dest="cmd", required=True)
     add = sub.add_parser
     launcher.register(add)
+    add("desktop", help="打开桌面项目选择器")
+    listener = add("receive", help="等候一次本机工作台交接，不执行命令")
+    listener.add_argument("--host", choices=[*project.HOSTS, "agent"], default="agent")
+    listener.add_argument("--timeout", type=positive, default=300)
+    delivery = add("delivery", help="逐条验收、交付与客户反馈")
+    delivery.add_argument(
+        "action",
+        nargs="?",
+        default="show",
+        choices=["show", "enable", "record", "share", "feedback", "followup"],
+    )
+    payload = delivery.add_mutually_exclusive_group()
+    payload.add_argument("--file", type=Path, help="JSON 数据文件，- 为标准输入")
+    payload.add_argument("--data", help="JSON 数据对象")
     ui = add(
         "ui",
         help="首次自动安装到当前目录，启动本机工作台并打开浏览器",
@@ -109,6 +123,7 @@ def parser():
     intake = add("materials", help="预览本机需求资料，查看本轮附件")
     intake.add_argument("action", choices=("preview", "list", "show"))
     intake.add_argument("inputs", nargs="*")
+    start.add_argument("--acceptance", action="store_true", help="归档前要求逐条验收")
     start.add_argument("--workflow", help="工作流 ID，默认 quick")
     from . import studio
 
@@ -175,6 +190,10 @@ def parser():
 def perform(args):
     cmd = args.cmd
     start = args.project.resolve()
+    if cmd == "desktop":
+        from . import desktop
+
+        return desktop.main()
     if cmd in ("skill", "workbench"):
         return launcher.perform(args)
     if cmd == "init":
@@ -207,6 +226,21 @@ def perform(args):
         root = project.locate(start, missing_ok=args.action == "preview") or start
         return materials.cli(root, args.action, args.inputs)
     root = project.locate(start, missing_ok=cmd == "progress")
+    if cmd == "receive":
+        from . import relay
+
+        return relay.receive(root, args.host, args.timeout)
+    if cmd == "delivery":
+        from . import delivery
+
+        value = args.data or "{}"
+        if args.file:
+            value = sys.stdin.read() if str(args.file) == "-" else args.file.read_text(encoding="utf-8-sig")
+        payload = json.loads(value)
+        if not isinstance(payload, dict):
+            raise ValueError("请提供 JSON 对象。")
+        with project.lock(root):
+            return delivery.manage(root, args.action, payload)
     if cmd == "progress":
         from . import progress
 
@@ -292,6 +326,7 @@ def perform(args):
                 attachments=batch,
                 share_materials=args.share_materials,
                 workflow=getattr(args, "workflow", None),
+                acceptance=getattr(args, "acceptance", False),
             )
         else:
             s = it.load(root)
@@ -419,7 +454,7 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         result = perform(args)
-        if args.cmd in ("mcp", "ui") or (args.cmd == "dashboard" and args.serve):
+        if args.cmd in ("mcp", "ui", "desktop") or (args.cmd == "dashboard" and args.serve):
             return result
         print(result if isinstance(result, str) else json.dumps(result, indent=2, ensure_ascii=False))
         if args.cmd == "doctor" and args.roles and not result["ok"]:

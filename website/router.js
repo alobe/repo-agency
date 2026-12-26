@@ -86,6 +86,18 @@ function previewRoute(request, paths = [], rules = agencyRules) {
   return { hits, tasks: schedulePreview([...groups.values()]) };
 }
 
+// Keep each criterion separate and never let an acceptance-only match suggest a writer.
+function previewReviews(hits, criteria) {
+  const matches = new Map(hits.map((hit) => [hit.id, { ...hit, indices: [] }]));
+  criteria.forEach((criterion, i) => {
+    for (const hit of previewRoute(criterion).hits) {
+      if (!matches.has(hit.id)) matches.set(hit.id, { ...hit, indices: [] });
+      matches.get(hit.id).indices.push(i + 1);
+    }
+  });
+  return agencyRules.filter((rule) => matches.has(rule.id)).map((rule) => matches.get(rule.id));
+}
+
 // With no file paths, suggest work areas only. Keep read-only specialists in the review list.
 function suggestTasks(hits) {
   const writers = hits.filter((hit) =>

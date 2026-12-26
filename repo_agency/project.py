@@ -42,6 +42,11 @@ def bundle():
                 "dashboard.css",
                 "studio.js",
                 "studio.css",
+                "customer.html",
+                "compare.js",
+                "compare.css",
+                "delivery.js",
+                "delivery.css",
             }:
                 add("repo_agency/" + entry.name, entry.read_bytes())
         for entry in sorted(base.joinpath("data").iterdir(), key=lambda x: x.name):

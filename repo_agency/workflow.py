@@ -127,7 +127,11 @@ def gate(s, p, ready=False):
         if side == "after":
             if not ready:
                 break
-            base = _stamp([base, p["candidate"], s["events"]])
+            # Confirmed evidence and customer disputes affect a sign-off.
+            # Issuing a copy of the same results alone does not.
+            ledger = s.get("delivery", {})
+            disputes = [r for r in ledger.get("feedback", []) if r["outcome"] == "changes"]
+            base = _stamp([base, p["candidate"], s["events"], ledger.get("records", []), disputes])
         for i, row in enumerate(cfg[side]):
             key = f"{side}-{i}"
             previous = next(

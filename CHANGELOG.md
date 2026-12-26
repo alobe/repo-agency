@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.5.0] — 从需求到客户验收 / From request to customer feedback
+
+[整理需求单](https://repo-agency.wang-2014.chatgpt.site/#intake) · [下载桌面启动包](https://github.com/alobe/repo-agency/releases/download/v2.5.0/repo-agency-desktop.zip) · [交付示例](https://github.com/alobe/repo-agency/blob/v2.5.0/docs/delivery.md) · [聊天启动](https://github.com/alobe/repo-agency/blob/v2.5.0/docs/chat.md)
+
+### 一份需求，四种参与方式
+
+- 产品在浏览器整理聊天记录和说明，导出含验收条件与待确认问题的 Markdown 需求单。默认不附原文。
+- 开发在桌面选择项目，导入需求单。让编程助手「使用 agency-iterate 打开工作台，等我交接」，再从工作台交给正在等待的会话。已有代码可直接送独立评审。
+- 测试在「验收与反馈」逐条记录实测结果，按需并排查看设计图和截图。启用逐条验收后，只有当前版本的每一条都通过才能归档。
+- 负责人选择对外文字，制作离线 HTML 验收单。客户回传 JSON，导入退回意见后须重新验收。已归档的交付可以据此生成后续需求草稿。
+
+### 安装与升级
+
+[桌面启动包](https://github.com/alobe/repo-agency/blob/v2.5.0/docs/desktop.md)需要 Python 3.10+ 和 Tk。解压后选项目即可打开本机工作台。旧项目先停止派工，在桌面确认升级，或用新版程序执行 `python3 repo-agency.pyz init /path/to/project --upgrade --host none --dry-run`，核对后去掉 `--dry-run`。升级保留配置和历史，进行中的工作需要重验。请统一各会话版本。
+
+交接只通知本机等待会话。项目操作沿用原有授权。客户验收单由负责人手动传递，不验证客户身份。归档前如需正式签署，请走团队约定的签署流程。
+
+### English
+
+Write a Markdown brief in the browser and open a local project with the desktop picker. Hand off to a waiting coding assistant or submit existing work for review. Testers can compare screenshots and record evidence for each criterion. Customers can return feedback from a standalone HTML form. Imported objections block completion until the affected items are checked again.
+
+The desktop kit requires Python 3.10+ with Tk. For existing projects, stop active work and confirm the upgrade in the picker. Settings and history are preserved. Recheck active iterations and use the same version across hosts. The exchange is offline and does not authenticate signers.
+
+[Source changes](https://github.com/alobe/repo-agency/compare/v2.4.0...v2.5.0) · [SHA-256](https://github.com/alobe/repo-agency/releases/download/v2.5.0/SHA256SUMS.txt)
+
 ## [2.4.0] — 角色权限与验收证据 / Role permissions and acceptance evidence
 
 [角色审计和实测](https://github.com/alobe/repo-agency/blob/v2.4.0/docs/review-2.4.md) · [284 个角色明细](https://github.com/alobe/repo-agency/blob/v2.4.0/docs/role-inventory.md) · [六个社区项目对照](https://github.com/alobe/repo-agency/blob/v2.4.0/docs/community-roles.md) · [下载程序](https://github.com/alobe/repo-agency/releases/download/v2.4.0/repo-agency.pyz)
@@ -151,6 +176,7 @@ Run `python3 /path/to/repo-agency.pyz ui` at the project root. For upgrades, sto
 
 Run `python3 repo-agency.pyz init /path/to/project --upgrade` with the new archive. Project configuration, custom roles and history are preserved. Existing rules are not overwritten. Recheck active work because the updated policy version invalidates previous acceptance.
 
+[2.5.0]: https://github.com/alobe/repo-agency/releases/tag/v2.5.0
 [2.4.0]: https://github.com/alobe/repo-agency/releases/tag/v2.4.0
 [2.3.0]: https://github.com/alobe/repo-agency/releases/tag/v2.3.0
 [2.2.0]: https://github.com/alobe/repo-agency/releases/tag/v2.2.0

@@ -1,0 +1,454 @@
+// Local UI for business decisions. Customer HTML has its own, much smaller data contract.
+const Delivery = (() => {
+  const action = (key, text, primary = false) =>
+    `<button data-deliver="${html(key)}" ${primary ? 'class="primary"' : ""}>${html(text)}</button>`;
+  const arrow = () => icon("more");
+  const status = { pending: "待验收", pass: "通过", changes: "需调整", stale: "需重验" };
+  const keys = () => state.delivery || { rows: [], total: 0, feedback: [], shares: [] };
+  const issue = (row) =>
+    [...keys().feedback]
+      .reverse()
+      .find((f) => f.index === row.index && f.current && f.outcome === "changes");
+  const host = () =>
+    ({ codex: "Codex", claude: "Claude Code", dsh: "DeepSeek Harness", agent: "编程助手" })[
+      data.receiver?.host
+    ];
+  const connected = () =>
+    host() &&
+    ["build", "review", "preflight", "verify"].includes(state.phase) &&
+    data.receiver.expires > Date.now() / 1000;
+  const entry = (id, glyph, title, note) =>
+    `<button id="${id}" class="line launch">${icon(glyph)}<span class="line-copy"><b>${title}</b><small>${note}</small></span>${arrow()}</button>`;
+  function start() {
+    return `<div class="start-here"><div class="intro"><h2>今天要交付什么？</h2><p>${html(data.project)}</p></div><div class="panel">
+    ${entry("first", "plus", "新建需求", "写下目标，或粘贴一段需求说明和截图")}
+    ${entry("fromFile", "file", "导入需求单", "从文档、表格或产品同事发来的需求单开始")}
+    ${entry("fromFolder", "folder", "从文件夹导入", "一起核对需求文档、原型和计算规则")}
+    ${entry("existingWork", "check", "验收已有成果", "登记已完成的改动，直接进入独立评审")}
+    </div><div class="start-extra">${link("backlog", "查看需求池")}${action("import", "导入历史交付反馈")}</div></div>`;
+  }
+  function queued() {
+    const queue = data.queue || [];
+    if (!token || !queue.length) return "";
+    return panel(
+      "需求池 · " + queue.length,
+      queue
+        .slice(0, 8)
+        .map(
+          (r) =>
+            `<button class="line" data-page="backlog">${icon("backlog")}<span class="line-copy"><b>${html(r.request)}</b></span>${tag(r.status)}${arrow()}</button>`,
+        )
+        .join(""),
+      link("backlog", "全部"),
+    );
+  }
+  function todo() {
+    if (!active)
+      return token
+        ? panel("当前项目", '<div class="note">暂无进行中的需求</div>', link("backlog", "查看需求池"))
+        : empty("暂无待办");
+    const d = keys(),
+      [msg, page, title] = guidance();
+    const issues = d.rows.filter((r) => r.status === "changes");
+    const rows = d.can_record ? d.rows.filter((r) => r.status !== "pass") : issues;
+    const waiting = (d.shares || []).filter((s) => s.current && !s.replied);
+    return (
+      panel(
+        "当前需求",
+        `<button class="line" data-page="overview">${icon("overview")}<span class="line-copy"><b>${html(state.request)}</b><small>${html(zh[state.phase] || state.phase)}</small></span>${arrow()}</button>`,
+      ) +
+      (d.enabled && rows.length
+        ? panel("需要核对", rows.map((row) => criterion(row)).join(""))
+        : panel(
+            "下一步",
+            `<button class="line" data-page="${page}">${icon("clock")}<span class="line-copy"><b>${html(msg)}</b><small>${html(title)}</small></span>${arrow()}</button>`,
+          )) +
+      (waiting.length
+        ? panel(
+            "等待客户反馈",
+            waiting.map((x) => line("验收单 " + x.id.slice(0, 8), "未导入回执")).join(""),
+            action("import", "导入反馈"),
+          )
+        : "")
+    );
+  }
+  function criterion(row) {
+    const note = issue(row)?.note || row.actual || "";
+    const label = row.status === "pending" && !keys().can_record ? "待核对" : status[row.status];
+    return `<button class="line d-row" data-deliver="item-${row.index}" id="d-item-${row.index}"><span class="d-num">${row.index}</span><span class="line-copy"><b>${html(row.expected)}</b>${note ? "<small>" + html(note) + "</small>" : ""}</span><span class="d-status ${row.status}">${label}</span>${arrow()}</button>`;
+  }
+  function section(compact = false) {
+    const d = keys();
+    if (!d.total)
+      return compact
+        ? ""
+        : panel("业务验收", empty("本次需求没有单独列出验收条件。"), link("check", "查看技术记录"));
+    const title = d.enabled ? "业务验收 · " + d.passed + " / " + d.total : "验收条件";
+    return panel(
+      title,
+      d.rows.map(criterion).join(""),
+      compact
+        ? link("delivery", "全部")
+        : !d.enabled && canEdit
+          ? action("enable", "启用逐条验收")
+          : link("check", "技术记录"),
+    );
+  }
+  function view() {
+    const d = keys();
+    if (!state.iteration) return empty("暂无交付记录。");
+    const waiting = !d.can_record && active;
+    const intro = waiting
+      ? "独立评审和项目检查通过后，可逐条登记实际结果。"
+      : !active
+        ? "已归档的验收结果保留在此版本。"
+        : d.can_share
+          ? "核对完毕。可制作客户验收单，或在完成签核后归档。"
+          : !d.enabled
+            ? "逐条验收为可选项。首次登记后，所有条目都需要通过。"
+            : "逐条核对预期与实测。退回的条目须重新验收。";
+    const shares = (d.shares || [])
+      .slice()
+      .reverse()
+      .map((s) =>
+        line(
+          "验收单 " + s.id.slice(0, 8),
+          [
+            s.time?.slice(0, 10),
+            s.indices?.length + " 项",
+            s.replied ? "已收到反馈" : s.current ? "待反馈" : "旧版",
+          ].join(" · "),
+        ),
+      )
+      .join("");
+    const feedback = (d.feedback || [])
+      .slice()
+      .reverse()
+      .map((f) =>
+        line(
+          "第 " +
+            f.index +
+            " 条 · " +
+            (f.outcome === "pass" ? "符合预期" : "需要调整") +
+            (f.current ? "" : " · 历史意见"),
+          f.note || "无附加说明",
+          "",
+          "users",
+        ),
+      )
+      .join("");
+    return (
+      `<div class="d-about"><h2>${html(state.request)}</h2><p>${html(d.total ? intro : "没有单独的业务验收条件。")}</p></div>` +
+      section() +
+      (token
+        ? panel(
+            "客户验收单",
+            `<div class="d-exchange"><p>只交付你选定的文字。客户在浏览器中打开文件，填写后发回反馈文件。</p><div class="actions">${canEdit && d.can_share ? action("share", "制作验收单", true) : ""}${action("import", "导入反馈")}</div></div>` +
+              shares +
+              feedback,
+          )
+        : feedback
+          ? panel("客户反馈", feedback)
+          : "")
+    );
+  }
+  function historySection(d) {
+    if (!d?.enabled) return "";
+    return (
+      `<h3>业务验收 · ${d.passed} / ${d.total}</h3>` +
+      d.rows
+        .map((r) =>
+          line(r.expected, [r.actual, r.evidence, r.by].filter(Boolean).join(" · "), r.status, "check"),
+        )
+        .join("") +
+      d.feedback.map((f) => line("客户反馈 · 第 " + f.index + " 条", f.note || status[f.outcome])).join("")
+    );
+  }
+  let inFlight = false;
+  function decide(title, body, buttons) {
+    modal(title, body, buttons);
+    $("#dtitle").focus({ preventScroll: true });
+  }
+  async function send(action, payload, success) {
+    if (inFlight || saving) return;
+    saving = inFlight = true;
+    generation++;
+    const controls = [...document.querySelectorAll("#ops button")];
+    controls.forEach((b) => (b.disabled = true));
+    $("#feedback").textContent = "";
+    try {
+      const result = await api("/delivery", { action, ...payload });
+      if (action !== "followup") {
+        try {
+          paint(await api("/state"));
+        } catch {
+          toast("操作已保存，请刷新查看最新状态。");
+        }
+      }
+      if (success) success(result);
+      else {
+        $("dialog").close();
+        toast("已保存");
+      }
+    } catch (error) {
+      if ($("dialog").open) $("#feedback").textContent = error.message;
+      else toast(error.message);
+    } finally {
+      controls.forEach((b) => (b.disabled = false));
+      saving = inFlight = false;
+    }
+  }
+  const field = (id, label, max, placeholder = "", value = "") =>
+    `<label for="d-${id}">${label}</label><textarea id="d-${id}" rows="2" maxlength="${max}" placeholder="${html(placeholder)}">${html(value)}</textarea>`;
+  function inspect(index) {
+    const d = keys(),
+      row = d.rows[index - 1];
+    if (!row) return;
+    const review = (state.acceptance_reviewers?.[index - 1] || []).map(role).join("、");
+    const edit = canEdit && d.can_record;
+    const old = row.actual
+      ? `<details class="d-old" ${edit ? "" : "open"}><summary>${status[row.status]} · ${html(row.by)} · ${html(row.time.slice(0, 10))}</summary><p>${html(row.actual)}</p><p>${html(row.evidence)}</p></details>`
+      : "";
+    const feedback = d.feedback
+      .filter((f) => f.index === index)
+      .map(
+        (f) =>
+          `<p class="d-comment">客户${f.current ? "" : "历史"}反馈 · ${html(f.note || status[f.outcome])}</p>`,
+      )
+      .join("");
+    const body = `<div class="d-about"><h3>${html(row.expected)}</h3><p>评审 · ${html(review)}</p></div>${feedback}${old}`;
+    decide(
+      "第 " + index + " 条验收",
+      body +
+        (edit
+          ? `<label for="d-by">实际验收人</label><input id="d-by" maxlength="120" placeholder="不能由本次实现者代签">
+       ${field("actual", "实际结果", 2000, "操作步骤、输入和实际看到的结果")}
+       ${field("evidence", "核查依据", 2000, "可复现的命令、测试用例或截图位置")}
+       ${ImageCompare.html()}
+       <p class="d-help">内部记录可由交接、签核任务书和 MCP 读取，请先脱敏。${d.enabled ? "" : "首次登记将启用逐条验收。"}不会自动分享给客户。</p>`
+          : active
+            ? '<p class="d-help">开发、评审和检查完成后可登记。</p>'
+            : ""),
+      edit ? '<button id="d-changes">退回此项</button>' + primary("d-pass", "验收通过") : "",
+    );
+    if (!edit) return;
+    ImageCompare.bind();
+    for (const outcome of ["pass", "changes"]) {
+      $("#d-" + outcome).onclick = () => {
+        const values = {};
+        for (const k of ["by", "actual", "evidence"]) {
+          const el = $("#d-" + k);
+          if (!el.value.trim()) {
+            el.focus();
+            $("#feedback").textContent = "请填写验收人、实际结果和依据。";
+            return;
+          }
+          values[k] = el.value.trim();
+        }
+        send("record", { at: d.at, index, outcome, ...values }, () => {
+          $("dialog").close();
+          toast(outcome === "pass" ? "验收结果已记录" : "已标记为需调整，归档前须重新验收。");
+        });
+      };
+    }
+  }
+  function makeShare(previous) {
+    const d = keys();
+    const rows = d.rows
+      .map((r) => {
+        const i = r.index;
+        const saved = previous?.items.find((x) => x.index === i);
+        return `<div class="d-choice"><label class="d-opt"><input type="checkbox" value="${i}" ${saved ? "checked" : ""}><span>${i}. ${html(r.expected)}</span></label><div ${saved ? "" : "hidden"}>
+       ${field("text-" + i, "对外条件", 600, "请检查是否含内部信息", saved?.text || r.expected)}
+       ${field("result-" + i, "对外结果", 1000, "只填写客户需要了解的结果", saved?.result || "")}
+       </div></div>`;
+      })
+      .join("");
+    decide(
+      "制作客户验收单",
+      `<p>勾选要分享的内容，改写或移除敏感信息。内部报告、证据、附件和人员信息不会自动带入。</p><label for="d-title">对外标题</label><input id="d-title" maxlength="160" value="${html(previous?.title || "")}" placeholder="如 订阅升级验收"><h3 class="topic">选择条目</h3>${rows}`,
+      primary("d-preview", "预览客户收到的内容"),
+    );
+    for (const e of document.querySelectorAll(".d-choice input"))
+      e.onchange = () => {
+        e.closest("label").nextElementSibling.hidden = !e.checked;
+      };
+    $("#d-preview").onclick = () => {
+      const items = Array.from(document.querySelectorAll(".d-choice input:checked"), (box) => {
+        const i = Number(box.value);
+        return { index: i, text: $("#d-text-" + i).value.trim(), result: $("#d-result-" + i).value.trim() };
+      });
+      const title = $("#d-title").value.trim();
+      if (!title || !items.length || items.some((i) => !i.text || !i.result)) {
+        $("#feedback").textContent = "请填写对外标题，至少选择一项并补全对外条件和结果。";
+        return;
+      }
+      const draft = { title, items, at: d.at };
+      decide(
+        "外发预览",
+        `<div class="d-about"><h2>${html(title)}</h2><p>版本 ${html(state.candidate.slice(0, 9))} · ${items.length} 项</p></div>${items.map((x, i) => line(i + 1 + ". " + x.text, x.result)).join("")}<p class="d-help">文件另含用于匹配回执的迭代、条目和版本标识。请手动发送给客户。</p>`,
+        '<button id="d-edit">返回修改</button>' + primary("d-download", "下载验收单"),
+      );
+      $("#d-edit").onclick = () => makeShare(draft);
+      $("#d-download").onclick = () =>
+        send("share", draft, (result) => {
+          const a = document.createElement("a"),
+            url = URL.createObjectURL(new Blob([result.html], { type: "text/html;charset=utf-8" }));
+          a.href = url;
+          a.download = "acceptance-" + state.candidate.slice(0, 9) + ".html";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+          $("dialog").close();
+          toast("验收单已生成，请核对后手动发送。");
+        });
+    };
+  }
+  function receiveFeedback() {
+    decide(
+      "导入客户反馈",
+      '<label for="d-feedback">选择客户发回的 JSON 文件</label><input id="d-feedback" type="file" accept=".json,application/json"><div id="d-return"></div>',
+      "",
+    );
+    const chooser = $("#d-feedback");
+    chooser.onchange = async () => {
+      $("#ops").innerHTML = "";
+      $("#feedback").textContent = "";
+      $("#d-return").innerHTML = "";
+      const f = chooser.files[0];
+      if (!f) return;
+      try {
+        if (f.size > 1024 * 1024) throw Error("反馈文件超过 1 MB。");
+        const feedback = JSON.parse(await f.text());
+        if (!chooser.isConnected || chooser.files[0] !== f) return;
+        if (
+          !Array.isArray(feedback?.items) ||
+          !feedback.items.length ||
+          feedback.items.length > 48 ||
+          feedback.items.some(
+            (x) =>
+              !Number.isInteger(x?.index) ||
+              !["pass", "changes"].includes(x.outcome) ||
+              typeof x.note !== "string",
+          )
+        )
+          throw Error();
+        const follow = !active || feedback.iteration !== state.iteration;
+        $("#d-return").innerHTML =
+          `<h3 class="topic">核对客户原话</h3>` +
+          feedback.items
+            .map((x) => line("第 " + x.index + " 条 · " + status[x.outcome], x.note || "无备注"))
+            .join("") +
+          `<p class="d-help">${follow ? "仅为已归档需求生成待核对草稿。" : "反馈不代替内部验收。退回项会阻止归档。"}</p>`;
+        $("#ops").innerHTML = primary("d-import", follow ? "核对后续需求" : "确认导入");
+        $("#d-import").onclick = () =>
+          send(
+            follow ? "followup" : "feedback",
+            { at: keys().at, feedback },
+            follow ? followup : undefined,
+          );
+      } catch (e) {
+        $("#feedback").textContent =
+          f.size > 1024 * 1024 ? e.message : "无法识别。请选择验收单下载的原始反馈文件。";
+      }
+    };
+  }
+  function followup(response) {
+    const req = { request: response.request, criteria: response.criteria, wantAcceptance: true };
+    decide(
+      "后续需求",
+      `<p>${html(req.request)}</p>${response.feedback.map((x) => line("客户意见 · 第 " + x.index + " 条", x.note)).join("")}<p class="d-help">草稿保留原验收条件。请核对后再将客户原话写入需求。</p>`,
+      active ? primary("d-follow", "编辑需求池草稿") : primary("d-follow", "编辑新需求"),
+    );
+    $("#d-follow").onclick = async () => {
+      if (active) {
+        history.replaceState(null, "", "#backlog");
+        $("dialog").close();
+        await show("backlog");
+        if ($("#app").dataset.loaded !== "backlog") return toast("请刷新后再导入反馈。");
+        await studio.queue(req);
+      } else {
+        draft = req;
+        beginIntake();
+        form();
+      }
+    };
+  }
+  function controls(key) {
+    const d = keys();
+    if (key.startsWith("item-")) return inspect(Number(key.slice(5)));
+    if (key === "enable") {
+      decide(
+        "启用逐条验收",
+        "<p>本次需求的每条验收条件都要由实际验收人登记通过后才能归档。</p>",
+        primary("d-enable", "确认启用"),
+      );
+      $("#d-enable").onclick = () => send("enable", { at: d.at });
+      return;
+    }
+    if (key === "share") return makeShare();
+    if (key === "import") return receiveFeedback();
+    if (key === "relay") {
+      const receiver = data.receiver;
+      if (!connected()) return toast("接手会话已结束，请刷新。");
+      const payload = { receiver: receiver.id, ticket: data.current.ticket, candidate: state.candidate };
+      decide(
+        "交给 " + host(),
+        `<h3>${html(state.request)}</h3><p class="d-help">当前项目内的等待会话将收到版本标识。会话沿用已有授权，不自动批准写入、外发或部署。</p>`,
+        primary("d-send", "确认交接"),
+      );
+      $("#d-send").onclick = () =>
+        send("send", payload, () => {
+          $("dialog").close();
+          toast("已交接，请在编程工具中查看接手结果。");
+        });
+    }
+  }
+  function questions() {
+    const problem = $("#d-questions");
+    if (!problem) return;
+    const prior = new Map(Array.from(problem.querySelectorAll("textarea"), (x) => [x.dataset.q, x.value]));
+    const items = [];
+    for (const f of intake.files) {
+      let reading = false,
+        code = false;
+      for (const raw of (f.text || "").split(/\r?\n/)) {
+        if (/^\s*(```|~~~)/.test(raw)) {
+          code = !code;
+          continue;
+        }
+        if (code) continue;
+        if (/^#/.test(raw)) reading = /^##\s+(待确认问题|Open questions)\s*$/i.test(raw);
+        const match = reading && raw.match(/^-\s+(?:问：|Q:\s*)(.+)/);
+        if (match && items.length < 12) items.push(match[1].trim().slice(0, 600));
+      }
+    }
+    problem.innerHTML = items.length
+      ? '<h3 class="topic">待确认问题</h3>' +
+        [...new Set(items)]
+          .map(
+            (q, i) =>
+              `<label for="answer-${i}">${html(q)}</label><textarea id="answer-${i}" rows="1" maxlength="600" data-q="${html(q)}" placeholder="写成可验证的条件，留空则不带入">${html(prior.get(q) || draft.answers?.find((a) => a.question === q)?.answer || "")}</textarea>`,
+          )
+          .join("")
+      : "";
+  }
+  function answers() {
+    return Array.from(document.querySelectorAll("#d-questions textarea"), (e) => ({
+      question: e.dataset.q,
+      answer: e.value.trim(),
+    })).filter((a) => a.answer);
+  }
+  return {
+    section,
+    view,
+    todo,
+    queued,
+    start,
+    historySection,
+    controls,
+    questions,
+    answers,
+    connected,
+    relay: () => (connected() ? action("relay", "交给 " + host(), true) : ""),
+  };
+})();

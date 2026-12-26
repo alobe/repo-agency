@@ -229,6 +229,7 @@ svg {
 }
 .buttons {
   gap: 12px;
+  flex-wrap: wrap;
 }
 .facts {
   margin-top: 20px;
@@ -370,6 +371,102 @@ details.assignment:hover,
 #start {
   background: var(--light);
   border-block: 1px solid var(--line);
+}
+#intake {
+  border-top: 1px solid var(--line);
+}
+#intake label {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+#intake :is(input:not([type="checkbox"]), textarea) {
+  margin: 6px 0 15px;
+}
+#intake :is(#intake-example, #intake-read) {
+  color: var(--accent);
+}
+#intake :is(#intake-example, #intake-read):disabled {
+  color: var(--muted);
+}
+#intake .intake-share {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.875rem;
+  cursor: pointer;
+  min-height: 38px;
+}
+#intake-include {
+  flex: none;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  accent-color: var(--accent);
+}
+#intake-preview summary {
+  font-size: 0.9rem;
+  padding-block: 12px;
+}
+#intake-body {
+  margin: 0 0 12px;
+  padding: 12px;
+  font:
+    0.9rem/1.6 ui-monospace,
+    monospace;
+  background: var(--light);
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: 22rem;
+  overflow: auto;
+}
+#intake :is(.tip, [role="status"], [role="alert"]) {
+  margin-top: 10px;
+  font-size: 0.875rem;
+}
+#intake-result {
+  min-height: 3.3em;
+}
+#intake-error {
+  color: var(--warning);
+  min-height: 1.65em;
+}
+#intake-error + .buttons {
+  margin-top: 4px;
+}
+#unlink-brief {
+  color: var(--accent);
+  min-height: 36px;
+}
+#free-brief label {
+  font-size: 1.125rem;
+  font-weight: 620;
+}
+#linked-brief {
+  overflow-wrap: anywhere;
+}
+#linked-goal {
+  margin-top: 12px;
+  color: var(--ink);
+  font-weight: 500;
+}
+#linked-criteria {
+  padding-inline-start: 1.5em;
+  margin: 8px 0;
+}
+#linked-brief .tip {
+  margin-top: 12px;
+}
+.desktop-start {
+  margin: 18px 0 26px;
+}
+@media (pointer: coarse) {
+  #intake button,
+  #intake .intake-share {
+    min-height: 44px;
+  }
 }
 .trial-grid {
   margin-top: 28px;
@@ -769,6 +866,12 @@ footer .brand {
   }
   .hero {
     gap: 42px;
+  }
+  #intake .split {
+    gap: 18px;
+  }
+  #intake-result {
+    min-height: 1.65em;
   }
   #jump-plan {
     display: flex;

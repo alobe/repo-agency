@@ -41,8 +41,11 @@ const scenes = [
     ["done", "active", "waiting", "stale", "pending"],
   ],
   [
-    ["可以归档", "Ready to archive"],
-    ["复审和测试均通过。归档前请核对交接记录。", "All checks passed. Read the handoff before archiving."],
+    ["核对计费结果", "Check the result"],
+    [
+      "同一用户加入两个项目，只计一个席位。记录实测依据，再交给客户核对。",
+      "One user in two projects counts as one seat. Record the evidence for the client.",
+    ],
     [3, 3, 1],
     ["done", "done", "done", "passed", "passed"],
   ],
@@ -77,7 +80,7 @@ const roles = [
     "Check code, access and billing independently.",
   ],
   [
-    "项目验收",
+    "项目检查",
     "Checks",
     "unit",
     "对最终代码运行单元测试。",
@@ -106,7 +109,7 @@ function render() {
   $("#meters").innerHTML = counts
     .map((n, i) => {
       const total = i === 2 ? 1 : 3;
-      return `<div>${pair(["开发", "评审", "验收"][i], ["Build", "Review", "Checks"][i])}<b>${n} / ${total}</b></div>`;
+      return `<div>${pair(["开发", "评审", "检查"][i], ["Build", "Review", "Checks"][i])}<b>${n} / ${total}</b></div>`;
     })
     .join("");
   $("#tasks").innerHTML = roles
@@ -150,7 +153,7 @@ const translated = [...document.querySelectorAll("[data-en]")].map((n) => [n, n.
 const title = document.title;
 function language() {
   document.documentElement.lang = pair("zh-CN", "en");
-  document.title = pair(title, "Repo Agency · Coordinate coding agents in your repository");
+  document.title = pair(title, "Repo Agency · Coordinate development and verify each requirement");
   $("#phases").setAttribute("aria-label", pair("示例阶段", "Workflow"));
   $("#platform").setAttribute("aria-label", pair("操作系统", "Operating system"));
   $("#sections").setAttribute("aria-label", pair("导航", "Navigation"));

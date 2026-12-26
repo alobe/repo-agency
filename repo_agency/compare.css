@@ -1,0 +1,94 @@
+dialog:has(#compare[open]) {
+  width: min(940px, calc(100% - 20px));
+}
+#compare {
+  margin-top: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+#compare summary {
+  padding: 11px 0;
+  font-weight: 570;
+  color: var(--accent-strong);
+}
+#compare summary:hover {
+  background: transparent;
+}
+#compare p {
+  margin: 0 0 5px;
+  font-size: 13px;
+}
+.cmp-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+  margin: 12px 0;
+}
+#compare .actions {
+  gap: 6px;
+}
+#compare button {
+  padding: 7px 9px;
+}
+#compare .cmp-remove,
+#cmp-clear {
+  border-color: transparent;
+  color: var(--muted);
+}
+#compare bdi {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.cmp-images img {
+  display: block;
+  width: 100%;
+  outline: 1px solid var(--line);
+}
+#compare #cmp-target {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  cursor: crosshair;
+  background: white;
+}
+#cmp-target span {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px #4e30ad99;
+  pointer-events: none;
+}
+.cmp-large .cmp-images {
+  grid-template-columns: minmax(0, 1fr);
+}
+#cmp-annotate .actions {
+  margin-top: 6px;
+}
+#cmp-size {
+  margin-left: auto;
+}
+#cmp-position,
+#cmp-message {
+  color: var(--accent-strong);
+  font-size: 13px;
+}
+#cmp-append {
+  background: var(--soft);
+  border-color: transparent;
+  color: var(--accent-strong);
+  margin: 10px 0;
+}
+#cmp-append:hover {
+  border-color: var(--accent);
+}
+#cmp-message:not(:empty) {
+  margin-bottom: 12px;
+}

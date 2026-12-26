@@ -215,6 +215,8 @@ def automatic(root, request, cfg, context, paths):
 
 def propose(root, s, cfg, paths, runtime=None, timeout=180):
     """Explicit --runtime permits a read-only planner, still behind scope validation."""
+    if s.get("existing"):
+        raise ValueError("仅验收已有成果，不可分配开发任务。")
     allowed = list(dict.fromkeys(paths or s.get("targets", []) or s["understanding"]["impact"]))
     allowed = materials.writable(s, allowed, inferred=not paths and not s.get("targets"))
     if not allowed:

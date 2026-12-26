@@ -9,6 +9,7 @@ _PHASES = {
     "approval": "等待签核",
     "review": "独立评审",
     "verify": "验证中",
+    "acceptance": "逐条验收",
     "ready": "可归档",
     "finished": "已完成",
     "abandoned": "已中止",
@@ -56,7 +57,15 @@ def _guidance(info, workers, running):
         return blockers + [
             info["workflow"]["gate"]["name"]
         ], "用 workflow brief 获取要求，核对证据后用 workflow approve 确认。"
+    if phase == "acceptance":
+        returned = [str(row["index"]) for row in info["delivery"]["rows"] if row["status"] == "changes"]
+        if returned:
+            blockers.append("验收退回 · " + "、".join(returned))
+            return blockers, "核对退回项再复验。如需修复，重开相应任务或修复后重新登记实现。"
+        return blockers, "在工作台逐条登记实际结果和核查依据，验收人须独立于开发者。"
     if phase == "build":
+        if info.get("existing"):
+            return blockers, "仅验收已有成果，请在修复后用 record build 重新登记实际实现者与依据。"
         if error:
             return blockers, "用 status 核对上次失败的任务和工作区，确认旧执行者停止后再重试。"
         if "changes" in reviews.values():
@@ -104,6 +113,11 @@ def collect(root):
         "reviews": _counts(info.get("reviews", {}), "pass"),
         # Even without configured checks, finish requires one real verification.
         "checks": _counts(info.get("checks", {}), "pass", minimum=int("build" in info)),
+        **(
+            {"acceptance": {"done": info["delivery"]["passed"], "total": info["delivery"]["total"]}}
+            if info.get("delivery", {}).get("enabled")
+            else {}
+        ),
         "blockers": blockers,
         "next": action,
         "workers": workers,
@@ -127,6 +141,8 @@ def render(report):
             for key, title in (("build", "实现"), ("reviews", "评审"), ("checks", "检查"))
         )
     )
+    if "acceptance" in report:
+        lines.append(f"逐条验收 {report['acceptance']['done']}/{report['acceptance']['total']}")
     for worker in report["workers"]:
         mode = "可写" if worker["writable"] else "只读"
         lines.append(f"原生任务  {_line(worker['task'])}（{mode}） · {_line(worker['id'])}")

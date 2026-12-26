@@ -1,0 +1,212 @@
+#tools-nav {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 10px;
+}
+#tools-nav summary {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 10px 12px;
+}
+#tools-nav summary:hover {
+  color: var(--ink);
+}
+.start-here {
+  max-width: 650px;
+  margin: clamp(24px, 8vh, 96px) auto 0;
+}
+.start-here .intro {
+  margin-bottom: 24px;
+}
+.start-here h2 {
+  font-size: clamp(24px, 2.6vw, 32px);
+  letter-spacing: -0.04em;
+}
+.start-here .intro p {
+  color: var(--muted);
+  margin-top: 4px;
+  font-size: 14px;
+}
+.start-here .panel {
+  overflow: hidden;
+}
+button.launch {
+  padding: 20px 22px;
+  gap: 16px;
+  white-space: normal;
+}
+.launch .line-copy b {
+  font-size: 16px;
+  font-weight: 580;
+}
+.launch .line-copy small {
+  font-size: 14px;
+  overflow: visible;
+  white-space: normal;
+  margin-top: 4px;
+}
+.launch svg:first-child {
+  color: var(--accent);
+  width: 20px;
+  height: 20px;
+}
+.launch:focus-visible {
+  outline-offset: -4px;
+}
+.start-extra {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.start-extra button {
+  background: none;
+  border: none;
+  color: var(--accent-strong);
+}
+.start-extra button:hover {
+  background: var(--page);
+}
+.d-about {
+  margin-bottom: 18px;
+  overflow-wrap: anywhere;
+}
+.d-about p,
+.d-help,
+.d-exchange p {
+  color: var(--muted);
+  line-height: 1.65;
+  font-size: 14px;
+  margin-top: 6px;
+}
+.d-about p,
+.d-original,
+.d-comment,
+.d-old p,
+#body:has(+ #feedback) .line-copy small,
+#d-return .line-copy small,
+.d-row .line-copy small {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  overflow: visible;
+  display: block;
+  max-height: none;
+}
+.d-exchange {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+}
+.d-exchange p {
+  flex: 1 1 255px;
+  margin: 0;
+}
+.d-exchange + .line {
+  border-top: 1px solid var(--line);
+}
+.d-original {
+  padding: 14px 18px;
+  color: var(--ink);
+}
+.d-row {
+  white-space: normal;
+}
+.d-num {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.d-status {
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.d-status.changes,
+.d-status.stale {
+  color: #994e19;
+}
+.d-status.pass {
+  color: var(--accent-strong);
+}
+.d-row .line-copy small {
+  margin-top: 4px;
+}
+label.d-opt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  margin: 10px 0 0;
+  font-weight: 500;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.d-opt input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+}
+.d-advanced {
+  padding: 0;
+  border: 0;
+  margin: 4px 0 0;
+}
+.d-advanced summary {
+  color: var(--muted);
+  padding: 10px 0;
+  cursor: pointer;
+}
+.d-choice {
+  padding-bottom: 6px;
+  border-top: 1px solid var(--line);
+}
+.d-choice .d-opt {
+  margin: 0;
+}
+.d-choice > div {
+  padding-bottom: 10px;
+}
+.d-help,
+.d-old,
+.d-comment {
+  margin-top: 14px;
+}
+.d-comment {
+  padding: 10px;
+  background: var(--page);
+  border-radius: 8px;
+}
+#d-questions:empty {
+  display: none;
+}
+#d-questions:not(:empty) {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.packet-preview .line-copy small {
+  white-space: pre-wrap;
+}
+@media (max-width: 760px) {
+  .start-here {
+    margin-top: 26px;
+  }
+  button.launch {
+    padding: 16px 14px;
+    gap: 11px;
+  }
+  .launch .line-copy small {
+    font-size: 13px;
+  }
+  .d-row {
+    gap: 8px;
+    padding: 14px 12px;
+  }
+  .overview .panelhead {
+    gap: 4px;
+  }
+}

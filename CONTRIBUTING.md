@@ -15,6 +15,7 @@
 ```sh
 python3 -B -m unittest discover -v
 python3 tools/build.py
+python3 -B tools/build_desktop.py
 python3 dist/repo-agency.pyz --version
 git diff --check
 ```
@@ -25,6 +26,8 @@ git diff --check
 
 ```sh
 python3 -B tools/check_workbench.py
+python3 -B tools/check_delivery.py
+python3 -B tools/check_compare.py
 ```
 
 ## 提交 Pull Request

@@ -6,6 +6,8 @@
   <style>
     __DASHBOARD_CSS__
     __STUDIO_CSS__
+    __COMPARE_CSS__
+    __DELIVERY_CSS__
   </style>
   <aside>
     <div class="brand">
@@ -91,6 +93,8 @@
       check: "M12 2l9 4v6q-1 6-9 10-8-4-9-10V6zM8 12l3 3 5-6",
       history: "M3 5v6h6M3 11a9 9 0 119 10M12 6v6l4 2",
       folder: "M3 5h7l3 3h8v12H3z",
+      todo: "M9 6h12M9 12h12M9 18h12M3 5l1 1 2-2M3 11l1 1 2-2M3 17l1 1 2-2",
+      delivery: "M8 4H5a2 2 0 00-2 2v14h18V6a2 2 0 00-2-2h-3M8 3h8v4H8zM8 13l3 3 5-5",
       clock: "M21 12a9 9 0 11-18 0 9 9 0 0118 0M12 6v6l3 2",
       bolt: "M13 2L4 14h7l-1 8 10-13h-8z",
       file: "M6 2h8l5 5v15H6zM14 2v6h5M9 13h7M9 17h7",
@@ -99,19 +103,25 @@
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
       icons[id] +
       '"/></svg>';
-    const pages = {
-      overview: "需求进度",
+    const primaryPages = {
+      overview: "工作台",
       ...(token ? { backlog: "需求池" } : {}),
+      todo: "待我处理",
+      delivery: "验收与反馈",
+      history: "交付记录",
+    };
+    const toolsPages = {
       graph: "任务依赖",
       users: "专家团队",
-      check: "评审与验收",
+      check: "技术记录",
+      code: "项目分析",
       ...(token
         ? { agent: "Agent 中心", library: "技能与知识", workflow: "工作流", schedule: "调度与成本" }
         : {}),
-      code: "项目分析",
-      history: "历史与复盘",
     };
+    const pages = { ...primaryPages, ...toolsPages };
     const zh = {
+      acceptance: "待验收",
       preflight: "等待确认",
       approval: "等待签核",
       queued: "排队中",
@@ -366,6 +376,17 @@
           "查看依赖",
         ];
       }
+      if (state.phase === "acceptance") {
+        const count = state.delivery.rows.filter((r) => r.status === "changes").length;
+        return [
+          count
+            ? count + " 项需要调整"
+            : state.delivery.total - state.delivery.passed + " 条验收条件待核对",
+          "delivery",
+          "查看验收",
+          !!count,
+        ];
+      }
       if (state.last_error && state.phase === "build")
         return [state.last_error.message || "上次执行失败", "check", "查看记录", true];
       const changes = reviews.filter(([, s]) => s === "changes").map(([id]) => role(id));
@@ -375,6 +396,9 @@
           return ["有变更，需要重新登记实现", "graph", "查看变更", true];
         if (tasks.length && tasks.every((t) => good(t.status)))
           return ["开发完成，等待工具登记实现", "graph", "查看依赖"];
+        if (data.current.existing)
+          return ["成果已变化，请实际实现者重新登记后送审", "check", "查看记录", true];
+        if (Delivery.connected()) return ["编程助手正在等待接手", "graph", "查看分工"];
         return [token ? "把执行指令发给项目里的编程工具" : "等待开始开发", "graph", "查看依赖"];
       }
       if (state.phase === "review") {
@@ -439,10 +463,10 @@
           reviews.map(([id, s]) => ["review_" + id, role(id), "", s]),
         ) +
         group(
-          "验收",
+          "项目检查",
           checks.map(([name, s], i) => ["check_" + i, name, "", s]),
         ) +
-        (checks.length ? "" : '<div class="note">尚未设置验收命令</div>');
+        (checks.length ? "" : '<div class="note">等待登记项目检查</div>');
       return rows || empty("任务已全部完成");
     }
     function timeline() {
@@ -482,7 +506,7 @@
     function overview() {
       if (!state.iteration) {
         return token
-          ? `<div class="welcome"><h2>还没有需求</h2><p>写下需求，或导入文档、原型和表格。</p><div class="actions">${primary("first", "新建需求", "plus")}<button id="fromFolder">${icon("folder")}从文件夹导入</button></div></div>`
+          ? Delivery.start()
           : empty("暂无需求。运行 python3 .agency/agency.pyz ui 打开工作台。");
       }
       const [message, page, action, warn] = guidance();
@@ -493,17 +517,17 @@
            ${icon("folder")}<span>需求资料 · ${state.materials.length} 份<small>${html(state.materials.map((f) => f.name).join("、"))}</small></span>${icon("more")}
           </button>`
           : "";
-      const criteria = state.criteria.length
-        ? panel(
-            "验收条件",
-            "<ol>" + state.criteria.map((x) => "<li>" + html(x) + "</li>").join("") + "</ol>",
-          )
-        : "";
+      const criteria = Delivery.section(true);
+      const original =
+        state.request.length > 60 || /[。！？\n]/.test(state.request)
+          ? panel("需求说明", `<p class="d-original">${html(state.request)}</p>`, link("check", "技术记录"))
+          : "";
       return `<button class="guide${warn ? " warn" : ""}" data-page="${page}"><span>${html(message)}</span><span>${action}${icon("more")}</span></button>
         <div class="overview"><div>${panel("任务", '<div id="taskRows">' + tracker() + "</div>", filters)}</div>
-        <div>${materials}${criteria}${panel("最近动态", timeline(), link("check", "全部记录"))}</div></div>`;
+        <div>${original}${materials}${criteria}${panel("最近动态", timeline(), link("check", "全部记录"))}</div></div>`;
     }
     function show(id) {
+      if (Object.hasOwn(toolsPages, id)) $("#tools-nav").open = true;
       document.querySelectorAll("nav button").forEach((b) => {
         b.classList.toggle("active", b.dataset.page === id);
         if (b.dataset.page === id) b.setAttribute("aria-current", "page");
@@ -525,19 +549,29 @@
               .filter(Boolean)
               .join("　·　")
           : "";
+      const canSend = canEdit && !data.workers.length && Delivery.connected();
       const command =
         !active && token && (!home || state.iteration)
-          ? primary("new", "新建需求", "plus")
+          ? (state.iteration ? '<button id="existingWork">验收已有成果</button>' : "") +
+            primary("new", "新建需求", "plus")
           : canEdit && state.phase === "ready"
             ? primary("finish", "确认归档")
-            : canEdit && !data.workers.length
-              ? primary("copy", "复制执行指令", "copy")
-              : "";
+            : canEdit && state.phase === "acceptance"
+              ? id === "delivery"
+                ? ""
+                : '<button class="primary" data-page="delivery">逐条验收</button>'
+              : canSend
+                ? Delivery.relay()
+                : canEdit && !data.workers.length
+                  ? primary("copy", "复制执行指令", "copy")
+                  : "";
       const handoff = state.iteration ? '<button id="handoff">交接记录</button>' : "";
       $("#heading").innerHTML =
         `<div class="heading-title"><h1 title="${html(home ? request : title)}">${html(title)}${home && request.length > title.length ? "…" : ""}</h1>${meta ? "<p>" + html(meta) + "</p>" : ""}</div>${command || handoff ? '<div class="actions">' + handoff + command + "</div>" : ""}`;
       let result = home ? overview() : "";
 
+      if (id === "todo") result = Delivery.todo() + Delivery.queued();
+      if (id === "delivery") result = Delivery.view();
       if (id === "graph")
         result =
           `<div class="panel">${state.iteration ? flow() : empty()}</div>` +
@@ -679,6 +713,7 @@
                   "</summary><p>" +
                   html(h.id + " · " + h.time) +
                   "</p>" +
+                  Delivery.historySection(h.overview.delivery) +
                   eventRows(h.events) +
                   "</details>",
               )
@@ -820,9 +855,13 @@
       toastTimer = setTimeout(() => ($("#notice").textContent = ""), 3400);
     }
     function promptText() {
+      const tool =
+        "在已核对可信的项目根目录使用 agency-iterate。如未安装技能，可通过 python3 -I -S .agency/agency.pyz <子命令> 操作，Windows 可用 py -3。";
+      if (data.current.existing)
+        return `${tool}接续 ${state.iteration}，仅对已有成果做独立评审和已授权的项目检查。先核对 progress、handoff 及验收清单。不改业务文件、不代签。若成果已变，先向实际实现者核对新版本和证据。`;
       if (state.workflow?.gate)
         return `请在此项目中使用 agency-iterate 接续迭代 ${state.iteration}。运行 python3 .agency/agency.pyz workflow brief，只读分析「${state.workflow.gate.name}」，给出具体证据，等负责人确认。不要代为签核或修改代码。`;
-      return `使用 agency-iterate 接续当前项目中编号为 ${state.iteration} 的迭代。先查看 progress、handoff 和 graph，确认目标和分工，已有任务不要重复派发。按项目约束优先用宿主原生子代理在独立工作树完成实现，集成后独立评审，运行项目检查并汇报证据。没有子代理能力时说明限制。不要启动其他模型 CLI、提交、推送、部署或自动归档。`;
+      return `${tool}接续当前项目中编号为 ${state.iteration} 的迭代。先查看 progress、handoff 和 graph，确认目标和分工，已有任务不要重复派发。按项目约束优先用宿主原生子代理在独立工作树完成实现，集成后独立评审，运行项目检查并汇报证据。没有子代理能力时说明限制。不要启动其他模型 CLI、提交、推送、部署或自动归档。`;
     }
     async function copy(text) {
       try {
@@ -1060,6 +1099,7 @@
       criteria.oninput = countCriteria;
       function render() {
         countCriteria();
+        Delivery.questions();
         const { files, skipped } = intake;
         const total = files.reduce((sum, f) => sum + f.size, 0);
         status.textContent = files.length
@@ -1159,6 +1199,13 @@
         const b = e.target.closest("[data-remove]");
         if (b) update("remove", { id: b.dataset.remove });
       };
+      area.onpaste = (e) => {
+        const items = Array.from(e.clipboardData?.files || []);
+        if (items.length) {
+          e.preventDefault();
+          update("add", { items });
+        }
+      };
       area.ondragover = (e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
@@ -1188,15 +1235,21 @@
 
     function form() {
       modal(
-        "新建需求",
+        draft.existing ? "验收已有成果" : "新建需求",
         `${composer(draft.request)}
+ <div id="d-questions"></div>
  <label for="criteria">验收条件 <span class="sub" id="criteriaCount"></span></label>
- <textarea id="criteria" rows="4" placeholder="同一用户跨项目只计一次">${html(draft.criteria?.join("\n"))}</textarea>
- <div class="plan-fields">
- <div>${studio.flowField(draft.workflow)}</div>
- <div><label for="paths">可修改的代码文件 <span class="sub">每行一个相对路径，留空自动推断</span></label>
- <textarea id="paths" rows="2" placeholder="billing.py&#10;test_service.py">${html(draft.paths?.join("\n"))}</textarea></div></div>`,
-        primary("preview", "预览分工", "graph"),
+ <textarea id="criteria" rows="3" placeholder="同一用户跨项目只计一次">${html((draft.initialCriteria || draft.criteria)?.join("\n"))}</textarea>
+ ${
+   draft.existing
+     ? `<label for="existingBy">实际实现者</label><input id="existingBy" maxlength="120" value="${html(draft.existing.by)}"><label for="existingNote">已有成果与核查范围</label><textarea id="existingNote" rows="2" maxlength="1000" placeholder="相关改动、提交或交付说明">${html(draft.existing.note)}</textarea>`
+     : `<label class="d-opt"><input type="checkbox" id="acceptance" ${draft.wantAcceptance ? "checked" : ""}>归档前逐条验收</label>`
+ }
+ <details class="d-advanced" ${draft.paths?.length || (draft.workflow && draft.workflow !== "quick") ? "open" : ""}><summary>${draft.existing ? "相关文件" : "工作流与文件范围"}</summary><div class="plan-fields">
+ <div ${draft.existing ? "hidden" : ""}>${studio.flowField(draft.workflow)}</div>
+ <div><label for="paths">${draft.existing ? "需要检查的文件" : "可修改的代码文件"} <span class="sub">每行一个相对路径，留空自动推断</span></label>
+ <textarea id="paths" rows="2" placeholder="billing.py&#10;test_service.py">${html(draft.paths?.join("\n"))}</textarea></div></div></details>`,
+        primary("preview", draft.existing ? "预览评审" : "预览分工", "graph"),
       );
       bindIntake();
       $("#request").focus();
@@ -1220,8 +1273,13 @@
         )
         .join("");
       modal(
-        "确认分工",
-        `<div class="request">${html(draft.request)}</div>${planMaterials()}<h3 class="topic">工作流 · ${html(x.workflow.name)}</h3><p>${html([...x.workflow.before.map((s) => s.name), "开发 → 评审 → 验证", ...x.workflow.after.map((s) => s.name)].join(" → "))}</p><h3 class="topic">开发任务</h3>${rows || line(role(x.writer), "单人开发。要分工，请返回指定文件。", "", "code")}<h3 class="topic">独立评审</h3><p>${html(x.reviews.map(role).join("、"))}</p>${x.risks.map((r) => line(role(r.role), r.acceptance, "", "check")).join("")}<h3 class="topic">验收条件</h3><p>${draft.criteria.map(html).join("<br>") || "需完成项目检查"}</p><p class="topic">创建后不会自动运行。</p>`,
+        draft.existing ? "确认已有成果" : "确认分工",
+        `<div class="request">${html(draft.request)}</div>${planMaterials()}
+        ${draft.existing ? line("实现者 · " + draft.existing.by, draft.existing.note) : `<h3 class="topic">开发任务 · ${html(x.workflow.name)}</h3>${rows || line(role(x.writer), "单人开发。可返回指定文件。", "", "code")}`}
+        <h3 class="topic">独立评审</h3><p>${html(x.reviews.map(role).join("、"))}</p>
+        ${x.risks.length ? `<details class="d-advanced"><summary>查看 ${x.risks.length} 项风险依据</summary>${x.risks.map((r) => line(role(r.role), r.acceptance + " · " + r.reason, "", "check")).join("")}</details>` : ""}
+        <h3 class="topic">${draft.acceptance ? "逐条验收" : "验收条件"}</h3>${draft.criteria.map((item, i) => line(item, x.acceptance_reviewers[i].map(role).join("、"))).join("") || "<p>按项目检查验证</p>"}
+        <p class="d-help">${draft.existing ? "按填写的实现者登记当前版本，不派发开发任务。" : "创建后需交给编程助手接手。"}${draft.share_materials ? "已授权分享资料摘录。" : ""}</p>`,
         '<button id="back">返回修改</button>' + primary("create", "确认创建"),
       );
     }
@@ -1313,6 +1371,10 @@
         });
       if (focus && !before.isConnected && !$("dialog").open) $(focus)?.focus({ preventScroll: true });
     }
+    function requestFields() {
+      const { answers, initialCriteria, wantAcceptance, ...fields } = draft;
+      return fields;
+    }
     let generation = 0;
     async function submit(b) {
       if (saving || !token) return;
@@ -1322,9 +1384,21 @@
       $("#feedback").textContent = "";
       try {
         if (b.id === "preview") {
+          const answers = Delivery.answers();
+          const initialCriteria = lines("#criteria");
+          const criteria = [...new Set([...initialCriteria, ...answers.map((x) => x.answer)])];
+          const wantAcceptance = !!$("#acceptance")?.checked || !!draft.existing;
+          if (wantAcceptance && !criteria.length) throw Error("逐条验收至少需要一条验收条件。");
           draft = {
+            answers,
+            initialCriteria,
+            wantAcceptance,
+            acceptance: wantAcceptance,
+            existing: draft.existing
+              ? { by: $("#existingBy").value.trim(), note: $("#existingNote").value.trim() }
+              : undefined,
             request: $("#request").value.trim(),
-            criteria: lines("#criteria"),
+            criteria,
             workflow: $("#flowChoice").value,
             paths: lines("#paths"),
             ...intakeFields(),
@@ -1333,7 +1407,7 @@
             $("#request").focus();
             throw Error("请写下需求目标。");
           }
-          preview(await api("/manage", { action: "preview", ...draft }));
+          preview(await api("/manage", { action: "preview", ...requestFields() }));
           return;
         }
         if (b.id === "confirm" && $("#reason")) {
@@ -1344,7 +1418,7 @@
           if ($("#score")) change.score = Number($("#score").value);
         }
         const created = b.id === "create";
-        await api("/manage", created ? { action: "create", ...draft } : change);
+        await api("/manage", created ? { action: "create", ...requestFields() } : change);
         if (created) {
           intake = undefined;
           filtered = false;
@@ -1360,9 +1434,14 @@
         }
         if (created)
           modal(
-            "需求已创建",
-            "<p>在当前项目的 Agent 聊天框里粘贴并发送这段指令。</p><pre>" + html(promptText()) + "</pre>",
-            '<button id="seeProgress">查看进度</button>' + primary("copyNow", "复制执行指令", "copy"),
+            draft.existing ? "已登记，等待独立评审" : "需求已创建",
+            Delivery.connected()
+              ? "<p>等待会话可以接手当前版本。</p>"
+              : "<p>在当前项目的 Agent 聊天框里粘贴并发送这段指令。</p><pre>" +
+                  html(promptText()) +
+                  "</pre>",
+            '<button id="seeProgress">查看进度</button>' +
+              (Delivery.connected() ? Delivery.relay() : primary("copyNow", "复制执行指令", "copy")),
           );
         else {
           $("dialog").close();
@@ -1408,19 +1487,15 @@
         updating = false;
       }
     }
-    const headings = { overview: "迭代协作", agent: "团队与策略", code: "项目记录" };
-    $("nav").innerHTML = entries(pages)
-      .map(
-        ([id, n]) =>
-          (headings[id] ? `<div class="navhead">${headings[id]}</div>` : "") +
-          '<button data-page="' +
-          id +
-          '">' +
-          icon(id) +
-          n +
-          "</button>",
-      )
-      .join("");
+    const pageButtons = (group) =>
+      entries(group)
+        .map(([id, n]) => `<button data-page="${id}">${icon(id)}${n}</button>`)
+        .join("");
+    $("nav").innerHTML =
+      pageButtons(primaryPages) +
+      '<details id="tools-nav"><summary>开发与设置</summary>' +
+      pageButtons(toolsPages) +
+      "</details>";
     $("#jump").onclick = () =>
       modal(
         "全部页面",
@@ -1446,6 +1521,10 @@
     document.addEventListener("click", (ev) => {
       const b = ev.target.closest("button");
       if (!b || saving) return;
+      if (b.dataset.deliver) {
+        Delivery.controls(b.dataset.deliver);
+        return;
+      }
       if (b.dataset.page) {
         if (b.closest("#pagesMenu")) $("dialog").close();
         location.hash = b.dataset.page;
@@ -1469,10 +1548,13 @@
         case "new":
         case "first":
         case "fromFolder":
-          draft = {};
+        case "fromFile":
+        case "existingWork":
+          draft = b.id === "existingWork" ? { existing: {} } : {};
           beginIntake();
           form();
           if (b.id === "fromFolder") $("#pickFolder").click();
+          if (b.id === "fromFile") $("#pickFiles").click();
           break;
         case "back":
           form();
@@ -1515,6 +1597,8 @@
           break;
       }
     });
+    __COMPARE_JS__;
+    __DELIVERY_JS__;
     __STUDIO_JS__;
     window.onhashchange = () => {
       if (!saving && $("dialog").open) $("dialog").close();

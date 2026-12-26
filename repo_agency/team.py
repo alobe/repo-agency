@@ -4,6 +4,8 @@ from . import evidence, expertise, materials, agents, iteration as it, planner, 
 
 
 def apply(root, s, tasks, replace=False):
+    if s.get("existing"):
+        raise ValueError("仅验收已有成果，不可分配开发任务。")
     if s.get("tasks") and not replace:
         raise ValueError("已有任务图。要替换它需要 --replace，旧评审将失效。")
     validated = planner.validate(root, tasks)

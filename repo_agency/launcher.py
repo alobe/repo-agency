@@ -8,6 +8,7 @@ from http.client import HTTPConnection, HTTPException
 import subprocess
 import sys
 import tempfile
+from threading import Thread
 import time
 from importlib.resources import files
 from pathlib import Path
@@ -142,13 +143,17 @@ def _detach(script, *args):
         if os.name == "nt"
         else {"start_new_session": True}
     )
-    return subprocess.Popen(
+    process = subprocess.Popen(
         [sys.executable, "-I", "-S", "-B", "-c", script, *args],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         **flags,
     )
+    # The desktop picker may outlive many browser and workbench processes.
+    # Reap finished children without keeping the parent alive on exit.
+    Thread(target=process.wait, daemon=True).start()
+    return process
 
 
 def _browse(url):

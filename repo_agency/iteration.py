@@ -8,6 +8,7 @@ from pathlib import Path
 from . import (
     __version__,
     agents,
+    delivery,
     evidence,
     expertise,
     materials,
@@ -72,7 +73,8 @@ def load(root):
     if not safe(root, ACTIVE).is_file():
         raise ValueError("没有当前迭代。请先执行 start。")
     s = read(root, ACTIVE)
-    if s.get("schema") != 1:
+    # Older coordinators must not treat a delivery ledger as an ordinary iteration.
+    if s.get("schema") != (2 if "delivery" in s or s.get("existing") else 1):
         raise ValueError("不兼容的迭代版本。")
     return s
 
@@ -92,6 +94,7 @@ def start(
     workflow=None,
     attachments=None,
     share_materials=False,
+    acceptance=False,
 ):
     if safe(root, ACTIVE).exists():
         old = load(root)
@@ -113,6 +116,13 @@ def start(
         "paths": sorted(set(paths) | set(base["dirty"])),
         "events": [],
     }
+    if type(acceptance) is not bool:
+        raise ValueError("逐条验收开关应为布尔值。")
+    if acceptance:
+        if not state["criteria"]:
+            raise ValueError("请先在需求中明确验收条件。")
+        state["schema"] = 2
+        state["delivery"] = {}
     cfg = config(root)
     if attachments:
         attachments.attach(state, share_materials)
@@ -280,11 +290,16 @@ def overview(s, p):
         phase = "verify"
     else:
         phase = "ready"
+    acceptance = delivery.summary(s, current, phase == "ready")
+    if phase == "ready" and acceptance["enabled"] and acceptance["passed"] != acceptance["total"]:
+        phase = "acceptance"
     workflow = flows.status(s, p, phase == "ready")
     if workflow["gate"]:
         phase = workflow["gate"]["phase"]
     return {
         "workflow": workflow,
+        "delivery": acceptance,
+        "existing": bool(s.get("existing")),
         "iteration": s["id"],
         "request": s["request"],
         "phase": phase,
@@ -319,6 +334,8 @@ def brief(root, s, p, task):
     if task != "build" and task not in p["reviews"]:
         raise ValueError("任务不存在，使用 status 查看任务。")
     build = task == "build"
+    if build and s.get("existing"):
+        raise ValueError("仅验收已有成果，不派发开发任务。请由实际实现者修改后用 record build 重新登记。")
     if build and s.get("tasks"):
         raise ValueError("当前使用任务图，请用 task-brief 和 graph 获取各项任务。")
     rid = p["writer"] if build else task
@@ -482,6 +499,21 @@ def handoff(s, p):
         lines.append("## 验收分工")
         for i, (item, reviewers) in enumerate(zip(s["criteria"], p["acceptance_reviewers"]), 1):
             lines.append(f"- {i}. {item} · {', '.join(reviewers)}")
+    if info["delivery"]["enabled"]:
+        lines.append("## 逐条验收")
+        for row in info["delivery"]["rows"]:
+            lines.append(f"- {row['index']}. {row['status']} · {row['expected']}")
+            if row["by"]:
+                lines.append(
+                    f"  {row['by']} · {row['time']} · 实际 {row['actual']} · 依据 {row['evidence']}"
+                )
+        # This document can also enter a workflow prompt. Surface the dispute
+        # without automatically passing third-party text to an external model.
+        for reply in info["delivery"]["feedback"]:
+            if reply["current"] and reply["outcome"] == "changes":
+                lines.append(
+                    f"- 客户退回第 {reply['index']} 条 · {reply['time']} · 原话请在本机验收记录中核对。"
+                )
     if s.get("materials"):
         lines.append(f"## 需求资料 · {len(s['materials'])} 份")
         lines.append("本机查看清单：`materials list`。已授权后可用 `materials show 文件编号` 打开副本。")
@@ -507,7 +539,10 @@ def handoff(s, p):
 def close(root, s, p, reason=None):
     editable(s)
     if reason is None:
-        if overview(s, p)["phase"] != "ready":
+        phase = overview(s, p)["phase"]
+        if phase == "acceptance":
+            raise ValueError("请先完成逐条验收，核对实际结果、依据和客户退回项。")
+        if phase != "ready":
             raise ValueError("未满足交付条件。查看 status，完成本版本实现、独立评审和实际验证。")
         s["closed"] = "finished"
     else:

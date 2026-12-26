@@ -48,12 +48,13 @@ jobs:
         run: |
           python -B -m unittest discover -v
           python -B tools/build.py
+          python -B tools/build_desktop.py
           test "$(python -I -S -B dist/repo-agency.pyz --version)" = "${TAG#v}"
           export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
           python -m pip wheel . --no-deps --wheel-dir dist
           git archive --format=zip --prefix="repo-agency-${TAG#v}/" HEAD -o "dist/repo-agency-${TAG#v}-source.zip"
           cd dist
-          sha256sum repo-agency.pyz repo_agency-*.whl repo-agency-*-source.zip > SHA256SUMS.txt
+          sha256sum repo-agency.pyz repo-agency-desktop.zip repo_agency-*.whl repo-agency-*-source.zip > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -85,4 +86,4 @@ jobs:
           test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$COMMIT"
           gh release create "$TAG" --verify-tag --draft --title "Repo Agency $TAG" \
             --notes "Built from $COMMIT." repo-agency.pyz "repo_agency-${TAG#v}-py3-none-any.whl" \
-            "repo-agency-${TAG#v}-source.zip" SHA256SUMS.txt
+            "repo-agency-${TAG#v}-source.zip" repo-agency-desktop.zip SHA256SUMS.txt

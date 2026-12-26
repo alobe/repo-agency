@@ -35,6 +35,7 @@ def check(page, root):
     expect(page.locator(".material-row")).to_have_count(2)
     expect(share).not_to_be_checked()
     expect(request).to_have_value("统计租户席位")
+    page.locator(".d-advanced summary").first.click()
     page.locator("#paths").fill("billing.py")
     page.locator("#preview").click()
     page.locator("#back").click()
@@ -75,6 +76,7 @@ def check(page, root):
     expect(event).to_be_focused()
     expect(page.locator(".timeline details").first).to_have_attribute("open", "")
 
+    page.locator("#tools-nav summary").click()
     page.locator('nav [data-page="agent"]').click()
     agent = page.locator(".st-role").first
     agent.locator("h3").click()

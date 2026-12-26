@@ -193,6 +193,7 @@
   }
   function reason(hit) {
     return [
+      hit.indices?.length && pair("验收 " + hit.indices.join("、"), "Criteria " + hit.indices.join(", ")),
       hit.term && pair("关键词「" + hit.term + "」", "Keyword “" + hit.term + "”"),
       hit.path && pair("路径 " + hit.path, "Path " + hit.path),
     ]
@@ -202,14 +203,20 @@
   let copyTimer,
     clipText = "",
     chosen = null,
+    linked = false,
     showExample = true;
   function draw() {
     const summary = $("#plan-summary"),
       out = $("#plan-body"),
       error = $("#brief-error");
-    const input = request.value.trim();
-    const sample = !input && showExample && !files.value.trim();
+    const input = (linked ? $("#intake-goal") : request).value.trim();
+    const sample = !linked && !input && showExample && !files.value.trim();
     const goal = sample ? pair(...samples[0]) : input;
+    const criteria = linked ? requestBrief.rows($("#intake-checks").value) : [];
+    $("#free-brief").hidden = linked;
+    $("#linked-brief").hidden = !linked;
+    $("#linked-goal").textContent = linked ? goal : "";
+    $("#linked-criteria").replaceChildren(...criteria.map((text) => node("li", text)));
     const wrap = $("#file-options");
     $("#jump-plan").textContent = sample
       ? pair("查看示例分工", "View sample plan")
@@ -251,10 +258,10 @@
       );
     const { hits, tasks } = previewRoute(goal, paths);
     const waves = batches(paths.length ? tasks : suggestTasks(hits));
-    const reviews = [{ ...agencyDefaults.reviewer, id: "reviewer" }, ...hits];
+    const reviews = [{ ...agencyDefaults.reviewer, id: "reviewer" }, ...previewReviews(hits, criteria)];
     const summaryText = paths.length
       ? pair("根据路径", "By path")
-      : hits.length
+      : reviews.length > 1
         ? pair("根据关键词", "By keyword")
         : pair("默认分工", "Default roles");
     const count = waves.flat().length;
@@ -270,7 +277,10 @@
     );
     summary.append(node("strong", stats), node("span", summaryText));
     if (sample) out.append(node("p", goal, "sample-goal"));
-    const lines = [pair("需求", "Request"), goal, "", summaryText + " · " + stats];
+    const lines = [pair("需求", "Request"), goal];
+    if (criteria.length)
+      lines.push("", pair("验收条件", "Acceptance criteria"), ...criteria.map((c, i) => i + 1 + ". " + c));
+    lines.push("", summaryText + " · " + stats);
     waves.forEach((wave, i) => {
       const label =
         (i === 0 ? pair("先做", "Start") : pair("接着做", "Then")) +
@@ -310,7 +320,7 @@
     const label = pair("独立评审与验收", "Independent reviews and checks");
     const review = node("details", null, "review-list");
     review.dataset.id = "reviews";
-    if (expanded.has("reviews")) review.open = true;
+    if (linked || expanded.has("reviews")) review.open = true;
     review.append(
       node("summary", label),
       node("p", pair("评审与开发由不同的人执行。", "Reviewers must be independent of implementers.")),
@@ -328,6 +338,7 @@
       row.append(node("p", check));
       review.append(row);
       lines.push("- " + title(item.role) + " (" + item.role + ")", "  " + check);
+      if (item.indices?.length) lines.push("  " + reason(item));
     }
     const last = pair(
       "核对真实依赖并安排独立评审，所有必需检查通过后再归档。",
@@ -361,12 +372,12 @@
     draw();
     request.focus();
   };
-  $("#jump-plan").onclick = () => {
-    if ($("#brief-error").textContent && request.value.trim()) {
+  function viewPlan() {
+    if ($("#brief-error").textContent && (linked || request.value.trim())) {
       files.focus();
       return;
     }
-    if (!request.value.trim() && !showExample) {
+    if (!linked && !request.value.trim() && !showExample) {
       request.focus();
       $("#brief-error").textContent = pair(
         "请先填写需求，或选择一个示例。",
@@ -376,7 +387,29 @@
     }
     $("#plan").focus({ preventScroll: true });
     $("#plan").scrollIntoView({ block: "start" });
+  }
+  $("#jump-plan").onclick = viewPlan;
+  $("#intake-jump").onclick = () => {
+    if (!intakeDraft(true).markdown) return;
+    linked = true;
+    draw();
+    $("#playground").scrollIntoView({ block: "start" });
+    $("#unlink-brief").focus({ preventScroll: true });
   };
+  $("#unlink-brief").onclick = () => {
+    linked = false;
+    draw();
+    request.focus();
+  };
+  function unlink() {
+    if (linked) {
+      linked = false;
+      draw();
+    }
+  }
+  $("#intake").addEventListener("input", unlink);
+  $("#intake-fill").addEventListener("click", unlink);
+  $("#intake-example").addEventListener("click", unlink);
   copy.onclick = async () => {
     const text = clipText;
     if (!text) return;

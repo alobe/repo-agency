@@ -6,15 +6,31 @@
 
 [简体中文](README.md) · **English** · [Website](https://repo-agency.wang-2014.chatgpt.site/) · [Releases](https://github.com/alobe/repo-agency/releases/latest) · [Examples](examples/README.md) · [Chat setup](docs/chat.md) · [Requirement files](docs/materials.md)
 
-Coordinate Codex, Claude Code, DeepSeek Harness and other agents in an existing repository. Repo Agency selects specialists using the request, file dependencies and actual changes. Independent tasks run in disposable Git worktrees. Reviews and checks apply to the same candidate, including uncommitted changes. Switch hosts and resume in the same working directory.
+Take a feature from a customer request to a verified release in an existing repository. Product owners write acceptance criteria, developers use Codex, Claude Code or DeepSeek Harness, testers record what they observed, and customers reply in a browser. Code and internal records stay on the project computer.
 
-**2.4.0** · Python 3.10+ standard library · 284 offline roles · 16 editable risk rules · Local workbench, CLI, project skill and MCP
+[Write a brief](https://repo-agency.wang-2014.chatgpt.site/#intake) · [Download desktop launcher](https://github.com/alobe/repo-agency/releases/latest/download/repo-agency-desktop.zip) · [Desktop guide](docs/desktop.md) · [Delivery walkthrough](docs/delivery.md)
+
+![Four ways to begin in the local workbench](docs/assets/workbench-2.5.png)
+
+## Start with what you have
+
+| You have | Next step |
+| --- | --- |
+| Customer notes | Write a Markdown brief on the website. Review criteria and open questions. Original notes are excluded by default. |
+| A project folder | Unzip the launcher and select the folder. The launcher uses Python 3.10+ with Tk. The workbench opens in your local browser. |
+| An active request | Open 待我处理 or ask the installed agency-iterate skill to open the workbench and wait for a handoff. |
+| An existing implementation | Choose 验收已有成果. Record the author and scope for independent review. |
+| A customer delivery | Verify each item in 验收与反馈 and export a separate offline HTML form. Customers return feedback as JSON. |
+
+## Development and review
+
+Repo Agency selects specialists using the request, criteria, file dependencies and actual changes. Independent tasks run in disposable Git worktrees. Reviews and checks apply to the same candidate, including uncommitted changes. Switch hosts and resume in the same working directory.
+
+**2.5.0** · Python 3.10+ standard library · 284 offline roles · 16 editable risk rules · Local workbench, CLI, project skill and MCP
 
 By default, 17 roles can implement changes and 267 can only review. Acceptance criteria also trigger reviews. Run `python3 .agency/agency.pyz doctor --roles` to inspect effective permissions and missing bindings. After upgrading an existing project, preview the new rules with `sync-rules` and add `--apply` to append them.
 
 [Role inventory](docs/role-inventory.md) · [Six community projects](docs/community-roles.md) · [Four-session billing exercise and migration notes](docs/review-2.4.md) (Chinese)
-
-![Development, reviews and verification for a multi-tenant seat billing iteration](docs/assets/dashboard.png)
 
 ## Try a request without installing
 

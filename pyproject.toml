@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "repo-agency"
-version = "2.4.0"
+version = "2.5.0"
 description = "Repository-local specialist routing, handoffs and verification for coding agents"
 readme = "README.md"
 license = "MIT"
@@ -30,8 +30,11 @@ Changelog = "https://github.com/alobe/repo-agency/blob/main/CHANGELOG.md"
 [project.scripts]
 repo-agency = "repo_agency.cli:main"
 
+[project.gui-scripts]
+repo-agency-desktop = "repo_agency.desktop:main"
+
 [tool.setuptools]
 packages = ["repo_agency"]
 
 [tool.setuptools.package-data]
-repo_agency = ["data/*", "skill.md", "dashboard.html", "dashboard.css", "studio.js", "studio.css"]
+repo_agency = ["data/*", "skill.md", "dashboard.html", "dashboard.css", "studio.js", "studio.css", "compare.js", "compare.css", "delivery.js", "delivery.css", "customer.html"]

@@ -15,6 +15,8 @@ from . import (
     iteration as it,
     memory,
     native,
+    relay,
+    delivery,
     planner,
     project,
     team,
@@ -70,7 +72,7 @@ def revision(root):
             stamps.append(None)
     requests = [x["id"] for x in native.workers(root)]
     markers = activity.running(root)
-    return project.digest(project.encode([stamps, requests, markers]))
+    return project.digest(project.encode([stamps, requests, markers, relay.waiting(root)]))
 
 
 def work_request(root, data, drafts=None):
@@ -91,6 +93,21 @@ def work_request(root, data, drafts=None):
 
     paths = lines("paths", 48)
     criteria = lines("criteria", 24)
+    acceptance = data.get("acceptance", False)
+    existing = data.get("existing")
+    if not isinstance(acceptance, bool):
+        raise ValueError("请核对验收设置。")
+    if existing is not None:
+        if (
+            not isinstance(existing, dict)
+            or set(existing) != {"by", "note"}
+            or not all(isinstance(x, str) and x.strip() and len(x) <= 1000 for x in existing.values())
+            or not criteria
+        ):
+            raise ValueError("请提供实际实现者、已有成果说明和验收条件。")
+        if data.get("workflow", "quick") != "quick":
+            raise ValueError("已有成果使用标准流程，请勿跳过前置审批。")
+        acceptance = True
     with project.lock(root):
         previous = it.load(root)["id"] if project.safe(root, it.ACTIVE).exists() else None
         key = data.get("materials")
@@ -105,10 +122,14 @@ def work_request(root, data, drafts=None):
             criteria,
             persist=False,
             workflow=data.get("workflow"),
+            acceptance=acceptance,
             attachments=batch,
             share_materials=data.get("share_materials", False),
         )
-        if paths or s["understanding"]["impact"]:
+        if existing:
+            s["existing"] = True
+            it.record(s, it.plan(root, s, s["baseline"]), "build", existing["by"], existing["note"])
+        elif paths or s["understanding"]["impact"]:
             proposal = planner.propose(root, s, it.config(root), s["targets"])
             team.apply(root, s, proposal)
         p = it.plan(root, s, s["baseline"])
@@ -116,6 +137,8 @@ def work_request(root, data, drafts=None):
             project.encode(
                 [
                     previous,
+                    existing,
+                    acceptance,
                     p["snapshot"],
                     p["head"],
                     p["policy"],
@@ -143,6 +166,7 @@ def work_request(root, data, drafts=None):
             "reviews": list(p["reviews"]),
             "risks": p["risks"],
             "writer": p["writer"],
+            "acceptance_reviewers": p["acceptance_reviewers"],
         }
 
 
@@ -162,14 +186,33 @@ def model(root, *, live=False):
                 *(r["role"] for r in p["risks"]),
             }
         )
+    if current:
+        if live:
+            current["summary"] = delivery.local(current["summary"], s)
+        current["existing"] = bool(s.get("existing"))
+        if live and not s.get("closed"):
+            current["ticket"] = project.digest(project.encode(s))
     if live and current and s.get("materials"):
         current["summary"] = {**current["summary"], **materials.summary(s)}
     from itertools import islice
 
     history = list(islice(memory.archives(root), 50))
+    from . import backlog
+
+    queue = (
+        [
+            {"request": r["request"], "status": r["status"]}
+            for r in backlog._read(root)["items"]
+            if r["status"] in ("queued", *backlog.LIVE)
+        ]
+        if live
+        else []
+    )
     analysis = insight.analyze(root)
     return {
+        "queue": queue,
         "project": root.name,
+        "receiver": relay.waiting(root) if live else None,
         "material_extensions": sorted(documents.SUPPORTED) if live else [],
         "workflows": [{"id": w["id"], "name": w["name"]} for w in workflow.catalog(root)],
         "analysis": analysis,
@@ -187,7 +230,7 @@ def model(root, *, live=False):
         "catalog": agents.directory(root),
         "history": [
             {
-                "overview": h["result"],
+                "overview": delivery.local(h["result"], h) if live else h["result"],
                 "lessons": h.get("lessons", []),
                 "time": h["closed_at"],
                 "id": h["id"],
@@ -207,6 +250,10 @@ def render(root, token=""):
     for ext in ("js", "css"):
         asset = files("repo_agency").joinpath("studio." + ext).read_text(encoding="utf-8")
         html = html.replace("__STUDIO_" + ext.upper() + "__", asset)
+        compare = files("repo_agency").joinpath("compare." + ext).read_text(encoding="utf-8")
+        html = html.replace("__COMPARE_" + ext.upper() + "__", compare)
+        more = files("repo_agency").joinpath("delivery." + ext).read_text(encoding="utf-8")
+        html = html.replace("__DELIVERY_" + ext.upper() + "__", more)
     payload = json.dumps(model(root, live=bool(token)), ensure_ascii=True).replace("<", r"\u003c")
     return html.replace("__TOKEN__", token).replace("__STATE__", payload).encode()
 
@@ -215,6 +262,13 @@ def export(root):
     path = ".agency/local/dashboard.html"
     project.write(root, path, render(root))
     return {"file": str(root / path), "mode": "offline"}
+
+
+def customer_page(packet):
+    """Embed only explicitly selected business fields in the offline customer page."""
+    template = files("repo_agency").joinpath("customer.html").read_text(encoding="utf-8")
+    value = json.dumps(packet, ensure_ascii=True).replace("<", r"\u003c")
+    return template.replace("__CUSTOMER_PACKET__", value)
 
 
 def server(root, port):
@@ -278,7 +332,7 @@ def server(root, port):
         def do_POST(self):
             if (
                 not self.valid()
-                or (self.path not in ("/manage", "/intake") and not self.domain())
+                or (self.path not in ("/manage", "/intake", "/delivery") and not self.domain())
                 or self.headers.get("Origin") != "http://" + self.server.address
                 or self.headers.get("X-Agency-Token") != token
                 or self.headers.get_content_type() != "application/json"
@@ -289,13 +343,27 @@ def server(root, port):
                 limit = (
                     34 * 1024 * 1024
                     if self.path == "/intake"
-                    else (1024 * 1024 if self.domain() else 65536)
+                    else (1024 * 1024 if self.domain() or self.path == "/delivery" else 65536)
                 )
                 if not 0 < length <= limit:
                     raise ValueError("非法消息长度")
                 data = json.loads(self.rfile.read(length))
                 if not isinstance(data, dict):
                     raise ValueError("请求格式错误。")
+                if self.path == "/delivery":
+                    action = data.get("action")
+                    with project.lock(root):
+                        if action == "send":
+                            result = relay.send(root, data["receiver"], data["candidate"], data["ticket"])
+                        else:
+                            if action not in ("record", "enable", "share", "feedback", "followup"):
+                                raise ValueError("不支持的交付操作。")
+                            result = delivery.manage(
+                                root, action, {k: v for k, v in data.items() if k != "action"}
+                            )
+                            if action == "share":
+                                result = {"html": customer_page(result)}
+                    return self.reply(200, project.encode(result))
                 if self.path == "/intake":
                     return self.reply(200, project.encode(drafts.handle(root, data)))
                 if self.domain():
