@@ -6,17 +6,21 @@
     <title>Repo Agency · 在代码仓库里组织 AI 研发团队</title>
     <meta
       name="description"
-      content="开源的本地多智能体协作工作台。用 Codex、Claude Code 或 DeepSeek Harness 按需求分工，在独立工作树开发，跟踪评审和验收。"
+      content="开源的本地多智能体协作工作台。免安装输入需求，在线预览角色分工。用 Codex、Claude Code 或 DeepSeek Harness 按需求分工，在独立工作树开发，跟踪评审和验收。"
     />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
+    <script src="./rules.js" defer></script>
+    <script src="./router.js" defer></script>
     <script src="./app.js" defer></script>
+    <script src="./playground.js" defer></script>
   </head>
   <body>
     <header class="wrap">
       <a class="brand" href="#home"><img width="36" height="36" src="./mark.svg" alt="" />Repo Agency</a>
       <nav aria-label="Navigation">
-        <a href="#demo" data-en="Try the demo">协作演示</a>
+        <a href="#playground" data-en="Playground">需求试验区</a>
+        <a href="#demo" data-en="Demo">协作演示</a>
         <a href="#start" data-en="Get started">安装指南</a>
         <a href="#faq" data-en="FAQ">常见问题</a>
       </nav>
@@ -51,18 +55,10 @@
             Harness。让多个助手分工开发，随时看清谁在做、卡在哪、还差哪些验收。
           </p>
           <div class="buttons">
-            <a class="btn primary" href="#start"><span data-en="Get started">开始使用</span></a>
-            <a class="btn" href="#demo"
-              ><svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M7 4.5 19 12 7 19.5Z"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  fill="none"
-                  stroke-linejoin="round"
-                /></svg
-              ><span data-en="Explore the demo">体验协作演示</span></a
+            <a class="btn primary" href="#playground"
+              ><span data-en="Try your request">试试我的需求</span></a
             >
+            <a class="btn" href="#start" data-en="Get started">安装使用</a>
           </div>
           <div class="facts">
             <span data-en="MIT licensed">MIT 开源</span><i></i>Python 3.10+<i></i
@@ -78,6 +74,89 @@
           fetchpriority="high"
         />
       </section>
+
+      <section id="playground" aria-labelledby="try-title">
+        <div class="wrap">
+          <div class="kicker">PLAYGROUND</div>
+          <h2 id="try-title" data-en="Who would work on your request?">写下需求，看看谁来做</h2>
+          <p
+            data-en="Try the default rules in your browser. Your input stays on this page. No installation, repository access or model calls."
+          >
+            免安装，按项目默认规则即时预览。输入只在当前页面处理，不上传、不读仓库、不调用模型。
+          </p>
+          <div class="trial-grid">
+            <div class="brief">
+              <div class="spread">
+                <label for="request" data-en="Your request">你想做什么？</label>
+                <button id="clear-brief" data-en="Clear">清空</button>
+              </div>
+              <div class="writing">
+                <textarea
+                  id="request"
+                  rows="4"
+                  maxlength="2000"
+                  aria-describedby="brief-help"
+                  spellcheck="false"
+                  autocomplete="off"
+                  placeholder="例如，为管理员增加数据导出，手机号需要脱敏。"
+                ></textarea>
+                <div class="spread">
+                  <span id="brief-help" data-en="Describe the outcome. Omit private data."
+                    >说清目标即可，请勿填写敏感信息。</span
+                  ><span id="char-count">0 / 2000</span>
+                </div>
+              </div>
+              <div class="presets">
+                <span data-en="Try an example">试试示例</span>
+                <button data-example="0" data-en="Seat billing">席位计费</button>
+                <button data-example="1" data-en="API &amp; UI">接口与页面</button>
+                <button data-example="2" data-en="Data export">数据导出</button>
+              </div>
+              <details id="file-options">
+                <summary>
+                  <span data-en="Add file paths (optional)">补充文件路径（可选）</span
+                  ><span id="path-count"></span>
+                </summary>
+                <label
+                  for="paths"
+                  data-en="One relative file path per line, up to 12. Only names are used to estimate ownership."
+                  >每行一个项目相对路径，最多 12 个。仅根据文件名和目录推测归属。</label
+                >
+                <textarea
+                  id="paths"
+                  spellcheck="false"
+                  autocomplete="off"
+                  rows="3"
+                  maxlength="7300"
+                  placeholder="src/api/orders.ts&#10;src/Orders.tsx&#10;tests/orders.test.ts"
+                ></textarea>
+              </details>
+              <div role="alert" id="brief-error"></div>
+              <button id="jump-plan" class="btn primary" data-en="View team plan">查看分工</button>
+              <p
+                class="tip"
+                data-en="The local workbench also checks imports, custom rules and project history. Your final plan may differ."
+              >
+                本地工作台还会检查代码依赖、自定义规则和历史记录，实际分工可能有所不同。
+              </p>
+            </div>
+            <div class="plan" id="plan" tabindex="-1" role="region" aria-labelledby="plan-title">
+              <div class="plan-head spread">
+                <h3 id="plan-title" data-en="Suggested team">建议分工</h3>
+                <button id="copy-plan" data-en="Copy plan">复制方案</button>
+              </div>
+              <p role="status" id="copy-feedback"></p>
+              <textarea id="manual-copy" aria-label="Copy plan" rows="6" readonly hidden></textarea>
+              <div id="plan-summary" aria-live="polite" aria-atomic="true"></div>
+              <div id="plan-body"></div>
+            </div>
+          </div>
+          <noscript
+            >需要启用 JavaScript 才能在本地生成分工。 Enable JavaScript to preview assignments.</noscript
+          >
+        </div>
+      </section>
+
       <section id="demo">
         <div class="wrap">
           <div class="demo-title">

@@ -12,6 +12,12 @@ Coordinate Codex, Claude Code, DeepSeek Harness and other agents in an existing 
 
 ![Development, reviews and verification for a multi-tenant seat billing iteration](docs/assets/dashboard.png)
 
+## Try a request without installing
+
+Open the [request playground](https://repo-agency.wang-2014.chatgpt.site/#playground). Ask for a paginated API, a frontend and an end-to-end test. Preview the order of work, inspect independent review checks and copy the plan. Add up to 12 relative file paths to estimate ownership and parallel work.
+
+The playground runs the default rules in your browser. It never uploads input, reads a repository or calls a model. Text alone suggests work areas. File paths enable grouping. Use the local workbench to check actual code dependencies, custom rules and project history.
+
 ## Start in your project
 
 Download [repo-agency.pyz](https://github.com/alobe/repo-agency/releases/latest/download/repo-agency.pyz). Run it from your **target project root**, replacing the paths below. On Windows, use `py -3` in place of `python3`.

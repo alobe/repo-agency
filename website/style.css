@@ -713,3 +713,331 @@ html[lang="en"] .scene p {
     transition: none !important;
   }
 }
+
+/* Request playground */
+#playground {
+  background: linear-gradient(113deg, #e6f5ef, #f3f9f6);
+  border-top: 1px solid var(--line);
+  padding: 76px 0 88px;
+}
+#playground h2 + p {
+  margin: 14px 0 34px;
+}
+.trial-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.17fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 76px);
+}
+.spread,
+.presets,
+.role-line,
+#plan-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.spread,
+#plan-summary {
+  justify-content: space-between;
+}
+.brief {
+  padding-top: 14px;
+}
+.brief label {
+  font-weight: 650;
+  font-size: 18px;
+}
+#clear-brief,
+#copy-plan {
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+}
+#clear-brief {
+  padding: 5px 0 5px 16px;
+}
+.writing,
+#paths,
+#manual-copy {
+  display: block;
+  border: 1px solid #bacfc8;
+  border-radius: 12px;
+  background: #fff;
+}
+.writing {
+  margin-top: 10px;
+  padding: 16px;
+}
+.writing:focus-within,
+#paths:focus-visible,
+#manual-copy:focus-visible {
+  border-color: var(--green);
+  outline: 3px solid #2eab852b;
+}
+#playground textarea {
+  width: 100%;
+  resize: vertical;
+  color: var(--ink);
+  font: inherit;
+  vertical-align: middle;
+  min-height: 94px;
+}
+#playground textarea[hidden] {
+  display: none;
+}
+#playground textarea::placeholder {
+  color: #647979;
+}
+#request {
+  border: 0;
+  outline: none;
+  padding: 0;
+  display: block;
+}
+.writing .spread {
+  font-size: 13px;
+  color: #5d7374;
+  margin-top: 14px;
+}
+.presets {
+  margin: 17px 0 5px;
+  color: var(--soft);
+  font-size: 14px;
+}
+.presets span {
+  margin-right: 4px;
+}
+.presets button {
+  color: #245951;
+  padding: 5px 12px;
+  border: 1px solid #bbd7cc;
+  background: #ffffff90;
+  border-radius: 20px;
+}
+.presets button:hover,
+.presets button[aria-pressed="true"] {
+  color: #005744;
+  background: #ccf1e2;
+  border-color: #72bca4;
+}
+#file-options {
+  border-bottom-color: #c6dbd0;
+}
+#file-options summary,
+.review-list summary {
+  font-size: 15px;
+  padding: 16px 0;
+  align-items: center;
+}
+#path-count {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--soft);
+  font-size: 14px;
+}
+#file-options label {
+  display: block;
+  font-size: 14px;
+  color: var(--soft);
+  font-weight: 400;
+}
+#paths,
+#manual-copy {
+  padding: 12px;
+  margin: 12px 0 18px;
+}
+#brief-error:not(:empty) {
+  font-size: 14px;
+  color: #a43116;
+  margin-top: 12px;
+}
+#jump-plan {
+  display: none;
+}
+.brief .tip {
+  font-size: 14px;
+  line-height: 1.75;
+  margin-top: 16px;
+}
+.plan {
+  background: white;
+  border: 1px solid #cfe1da;
+  border-radius: 16px;
+  box-shadow:
+    0 16px 42px #2157430b,
+    0 3px 6px #12543707;
+  scroll-margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+.plan:focus-visible {
+  outline: 3px solid #31987b;
+}
+.plan-head {
+  padding: 16px 24px;
+}
+.plan-head h3 {
+  font-size: 19px;
+}
+#copy-plan {
+  border: 1px solid #b1d1c5;
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+#copy-plan:not(:disabled):hover {
+  background: #f0fbf5;
+}
+#copy-plan:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#copy-feedback:not(:empty) {
+  font-size: 14px;
+  padding: 0 24px 12px;
+  color: var(--green);
+}
+#playground #manual-copy {
+  width: calc(100% - 48px);
+  margin: 0 24px 14px;
+}
+#plan-summary {
+  font-size: 14px;
+  color: #395b55;
+  line-height: 1.5;
+  background: #f4f9f6;
+  padding: 12px 24px;
+}
+#plan-summary strong {
+  color: #176a56;
+}
+#plan-body {
+  padding: 0 24px;
+}
+.sample-goal {
+  padding-top: 15px;
+  color: var(--ink);
+}
+.wave h4 {
+  font-size: 14px;
+  color: var(--green);
+  margin: 20px 0 9px;
+}
+.assignment {
+  padding: 0 0 14px 21px;
+  position: relative;
+}
+.assignment::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  background: #149477;
+  width: 8px;
+  height: 8px;
+  border-radius: 8px;
+}
+.assignment:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 19px;
+  bottom: -7px;
+  left: 3px;
+  width: 2px;
+  background: #cde6dc;
+}
+.assignment p,
+.review-row p {
+  line-height: 1.6;
+  margin: 3px 0;
+}
+.wave + .wave {
+  border-top: 1px solid var(--line);
+}
+.wave + .wave h4 {
+  margin-top: 14px;
+}
+.role-line code,
+.dependency {
+  font-size: 13px;
+  font-weight: 500;
+  color: #38545c;
+}
+.role-line code {
+  background: #eff3f3;
+  border-radius: 5px;
+  padding: 0 7px;
+  line-height: 1.6;
+}
+.evidence {
+  color: #456761;
+  font-size: 14px;
+  display: block;
+}
+.review-list {
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+}
+.review-list > p {
+  font-size: 14px;
+  padding: 0 0 14px;
+}
+.review-row {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.review-row p {
+  padding: 0;
+}
+@media (max-width: 970px) {
+  .trial-grid {
+    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+  nav {
+    gap: 18px;
+  }
+}
+@media (max-width: 840px) {
+  #playground {
+    padding: 52px 0;
+  }
+  #playground h2 + p {
+    margin: 12px 0 24px;
+  }
+  .trial-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .brief {
+    padding: 0;
+  }
+  #jump-plan {
+    display: flex;
+    margin-top: 16px;
+    width: 100%;
+  }
+  .plan-head,
+  #plan-summary,
+  #plan-body {
+    padding-left: 17px;
+    padding-right: 17px;
+  }
+  #file-options summary,
+  .review-list summary {
+    gap: 8px;
+  }
+  .presets button {
+    padding: 5px 10px;
+  }
+  .presets {
+    gap: 6px;
+  }
+}
+
+.review-names {
+  padding: 10px 0 16px;
+  color: #456761;
+  font-size: 14px;
+}

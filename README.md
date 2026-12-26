@@ -12,6 +12,12 @@
 
 ![工作台展示多租户席位需求的开发任务、评审和验收进度](docs/assets/dashboard.png)
 
+## 免安装试分工
+
+打开[官网需求试验区](https://repo-agency.wang-2014.chatgpt.site/#playground)，输入“给订单列表加分页接口、前端页面和端到端测试”。预览会建议先约定接口，再做页面，最后验证完整流程。还可以填写最多 12 个相对文件路径，查看文件归属、可并行任务和独立评审条件，复制整份方案。
+
+试验区只在当前页面使用默认规则，不上传输入、不读仓库、不调用模型。仅输入需求时展示建议分工。填写文件后按路径分组，真实的代码依赖、项目规则和历史需要在本地工作台核对。
+
 ## 在项目里开始
 
 下载 [repo-agency.pyz](https://github.com/alobe/repo-agency/releases/latest/download/repo-agency.pyz)，在**目标项目根目录**运行。把示例中的程序路径换成实际下载位置。Windows 可把 `python3` 换成 `py -3`。
