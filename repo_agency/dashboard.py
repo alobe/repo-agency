@@ -16,6 +16,9 @@ from . import (
     project,
     roles,
     team,
+    studio,
+    workflow,
+    agents,
 )
 
 
@@ -31,6 +34,31 @@ def revision(root):
     """Detect recorded progress cheaply. Refresh scans source only on demand."""
     # Directory timestamps also detect short jobs that start and end between polls.
     files = [it.ACTIVE, project.CONFIG, ".agency/context.md", activity.BASE, native.BASE]
+    files.extend(
+        [
+            agents.STORE,
+            workflow.FILE,
+            ".agency/scheduling.json",
+            ".agency/local/backlog.json",
+            ".agency/local/usage",
+        ]
+    )
+    for directory in ("skills", "knowledge", "roles"):
+        files.extend(
+            p.relative_to(root) for p in sorted(project.safe(root, ".agency/" + directory).glob("*.md"))
+        )
+    # Child coordinators write independent state files. Track their atomic
+    # replacements even though the parent queue itself has not changed.
+    from . import backlog, backlog_git
+
+    if project.safe(root, backlog.STORE).is_file():
+        for item in backlog._read(root)["items"]:
+            if item["status"] in backlog.LIVE:
+                try:
+                    child, _ = backlog_git.location(root, item)
+                    files.append(project.safe(child, it.ACTIVE).relative_to(root))
+                except ValueError:
+                    continue
     stamps = []
     for name in files:
         try:
@@ -63,7 +91,7 @@ def work_request(root, data):
     criteria = lines("criteria", 24)
     with project.lock(root):
         previous = it.load(root)["id"] if project.safe(root, it.ACTIVE).exists() else None
-        s = it.start(root, request, paths, [], criteria, persist=False)
+        s = it.start(root, request, paths, [], criteria, persist=False, workflow=data.get("workflow"))
         if paths or s["understanding"]["impact"]:
             proposal = planner.propose(root, s, it.config(root), s["targets"])
             team.apply(root, s, proposal)
@@ -90,6 +118,7 @@ def work_request(root, data):
             return {"ok": True, "iteration": s["id"]}
         return {
             "preview": version,
+            "workflow": s["workflow"],
             "tasks": s.get("tasks", []),
             "reviews": list(p["reviews"]),
             "risks": p["risks"],
@@ -106,13 +135,20 @@ def model(root):
     elif s:
         p = it.plan(root, s)
         current = {"summary": it.overview(s, p), "graph": team.graph(s, p)}
-        current["required"] = sorted({it.config(root)["reviewer"], *(r["role"] for r in p["risks"])})
+        current["required"] = sorted(
+            {
+                it.config(root)["reviewer"],
+                *s.get("workflow", {}).get("reviewers", []),
+                *(r["role"] for r in p["risks"]),
+            }
+        )
     from itertools import islice
 
     history = list(islice(memory.archives(root), 50))
     analysis = insight.analyze(root)
     return {
         "project": root.name,
+        "workflows": [{"id": w["id"], "name": w["name"]} for w in workflow.catalog(root)],
         "analysis": analysis,
         "current": current,
         "revision": stamp,
@@ -143,6 +179,9 @@ def model(root):
 
 def render(root, token=""):
     html = files("repo_agency").joinpath("dashboard.html").read_text(encoding="utf-8")
+    for ext in ("js", "css"):
+        asset = files("repo_agency").joinpath("studio." + ext).read_text(encoding="utf-8")
+        html = html.replace("__STUDIO_" + ext.upper() + "__", asset)
     payload = json.dumps(model(root), ensure_ascii=True).replace("<", r"\u003c")
     return html.replace("__TOKEN__", token).replace("__STATE__", payload).encode()
 
@@ -179,7 +218,18 @@ def server(root, port):
         def valid(self):
             return self.headers.get("Host") == self.server.address
 
+        def domain(self):
+            return next((key for key in studio.DOMAINS if self.path == "/studio/" + key), None)
+
         def do_GET(self):
+            if self.valid() and self.domain():
+                if self.headers.get("X-Agency-Token") != token:
+                    return self.reply(403, b"{}")
+                try:
+                    return self.reply(200, project.encode(studio.envelope(root, self.domain())))
+                except (ValueError, TypeError, OSError, KeyError, RecursionError) as exc:
+                    return self.reply(409, project.encode({"error": str(exc)[:300]}))
+
             if self.valid() and self.path in ("/pulse", "/state"):
                 if self.headers.get("X-Agency-Token") != token:
                     return self.reply(403, b"{}")
@@ -198,7 +248,7 @@ def server(root, port):
         def do_POST(self):
             if (
                 not self.valid()
-                or self.path != "/manage"
+                or (self.path != "/manage" and not self.domain())
                 or self.headers.get("Origin") != "http://" + self.server.address
                 or self.headers.get("X-Agency-Token") != token
                 or self.headers.get_content_type() != "application/json"
@@ -206,9 +256,11 @@ def server(root, port):
                 return self.reply(403, b"{}")
             try:
                 length = int(self.headers.get("Content-Length", 0))
-                if not 0 < length <= 65536:
+                if not 0 < length <= (1024 * 1024 if self.domain() else 65536):
                     raise ValueError("非法消息长度")
                 data = json.loads(self.rfile.read(length))
+                if self.domain():
+                    return self.reply(200, project.encode(studio.web(root, self.domain(), data)))
                 command = data["action"]
                 if command in ("preview", "create"):
                     return self.reply(200, project.encode(work_request(root, data)))
@@ -235,7 +287,7 @@ def server(root, port):
                         raise ValueError("缺少交接记录版本，请刷新后重新确认。")
                 cli.perform(args)
                 self.reply(200, b'{"ok":true}')
-            except (TypeError, SystemExit, KeyError, ValueError, OSError) as exc:
+            except (TypeError, RecursionError, SystemExit, KeyError, ValueError, OSError) as exc:
                 self.reply(409, project.encode({"error": str(exc)[:300]}))
 
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)

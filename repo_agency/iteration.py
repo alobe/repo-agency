@@ -5,7 +5,17 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import __version__, memory, planner, roles, snapshot
+from . import (
+    __version__,
+    agents,
+    memory,
+    planner,
+    resources,
+    roles,
+    scheduling,
+    snapshot,
+    workflow as flows,
+)
 from .project import CONFIG, digest, encode, read, safe, write
 
 ACTIVE = ".agency/local/active.json"
@@ -29,10 +39,13 @@ def config(root):
         raise ValueError(f"配置包含未知字段 {unknown}")
     if settings["schema"] != 1:
         raise ValueError("不兼容的项目配置版本。")
+    settings = agents.routes(root, settings)
     roles.validate_rules(settings["rules"], catalog)
     for k in ("implementer", "reviewer"):
         if settings[k] not in catalog:
             raise ValueError(f"未知角色 {settings[k]}")
+    agents.guard(root, settings["implementer"], True)
+    agents.guard(root, settings["reviewer"], False)
     checks = settings.get("checks", {})
     if not isinstance(checks, dict) or any(
         not name.strip()
@@ -65,7 +78,7 @@ def save(root, state):
     write(root, ACTIVE, encode(state))
 
 
-def start(root, request, paths, extra, criteria, *, persist=True):
+def start(root, request, paths, extra, criteria, *, persist=True, workflow=None):
     if safe(root, ACTIVE).exists():
         old = load(root)
         if not old.get("closed"):
@@ -80,7 +93,8 @@ def start(root, request, paths, extra, criteria, *, persist=True):
         "started": now(),
         "request": required(request),
         "baseline": base,
-        "extra": list(dict.fromkeys(extra)),
+        "extra": list(dict.fromkeys([*extra, *agents.team(root)])),
+        "workflow": flows.select(root, workflow or "quick"),
         "criteria": [required(c) for c in criteria],
         "paths": sorted(set(paths) | set(base["dirty"])),
         "events": [],
@@ -91,8 +105,13 @@ def start(root, request, paths, extra, criteria, *, persist=True):
     hits = roles.route(request, state["paths"], cfg["rules"])
     state["learning"] = memory.recall(root, memory.signals(state["paths"], hits))
     fixed = {cfg["reviewer"], cfg["implementer"], *state["extra"], *(r["role"] for r in hits)}
+    enabled = roles.load_catalog(root)
     state["adaptive"] = [
-        row["role"] for row in state["learning"]["suggestions"] if row["role"] not in fixed
+        row["role"]
+        for row in state["learning"]["suggestions"]
+        if row["role"] not in fixed
+        and row["role"] in enabled
+        and agents.profile(root, row["role"])["mode"] != "build"
     ][:1]
     plan(root, state, base)
     if persist:
@@ -116,18 +135,43 @@ def plan(root, s, snap=None):
     tasks = {reviewer: ["核实原始需求及实际代码差异，报告可复现问题。", *s["criteria"]]}
     for hit in hits:
         tasks.setdefault(hit["role"], []).append(hit["acceptance"])
+    wf = s.get("workflow", flows.BUILTINS[0])
+    for rid in wf["reviewers"]:
+        tasks.setdefault(rid, []).append("独立复核工作流规定的交付标准。")
+    for stage in wf["before"] + wf["after"]:
+        if stage["role"]:
+            agents.guard(root, stage["role"], False)
+            resources.validate(root, agents.profile(root, stage["role"]))
     for rid in s["extra"]:
         tasks.setdefault(rid, []).append("从本角色专业角度独立复核需求和改动。")
     for rid in s.get("adaptive", []):
         if rid not in s.get("retired", {}) and rid not in tasks:
             tasks[rid] = ["按相关历史迭代的复盘结论复核本次改动，说明证据。"]
     writer = cfg["implementer"]
+    for rid in tasks:
+        agents.guard(root, rid, False)
+    for task in s.get("tasks", []):
+        agents.guard(root, task["role"], True)
     ids = set(tasks) | {writer} | {t["role"] for t in s.get("tasks", [])}
+    scheduling.remember_materials(root, s, ids)
     # Hash all project overrides, even inactive ones. Newly routed bundled roles
     # must not look like policy edits when a writer adds a file.
-    local_ids = {path.stem for path in safe(root, ".agency/roles").glob("*.md")}
-    sources = {rid: digest(roles.role_body(root, rid).encode()) for rid in ids | local_ids}
-    policy = digest(encode([__version__, cfg, context(root), {rid: sources[rid] for rid in local_ids}]))
+    for rid in ids:
+        resources.validate(root, agents.profile(root, rid))
+    sources = {rid: digest(roles.role_body(root, rid).encode()) for rid in ids}
+    policy = digest(
+        encode(
+            [
+                __version__,
+                cfg,
+                context(root),
+                agents.signature(root),
+                resources.signature(root),
+                scheduling.policy(root),
+                wf,
+            ]
+        )
+    )
     from .team import task_states
 
     p = {
@@ -203,7 +247,11 @@ def overview(s, p):
         phase = "verify"
     else:
         phase = "ready"
+    workflow = flows.status(s, p, phase == "ready")
+    if workflow["gate"]:
+        phase = workflow["gate"]["phase"]
     return {
+        "workflow": workflow,
         "iteration": s["id"],
         "request": s["request"],
         "phase": phase,
@@ -233,6 +281,7 @@ def editable(s):
 
 def brief(root, s, p, task):
     editable(s)
+    flows.require_build(s, p)
     if task != "build" and task not in p["reviews"]:
         raise ValueError("任务不存在，使用 status 查看任务。")
     build = task == "build"
@@ -268,7 +317,9 @@ def brief(root, s, p, task):
         "paths": s["paths"],
         "changed_since_start": p["changed"],
         "requirements": requirements,
+        "role_acceptance": agents.profile(root, rid)["acceptance"],
         "recent_reports": recent,
+        "approvals": s.get("approvals", []),
     }
     return (
         "Repo Agency / "
@@ -280,6 +331,7 @@ def brief(root, s, p, task):
         + encode(payload).decode()
         + "\n--- 专业参考 ---\n"
         + roles.role_body(root, rid)
+        + resources.context(root, rid)
         + "\n--- 参考结束 ---\n"
         + instructions
     )
@@ -287,6 +339,7 @@ def brief(root, s, p, task):
 
 def record(s, p, task, by, note, at=None, changes=False):
     editable(s)
+    flows.require_build(s, p)
     actor, message = required(by), required(note)
     e = {"time": now(), "candidate": p["candidate"], "by": actor, "note": message[:6000]}
     if task == "build":
@@ -325,6 +378,7 @@ def verify(root, s, name, command, timeout, replace=False):
 
     editable(s)
     before = plan(root, s)
+    flows.require_build(s, before)
     if overview(s, before)["build"] != "done":
         raise ValueError("请先记录当前版本的 build。")
     if not command:
@@ -387,6 +441,14 @@ def handoff(s, p):
         lines.extend("  - " + item for item in criteria)
     for task in s.get("tasks", []):
         lines.append(f"- {task['id']} · {task['title']} · {p['task_status'][task['id']]}")
+    if info["workflow"]["steps"] or s.get("approvals"):
+        lines.append("## 工作流 · " + info["workflow"]["name"])
+        for e in s.get("approvals", []):
+            lines.append(
+                f"- {e['time']} · {e['name']} · {e['by']} · {e['candidate'][:12]}\n  {e['note']}"
+            )
+        if info["workflow"]["gate"]:
+            lines.append("待处理 · " + info["workflow"]["gate"]["name"])
     if s.get("lessons"):
         lines.extend(["## 复盘", *s["lessons"]])
     lines.extend(["## 检查", *[f"- {k} · {v}" for k, v in info["checks"].items()], "## 交接记录"])

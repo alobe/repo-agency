@@ -2,7 +2,7 @@
 
 // Mirror roles.route and planner.automatic for the bundled rules. There is no
 // repository in this preview, so only the planner's built-in dependency edges apply.
-function previewRoute(request, paths = []) {
+function previewRoute(request, paths = [], rules = agencyRules) {
   // Fold Latin forms which Python casefold expands to ASCII, including ligatures.
   const fold = (s) =>
     s.toLowerCase().replace(/[ßŉſǰẖ-ẚﬀ-ﬆ]/gu, (c) => c.toUpperCase().toLowerCase());
@@ -42,7 +42,7 @@ function previewRoute(request, paths = []) {
 
   const files = [...new Set(paths)].map((path) => ({ path, key: pathKey(path) }));
   const hits = [];
-  for (const rule of agencyRules) {
+  for (const rule of rules) {
     const term = rule.keywords.find(hasKeyword) || "";
     const patterns = [];
     for (const glob of rule.paths) {

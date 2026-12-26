@@ -10,6 +10,8 @@ Repo Agency 提供本地 stdio 服务。让宿主启动一个进程，就能直�
 
 上面的命令会等待客户端从标准输入发送消息。通常由下面任意一个客户端配置负责启动，无需手动常驻。首次使用时，可以让主代理调用 `agency_doctor` 核对项目根目录，再调用 `agency_roles` 检索角色。
 
+可写模式下，`agency_start` 接受可选的 `workflow` 参数，例如 `saas`。`agency_status` 的 `workflow.gate` 提示当前待确认步骤。使用本机工作台或 CLI 核对证据和签核。MCP 不提供签核、角色写入或调度授权接口。详见[工作流](workflows.md)。
+
 ## Claude Code
 
 在项目的 [`.mcp.json`](https://code.claude.com/docs/en/mcp) 中，将 `repo-agency` 条目加入已有的 `mcpServers` 对象。首次打开项目时检查并批准这条配置。用 `/mcp` 核对服务状态。

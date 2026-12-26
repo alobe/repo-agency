@@ -5,6 +5,8 @@ from . import activity, iteration, native, project
 _PHASES = {
     "idle": "尚未开始",
     "build": "实现中",
+    "preflight": "开发前确认",
+    "approval": "等待签核",
     "review": "独立评审",
     "verify": "验证中",
     "ready": "可归档",
@@ -50,6 +52,10 @@ def _guidance(info, workers, running):
         return blockers, "用 workers 核对待回传的原生任务，按临时 ID 处理，避免重复派工。"
     if running:
         return blockers, "等待当前执行器返回，用 progress 查看最新进度，避免重复派工。"
+    if phase in ("preflight", "approval"):
+        return blockers + [
+            info["workflow"]["gate"]["name"]
+        ], "用 workflow brief 获取要求，核对证据后用 workflow approve 确认。"
     if phase == "build":
         if error:
             return blockers, "用 status 核对上次失败的任务和工作区，确认旧执行者停止后再重试。"

@@ -79,6 +79,7 @@ def _tools(writable):
         {
             "request": _text("本轮需求。", 24000),
             "paths": _PATHS,
+            "workflow": _ROLE,
             "roles": {"type": "array", "items": _ROLE, "maxItems": 32},
             "accept": {"type": "array", "items": _text("额外验收标准。"), "maxItems": 50},
         },

@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.0.0] — 项目专家与多需求协作 / Project agents and parallel requests
+
+[官网与角色试验区](https://repo-agency.wang-2014.chatgpt.site/#roles) · [中文指南](https://github.com/alobe/repo-agency/blob/v2.0.0/README.md) · [English guide](https://github.com/alobe/repo-agency/blob/v2.0.0/README.en.md) · [评审记录](https://github.com/alobe/repo-agency/blob/v2.0.0/docs/review-2.0.md)
+
+- **Agent 中心** 支持从描述生成草稿、跨工具导入、角色版本恢复、七套团队模板及 JSON 分享。新建项目角色默认只读评审。
+- **技能与知识** 将可共享的项目资料绑定到指定角色。导入和工具标识不授予执行权限。
+- **工作流** 支持前置确认、独立评审、实际检查、返工额度和最终签核。默认标准流程保留原来的使用方式。
+- **调度与成本** 支持按任务或角色选择执行器与模型、可信本机适配器、敏感任务限制、只读故障回退和用量统计。费用为调用前估算，实际以账单为准。
+- **需求池** 支持 GitHub Issues、Jira、飞书或 JSON 单向导入。独立工作树隔离需求，检查文件冲突。仅通过显式命令进行本地交付和快进合入。
+
+下载 [repo-agency.pyz](https://github.com/alobe/repo-agency/releases/download/v2.0.0/repo-agency.pyz)，在项目根目录运行 `python3 /path/to/repo-agency.pyz ui`。需要 Python 3.10+，并行工作树需要已提交的 Git 仓库。默认不会调用付费模型。
+
+**从旧版升级** 请先停止派工。用新文件运行 `python3 repo-agency.pyz init /path/to/project --upgrade --host none --dry-run`，核对后移除 `--dry-run` 再执行。保留现有宿主、配置和历史，未完成迭代需重新验收。旧版手写角色保留原有开发能力，纯审核角色请设置 `review_only` 或在工作台切换到只读。
+
+### English
+
+Create and version project roles, attach Markdown skills and knowledge, define approval checkpoints, set per-role routing and budgets, and run parallel requests in separate Git worktrees. New managed roles default to review-only. Host permissions, network isolation and identity checks remain the operator’s responsibility. Usage estimates can differ from invoices. External tracker integrations are one-way.
+
+Run `python3 /path/to/repo-agency.pyz ui` at the project root. For upgrades, stop workers and preview `init /path/to/project --upgrade --host none --dry-run` using the new app. Repeat without `--dry-run` and revalidate active work. The release includes the standalone app, wheel, source archive and SHA-256 checksums.
+
 ## [1.1.0] — 本机工作台与进度跟踪 / Local workbench and progress
 
 ### 中文
@@ -33,5 +53,6 @@
 
 Run `python3 repo-agency.pyz init /path/to/project --upgrade` with the new archive. Project configuration, custom roles and history are preserved. Existing rules are not overwritten. Recheck active work because the updated policy version invalidates previous acceptance.
 
+[2.0.0]: https://github.com/alobe/repo-agency/releases/tag/v2.0.0
 [1.1.0]: https://github.com/alobe/repo-agency/releases/tag/v1.1.0
 [1.0.0]: https://github.com/alobe/repo-agency/releases/tag/v1.0.0

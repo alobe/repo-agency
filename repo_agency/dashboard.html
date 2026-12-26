@@ -989,6 +989,7 @@
         grid-template-columns: 1fr;
       }
     }
+    __STUDIO_CSS__
   </style>
   <aside>
     <div class="brand">
@@ -1035,6 +1036,11 @@
           (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
         );
     const icons = {
+      agent:"M5 21v-2a7 7 0 0114 0v2M12 11a4 4 0 100-8 4 4 0 000 8M19 3v5m-2.5-2.5h5",
+      workflow:"M4 6h12a3 3 0 010 6H8a3 3 0 000 6h12M16 15l4 3-4 3M4 4v4",
+      backlog:"M4 4h16v16H4zM4 9h16M10 9v11M4 14h6",
+      library:"M3 4h6l3 2 3-2h6v15h-6l-3 2-3-2H3zM12 6v15",
+      schedule:"M4 4v16h16M8 15v-4m5 4V6m5 9V9",
       plus: "M12 4v16M4 12h16",
       copy: "M8 8h12v13H8zM16 5V3H4v13h1",
       reload: "M20 11a8 8 0 10-2 6M20 4v7h-7",
@@ -1057,13 +1063,16 @@
       '"/></svg>';
     const pages = {
       overview: "需求进度",
+      ...(token?{backlog:"需求池"}:{}),
       graph: "任务依赖",
       users: "专家团队",
       check: "评审与验收",
+      ...(token?{agent:"Agent 中心",library:"技能与知识",workflow:"工作流",schedule:"调度与成本"}:{}),
       code: "项目分析",
       history: "历史与复盘",
     };
     const zh = {
+      preflight:"等待确认",approval:"等待签核",queued:"排队中",active:"进行中",delivered:"待合入",merged:"已合入",cancelled:"已取消",
       done: "完成",
       finished: "已归档",
       pass: "通过",
@@ -1320,6 +1329,7 @@
         return state.phase === "finished"
           ? ["已完成归档", "本轮已保留任务记录、评审结论与验收结果。"]
           : ["本轮已中止", data.reason || "可查看本轮记录或新建需求。"];
+      if(state.workflow?.gate) return [state.workflow.gate.name,state.workflow.gate.goal];
       const ongoing = data.workers.filter((w) => w.runtime !== "native"),
         pending = data.workers.length - ongoing.length;
       if (data.workers.length)
@@ -1484,13 +1494,14 @@
           checks.map((x) => x[1]),
           "check",
         );
-      return `<div class="panel"><div class="stages">${stages}</div><div class="guide ${warn ? "warn" : ""}">${icon(warn ? "warn" : active ? "bolt" : "check")}<article><h3>${html(title)}</h3><p>${html(note)}</p></article>${link(warn ? "check" : "graph", warn ? "查看记录" : "查看依赖图")}</div></div><div class="overview"><div>${tracker()}</div><div>${panel("最近动态", timeline(), link("check", "全部记录"))}${panel("验收条件", state.criteria.length ? '<div class="note"><ol>' + state.criteria.map((x) => "<li>" + html(x) + "</li>").join("") + "</ol></div>" : empty("未另外指定验收条件"))}</div></div>`;
+      return `<div class="panel"><div class="stages">${stages}</div><div class="guide ${warn ? "warn" : ""}">${icon(warn ? "warn" : active ? "bolt" : "check")}<article><h3>${html(title)}</h3><p>${html(note)}</p></article>${state.workflow?.gate && token ? link("workflow","处理工作流"):link(warn ? "check" : "graph", warn ? "查看记录" : "查看依赖图")}</div></div><div class="overview"><div>${tracker()}</div><div>${panel("最近动态", timeline(), link("check", "全部记录"))}${panel("验收条件", state.criteria.length ? '<div class="note"><ol>' + state.criteria.map((x) => "<li>" + html(x) + "</li>").join("") + "</ol></div>" : empty("未另外指定验收条件"))}</div></div>`;
     }
     function show(id) {
       document
         .querySelectorAll("nav button")
         .forEach((b) => b.classList.toggle("active", b.dataset.page === id));
       $("#heading").style.overflowWrap = "anywhere";
+      if (token && studio.has(id)) return studio.open(id);
       const home = id === "overview",
         request = state.request || "";
       const title = home && request ? request.split(/[。！？\n]/)[0].slice(0, 36) : pages[id];
@@ -1768,6 +1779,7 @@
       toastTimer = setTimeout(() => ($("#notice").textContent = ""), 3400);
     }
     function promptText() {
+      if(state.workflow?.gate) return `请在此项目中使用 agency-iterate 接续迭代 ${state.iteration}。运行 python3 .agency/agency.pyz workflow brief，只读分析「${state.workflow.gate.name}」，给出具体证据，等负责人确认。不要代为签核或修改代码。`;
       return `使用 agency-iterate 接续当前项目中编号为 ${state.iteration} 的迭代。先查看 progress、handoff 和 graph，确认目标和分工，已有任务不要重复派发。按项目约束优先用宿主原生子代理在独立工作树完成实现，集成后独立评审，运行项目检查并汇报证据。没有子代理能力时说明限制。不要启动其他模型 CLI、提交、推送、部署或自动归档。`;
     }
     async function copy(text) {
@@ -1786,6 +1798,7 @@
         `<p>先预览任务和分工，确认后再写入本地项目。</p>
  <label for="request">你想做什么？</label><span class="sub">写清要解决的问题和目标用户。</span>
  <textarea id="request" rows="3" maxlength="2000" placeholder="例如，按租户统计有效席位，避免重复计费。">${html(draft.request)}</textarea>
+ ${studio.flowField(draft.workflow)}
  <label for="criteria">验收条件</label><span class="sub">选填，每行一条可以验证的结果。</span>
  <textarea id="criteria" rows="3" placeholder="同一用户跨项目只计一次&#10;其他租户的管理员不能查看">${html(draft.criteria?.join("\n"))}</textarea>
  <label for="paths">允许任务修改的文件</label><span class="sub">选填，每行一个项目相对路径。留空将按项目结构推断，无法判断时由单人实现。</span>
@@ -1814,7 +1827,7 @@
         .join("");
       modal(
         "确认分工",
-        `<div class="request">${html(draft.request)}</div><h3 class="topic">开发任务</h3>${rows || line(role(x.writer), "单人实现，尚未限定文件。需要分工时请返回填写文件路径。", "", "code")}<h3 class="topic">独立评审</h3><p>${html(x.reviews.map(role).join("、"))}</p>${x.risks.map((r) => line(role(r.role), r.acceptance, "", "check")).join("")}<h3 class="topic">验收条件</h3><p>${draft.criteria.map(html).join("<br>") || "需完成项目检查"}</p><p class="topic">创建只保存需求和分工。请在编程工具里发出执行指令。</p>`,
+        `<div class="request">${html(draft.request)}</div><h3 class="topic">工作流 · ${html(x.workflow.name)}</h3><p>${html([...x.workflow.before.map(s=>s.name),"开发 → 评审 → 验证",...x.workflow.after.map(s=>s.name)].join(" → "))}</p><h3 class="topic">开发任务</h3>${rows || line(role(x.writer), "单人实现，尚未限定文件。需要分工时请返回填写文件路径。", "", "code")}<h3 class="topic">独立评审</h3><p>${html(x.reviews.map(role).join("、"))}</p>${x.risks.map((r) => line(role(r.role), r.acceptance, "", "check")).join("")}<h3 class="topic">验收条件</h3><p>${draft.criteria.map(html).join("<br>") || "需完成项目检查"}</p><p class="topic">创建只保存需求和分工。请在编程工具里发出执行指令。</p>`,
         '<button id="back">返回修改</button>' + primary("create", "确认创建"),
       );
     }
@@ -1895,7 +1908,7 @@
         if (b.id === "preview") {
           draft = {
             request: $("#request").value.trim(),
-            criteria: lines("#criteria"),
+            criteria: lines("#criteria"),workflow:$("#flowChoice").value,
             paths: lines("#paths"),
           };
           if (!draft.request) throw Error("请写下需求目标。");
@@ -2037,7 +2050,14 @@
           break;
       }
     });
-    window.onhashchange = () => show(current());
+    __STUDIO_JS__
+    window.onhashchange = () => {
+      if($("dialog").open && $("dialog [data-studio]")) $("dialog").close();
+      show(current());
+      const nav=$("nav");
+      const selected=$("nav button.active");
+      if(selected && nav.scrollWidth > nav.clientWidth) nav.scrollLeft=selected.offsetLeft-14;
+    };
     window.onresize = draw;
     sync();
     window.onhashchange();

@@ -14,12 +14,14 @@
     <script src="./router.js" defer></script>
     <script src="./app.js" defer></script>
     <script src="./playground.js" defer></script>
+    <script src="./role.js" defer></script>
   </head>
   <body>
     <header class="wrap">
       <a class="brand" href="#home"><img width="36" height="36" src="./mark.svg" alt="" />Repo Agency</a>
       <nav aria-label="Navigation">
         <a href="#playground" data-en="Playground">需求试验区</a>
+        <a href="#roles" data-en="Custom roles">自定义角色</a>
         <a href="#demo" data-en="Demo">协作演示</a>
         <a href="#start" data-en="Get started">安装指南</a>
         <a href="#faq" data-en="FAQ">常见问题</a>
@@ -41,7 +43,7 @@
       <section class="wrap hero">
         <div class="lead">
           <a class="release" href="https://github.com/alobe/repo-agency/releases/latest"
-            ><span class="pin"></span>v1.1.0 <span data-en="Local workbench">本地协作工作台</span></a
+            ><span class="pin"></span>v2.0.0 <span data-en="Custom agents">自定义 Agent</span></a
           >
           <h1>
             <span data-en="One request.">一个需求，</span><br /><em data-en="A team of AI agents."
@@ -154,6 +156,70 @@
           <noscript
             >需要启用 JavaScript 才能在本地生成分工。 Enable JavaScript to preview assignments.</noscript
           >
+        </div>
+      </section>
+
+      <section class="wrap role-lab" id="roles" aria-labelledby="role-title">
+        <div>
+          <div class="kicker">AGENT STUDIO　 /　 2.0</div>
+          <h2 id="role-title" data-en="Bring your own reviewer">让专家懂你的业务</h2>
+          <p
+            data-en="Try a rule on a sample request. Download a read-only role and open Agent Center → Import role in the local workbench. Nothing leaves your browser."
+          >
+            给评审员写一条业务规则，拿示例需求试试。下载后，在本机工作台的「Agent 中心 →
+            导入角色」预览并保存。填写的内容只在当前浏览器处理。
+          </p>
+          <div class="lab-links">
+            <a href="https://github.com/alobe/repo-agency/blob/main/docs/agents.md"
+              ><b data-en="Roles and knowledge">角色与知识</b
+              ><span data-en="Import roles, bind skills and roll back edits."
+                >跨工具导入角色，绑定技能与资料，随时恢复版本。</span
+              ></a
+            >
+            <a href="https://github.com/alobe/repo-agency/blob/main/docs/workflows.md"
+              ><b data-en="Approval steps">工作流签核</b
+              ><span data-en="Design reviews before coding and approvals before handoff."
+                >开发前确认方案，交付前核对变更和测试证据。</span
+              ></a
+            >
+            <a href="https://github.com/alobe/repo-agency/blob/main/docs/backlog.md"
+              ><b data-en="Parallel requests">多需求并行</b
+              ><span data-en="Reserve files and Git worktrees for independent requests."
+                >分配独立分支，提前发现文件冲突。</span
+              ></a
+            >
+            <a href="https://github.com/alobe/repo-agency/blob/main/docs/scheduling.md"
+              ><b data-en="Routing and budget">调度与成本</b
+              ><span data-en="Set model preferences and estimate costs before each call."
+                >指定模型偏好，派工前估算用量和费用。</span
+              ></a
+            >
+          </div>
+        </div>
+        <div class="role-editor">
+          <div class="spread">
+            <h3 data-en="Test a custom role">试配一位评审员</h3>
+            <button id="role-reset" data-en="Reset example">恢复示例</button>
+          </div>
+          <div class="role-columns">
+            <label><span data-en="Name">角色名</span><input id="role-name" maxlength="80" /></label>
+            <label
+              ><span data-en="Role ID">角色 ID</span><input id="role-id" spellcheck="false" maxlength="64"
+            /></label>
+          </div>
+          <label
+            ><span data-en="Trigger words, separated by commas">触发词，用逗号隔开</span
+            ><input id="role-terms" maxlength="260"
+          /></label>
+          <label
+            ><span data-en="What should they check?">要检查什么？</span
+            ><textarea id="role-check" rows="2" maxlength="500"></textarea>
+          </label>
+          <label
+            ><span data-en="Test request">测试需求</span><input id="role-example" maxlength="500"
+          /></label>
+          <div id="role-result" aria-live="polite"></div>
+          <button class="btn primary" id="role-download" data-en="Download role JSON">下载角色 JSON</button>
         </div>
       </section>
 
@@ -326,7 +392,7 @@
       <a href="https://github.com/alobe/repo-agency/blob/main/docs/comparison.md" data-en="Comparison"
         >工具对比</a
       >
-      <a href="https://github.com/alobe/repo-agency/blob/main/docs/review-1.1.md" data-en="Release review"
+      <a href="https://github.com/alobe/repo-agency/blob/main/docs/review-2.0.md" data-en="Release review"
         >版本评审</a
       >
       <a href="https://github.com/msitarzewski/agency-agents">Agency Agents</a>

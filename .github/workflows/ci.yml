@@ -44,3 +44,4 @@ jobs:
         run: |
           python -B examples/demo.py
           python -B examples/parallel.py
+          python -B examples/studio.py dist/repo-agency.pyz

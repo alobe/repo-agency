@@ -96,6 +96,23 @@ def parser():
     add("role", help="查看一位专家的完整定义").add_argument("id")
     start = add("start", help="创建一轮迭代并按风险选择专家")
     start.add_argument("request")
+    start.add_argument("--workflow", help="工作流 ID，默认 quick")
+    from . import studio
+
+    for domain, description in studio.DOMAINS.items():
+        group = add(domain, help=description, description=description)
+        group.add_argument("action", nargs="?", default="list")
+        src = group.add_mutually_exclusive_group()
+        src.add_argument("--file", type=Path, help="JSON 对象文件，- 读取标准输入")
+        src.add_argument("--data", help="内联 JSON 对象")
+        group.add_argument("--id")
+        group.add_argument("--text-file", type=Path, help="从本地文件读取 text，- 读取标准输入")
+        if domain == "agent":
+            group.add_argument("--apply", action="store_true", help="确认安装已预览的团队包")
+        if domain == "workflow":
+            for param in ("--at", "--by", "--note"):
+                group.add_argument(param)
+
     start.add_argument("--path", action="append", default=[], help="预计影响路径，可重复")
     start.add_argument("--role", action="append", default=[], help="额外评审角色，可重复")
     start.add_argument("--accept", action="append", default=[], help="附加验收标准，可重复")
@@ -114,8 +131,18 @@ def parser():
     record.add_argument("--changes", action="store_true", help="评审要求返工")
     run = add("run", help="显式调用本机 CLI。默认仅执行待办评审")
     run.add_argument("stage", choices=["build", "reviews", "all"], default="reviews", nargs="?")
-    run.add_argument("--runtime", choices=[*project.HOSTS, "native"], required=True)
-    run.add_argument("--review-runtime", choices=[*project.HOSTS, "native"], help="改用另一 CLI 评审")
+    run.add_argument("--runtime", choices=[*project.HOSTS, "native", "adapter"], required=True)
+    run.add_argument(
+        "--review-runtime", choices=[*project.HOSTS, "native", "adapter"], help="改用另一 CLI 评审"
+    )
+    run.add_argument("--model", help="实现使用的模型")
+    run.add_argument("--review-model", help="评审模型")
+    run.add_argument("--role-runtime", action="append", default=[], help="角色路由，如 role=codex:model")
+    run.add_argument(
+        "--allow-route", action="append", default=[], help="允许项目指定的执行器或 执行器:模型"
+    )
+    run.add_argument("--fallback", help="只读评审的备用执行器或 执行器:模型")
+    run.add_argument("--adapter", help="明确授权的本机适配器绝对路径")
     run.add_argument("--assign", action="append", default=[], help="图中任务的执行器覆盖，如 t1=codex")
     run.add_argument("--run-checks", action="store_true", help="依次执行已审阅的项目配置检查")
     run.add_argument("--finish", action="store_true", help="验证通过后归档")
@@ -217,13 +244,24 @@ def perform(args):
         return roles.role_body(root, args.id)
     readonly = getattr(args, "read_only", False)
     with nullcontext() if readonly else project.lock(root):
+        from . import studio
+
+        if cmd in studio.DOMAINS:
+            return studio.cli(root, args)
         if cmd == "uninstall":
             return project.uninstall(root)
         if cmd == "history":
             files = sorted(project.safe(root, ".agency/local/history").glob("*.json"))
             return [project.read(root, f.relative_to(root))["result"] for f in files]
         if cmd == "start":
-            s = it.start(root, args.request, args.path, args.role, args.accept)
+            s = it.start(
+                root,
+                args.request,
+                args.path,
+                args.role,
+                args.accept,
+                workflow=getattr(args, "workflow", None),
+            )
         else:
             s = it.load(root)
         if cmd == "graph" and s.get("closed"):
@@ -277,7 +315,11 @@ def perform(args):
                 if prior and prior != it.plan(root, s)["candidate"]:
                     raise ValueError("模型规划期间工作区或策略发生变化，未采用新任务图。")
             team.apply(root, s, tasks, args.replace)
+            s["plan_epoch"] = s.get("plan_epoch", 0) + 1
         if cmd == "reopen":
+            from . import workflow
+
+            workflow.require_build(s, it.plan(root, s))
             team.invalidate(s, args.id)
             s.pop("last_error", None)
         try:
@@ -354,7 +396,7 @@ def main(argv=None):
         if args.cmd == "verify" and result["outcome"] != "pass":
             return 1
         return 0
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, subprocess.SubprocessError) as exc:
         print(f"repo-agency · {exc}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:

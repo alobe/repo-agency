@@ -25,6 +25,12 @@ description: 用 Repo Agency 在已有仓库分析需求、动态选取 Agency A
 
 需要自定分工时用 `RA plan --file -` 从标准输入导入仅含 `id`、`title`、`role`、`paths`、`depends` 的任务对象数组。每个文件只有一个责任人，依赖无环。仅在已授权外部模型时可用 `RA plan --runtime codex --preview` 辅助规划，预览也会调用模型。需原样采用预览时，从 `tasks` 提取上述五个字段导入，避免二次调用。已有任务图优先复用，`--replace` 会使任务结果和验收失效，未指定新范围时沿用当前图的文件。小改动可跳过任务图。
 
+## 项目角色与工作流
+
+- 新建需求时可用 `RA workflow list` 查看工作流，按用户指定的 `--workflow ID` 启动。`RA agent list` 会包含项目角色正文，`RA library list` 会包含项目资料全文，仅在确需管理资料时查看。阅读 `RA schedule list` 核对授权、预算与用量。
+- 图中任务安排好后再处理前置确认。`preflight` 或 `approval` 时运行 `RA workflow brief`，只读完成该步骤。报告依据，等实际负责人核对。人工签核和追加返工不得自行代签。用户明确确认后，用当前步骤的 `at`、真实负责人和具体证据登记 `RA workflow approve --at 标识 --by 负责人 --note 证据`。检查下一步，重新规划、改策略或复验后核对失效记录。
+- `RA backlog list` 可由主项目查看多个工作区。进入对应 `workspace` 接续该需求，勿在主目录重复创建。不同工作区分开记录验收。不要自动执行 `deliver`、`merge`、`refresh`、发布或删除工作区。
+
 ## 3. 选择可执行的派工方式
 
 ### 优先使用宿主原生队列

@@ -47,8 +47,8 @@ def _custom(path: Path) -> tuple[dict, str]:
     }, text
 
 
-def load_catalog(root: Path) -> dict[str, dict]:
-    """Return fresh metadata for bundled roles and non-shadowing local roles."""
+def _base_catalog(root: Path) -> dict[str, dict]:
+    """Return fresh metadata for bundled roles and legacy project Markdown."""
     catalog = {
         role_id: {k: data[k] for k in ("name", "description", "division")}
         for role_id, data in _bundled().items()
@@ -62,9 +62,21 @@ def load_catalog(root: Path) -> dict[str, dict]:
     return catalog
 
 
+def load_catalog(root: Path) -> dict[str, dict]:
+    """Only enabled roles are available to callers selecting a role."""
+    from . import agents
+
+    return agents.catalog(root)
+
+
 def role_body(root: Path, role_id: str) -> str:
     """Only read the selected specialist's Markdown, omitting upstream metadata."""
+    from . import agents
+
     _check_id(role_id)
+    managed = agents.definition(root, role_id)
+    if managed:
+        return "# " + managed["name"] + "\n\n" + managed["body"]
     local = _directory(root) / f"{role_id}.md"
     if role_id in _bundled():
         if local.exists() or local.is_symlink():
@@ -89,9 +101,11 @@ def validate_rules(rules: list[dict], catalog: dict | None) -> None:
     for n, rule in enumerate(rules, 1):
         if not isinstance(rule, dict):
             raise ValueError(f"第 {n} 条规则必须是对象。")
-        unknown = rule.keys() - {"id", "role", "keywords", "paths", "acceptance"}
+        unknown = rule.keys() - {"id", "role", "keywords", "paths", "acceptance", "review_only"}
         if unknown:
             raise ValueError(f"第 {n} 条规则含未知字段 {unknown}")
+        if type(rule.get("review_only", False)) is not bool:
+            raise ValueError(f"第 {n} 条规则的 review_only 必须是布尔值。")
         key = rule.get("id")
         _check_id(key)
         if key in seen:
@@ -179,7 +193,9 @@ def search(root: Path, query: str, limit: int = 10) -> list[dict]:
         raise ValueError("limit 必须是正整数。")
     text = _normalize(query)
     terms = set(text.split())
-    suggested = {hit["role"] for hit in route(query, [], default_rules())}
+    from . import agents
+
+    suggested = agents.suggestions(root, query)
     related = {role for role, words in _SEARCH_HINTS.items() if any(w in text for w in words)}
     ranked = []
     for role_id, meta in load_catalog(root).items():

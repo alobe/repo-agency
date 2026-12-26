@@ -4,11 +4,11 @@
 [![MIT](https://img.shields.io/badge/license-MIT-087f69)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/downloads/)
 
-[简体中文](README.md) · **English** · [Website](https://repo-agency.wang-2014.chatgpt.site/) · [Releases](https://github.com/alobe/repo-agency/releases/latest) · [Examples](examples/README.md) · [1.1 review in Chinese](docs/review-1.1.md)
+[简体中文](README.md) · **English** · [Website](https://repo-agency.wang-2014.chatgpt.site/) · [Releases](https://github.com/alobe/repo-agency/releases/latest) · [Examples](examples/README.md) · [2.0 review in Chinese](docs/review-2.0.md)
 
 Coordinate Codex, Claude Code, DeepSeek Harness and other agents in an existing repository. Repo Agency selects specialists using the request, file dependencies and actual changes. Independent tasks run in disposable Git worktrees. Reviews and checks apply to the same candidate, including uncommitted changes. Switch hosts and resume in the same working directory.
 
-**1.1.0** · Python 3.10+ standard library · 284 offline roles · 12 editable risk rules · Local workbench, CLI, project skill and MCP
+**2.0.0** · Python 3.10+ standard library · 284 offline roles · 12 editable risk rules · Local workbench, CLI, project skill and MCP
 
 ![Development, reviews and verification for a multi-tenant seat billing iteration](docs/assets/dashboard.png)
 
@@ -39,6 +39,27 @@ The workbench and detailed documentation are primarily in Simplified Chinese.
 You can also ask a host with project skills and subagent support directly.
 
 > Use agency-iterate to fix seat billing. Count each active user once per tenant, even across projects. Deny queries by admins of another tenant. Delegate independent changes to native subagents, review the integrated result and run the project checks. Do not call external CLIs, commit or deploy.
+
+## Add a specialist to your team
+
+Try the [custom reviewer editor](https://repo-agency.wang-2014.chatgpt.site/#roles). Change the sample request to see when the role matches, then download the JSON. Switch the website to English before editing to get an English sample.
+
+1. Open **Agent 中心 → 导入角色** (Agent Center → Import role) in the local workbench. Preview the downloaded file, review the instructions and save. New roles default to review-only. You can also import supported subsets of Agency, Claude Code, Codex and DeepSeek Harness files.
+2. In **技能与知识** (Skills and knowledge), add shareable Markdown and bind it through the role editor. Selected text enters the role’s task brief. Outputs can quote that text.
+3. Start a request that includes “refund”. Confirm the independent reviewer appears in the preview. Standard iterations keep the original process. The SaaS template adds requirements and architecture checkpoints plus final signoff.
+4. Use **需求池** (Backlog) for multiple requests on separate branches. Each request reserves explicit files. Inspect the verified worktree before `backlog deliver` creates a local commit. `backlog merge` permits only fast-forward integration.
+
+![Project role management and permanent reviewers](docs/assets/agents.png)
+
+| Command after `python3 .agency/agency.pyz` | Purpose |
+|---|---|
+| `agent` | [Create roles, restore versions, choose among seven templates and share review teams](docs/agents.md) |
+| `library` | [Bind local Markdown skills and project knowledge](docs/agents.md) |
+| `workflow` | [Order steps, limit rework and record approvals](docs/workflows.md) |
+| `schedule` | [Inspect routing preferences, sensitive tasks, budgets and call estimates](docs/scheduling.md) |
+| `backlog` | [Import GitHub, Jira or Feishu requests and manage worktrees](docs/backlog.md) |
+
+Each command lists local state by default. Use `--file` or `--data` to provide a JSON object for edits. The detailed guides and workbench are in Chinese. Cost and token limits are preflight estimates. Check provider invoices for actual charges.
 
 ## Track and resume
 
@@ -109,6 +130,7 @@ git clone https://github.com/alobe/repo-agency.git
 cd repo-agency
 python3 tools/build.py
 python3 examples/parallel.py
+python3 examples/studio.py dist/repo-agency.pyz
 ```
 
 The demo uses scripted workers, a temporary Git project, real file integration and regression tests. No model account is required. The build creates `dist/repo-agency.pyz`. See the [native subagent example](examples/seat_service/README.md) for a separate run.

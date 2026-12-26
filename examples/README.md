@@ -1,14 +1,15 @@
-# 两个离线演示
+# 三个离线演示
 
-从源码根目录使用 Python 3.10 或更高版本运行。两个示例默认读取 `dist/repo-agency.pyz`。已有构建包时可以跳过构建，或将受信任的 pyz 路径作为脚本的第一个参数。
+从源码根目录使用 Python 3.10 或更高版本运行。前两个示例默认读取 `dist/repo-agency.pyz`。已有构建包时可以跳过构建，或将受信任的 pyz 路径作为脚本的第一个参数。
 
 ```sh
 python3 tools/build.py
 python3 examples/parallel.py
 python3 examples/demo.py
+python3 examples/studio.py dist/repo-agency.pyz
 ```
 
-**两个示例均以脚本模拟实现者和评审者，无需模型账户。** Repo Agency 的派工、文件修改、回归测试和归档会实际执行。示例会创建临时项目并在结束时清理，不会改动当前项目的业务代码。
+**三个示例均以脚本模拟实现者和评审者，无需模型账户。** Repo Agency 的派工、文件修改、回归测试和归档会实际执行。示例会创建临时项目并在结束时清理，不会改动当前项目的业务代码。
 
 ## 多位实现者并行工作
 
@@ -29,4 +30,8 @@ python3 .agency/agency.pyz run all --runtime native --jobs 2 --allow-write --run
 
 原始实现会触发 3 项回归失败。模拟 Codex 修改主项目的 `billing.py`，3 个模拟 Claude Code 进程核对指定代码片段，随后 `verify` 实际执行测试。脚本故意回退代码，确认实现、评审与检查均显示 `stale`，且首次 `finish` 被拒绝。重新完成一轮验收后，历史中应只有一次成功归档。
 
-两个示例验证本地流程，真实宿主的能力、账户和权限需要另行核对。接入项目可参考[执行器选择](../docs/runtimes.md)和 [MCP 配置](../docs/mcp.md)。
+## 项目专家和工作流
+
+[`studio.py`](studio.py) 创建临时项目，导入只读台账审计员，绑定知识与技能，修复一笔重复冲销。脚本验证角色隔离、开发前确认、开发后签核、检查与归档。省略参数会从本地源码构建工具。见[角色指南](../docs/agents.md)。
+
+三个示例验证本地流程，真实宿主的能力、账户和权限需要另行核对。接入项目可参考[执行器选择](../docs/runtimes.md)和 [MCP 配置](../docs/mcp.md)。

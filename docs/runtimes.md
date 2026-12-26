@@ -2,6 +2,8 @@
 
 在已安装 Repo Agency 的项目根目录运行 `python3 .agency/agency.pyz doctor`。`cli_found` 仅检查 PATH 的绝对路径中是否有 `codex`、`claude` 和 `dsh`。确认 `dsh` 指向 DeepSeek Harness，并单独核对各工具的版本、账户和数据权限。真实模型调用可能发送项目数据并产生费用。初次体验可先运行[离线演示](../examples/README.md)。
 
+模型偏好、备用执行器、可信适配器、敏感任务限制与预算见[调度指南](scheduling.md)。
+
 ## 选择执行方式
 
 | 需求 | 使用方式 |
@@ -39,6 +41,6 @@ python3 .agency/agency.pyz run all --runtime native --jobs 2 --allow-write
 | [Claude Code](https://code.claude.com/docs/en/headless) | `claude -p --output-format json` 使用 `dontAsk`。只提供 Read、Grep、Glob，写任务增加 Edit、Write 和 `Edit(./**)` 规则。禁用 MCP 工具，不提供 Bash。要求成功的 `result` 且无权限拒绝。 |
 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/bundle/headless/README.md) | `dsh headless --json` 使用 `read-only` 或 `workspace-write`，需人工批准的请求会被拒绝。核对首尾会话 ID、工具结果和 `final.reason.kind`。默认 headless 配置可能需要单独设置 API 密钥。 |
 
-三个 CLI 均通过标准输入接收任务。适配器使用临时文件承接输入输出，丢弃标准错误，拒绝超过 32 MiB 的标准输出。进程需返回 0 和非空最终回答。成功报告可能含敏感信息。子进程继承除 `GIT_*` 外的本机环境，工作树无法隔离凭据、进程和网络。只在可信项目使用，必要时另加容器或专用系统账户。
+三个 CLI 均通过标准输入接收任务。适配器使用临时文件承接输入输出，丢弃标准错误，拒绝超过 32 MiB 的标准输出。进程需返回 0 和非空最终回答。成功报告可能含敏感信息。模型进程不继承 `GIT_*`。模型和验证子进程都移除五项需求导入配置变量，其他环境仍可能包含凭据。工作树无法隔离凭据、进程和网络。只在可信项目使用，必要时另加容器或专用系统账户。
 
 `--timeout` 默认每项 600 秒。CLI 超时时会尝试终止进程组或进程树，`native` 超时只停止等待。重派前确认旧代理已停止并检查主目录，特别是单实现者已写入的文件和此前已集成的批次。

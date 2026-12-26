@@ -1,6 +1,6 @@
 """Coordinate a scoped task graph across native agents and CLI worktrees."""
 
-from . import iteration as it, planner, project, roles, runtimes
+from . import agents, iteration as it, planner, project, resources, roles
 
 
 def apply(root, s, tasks, replace=False):
@@ -78,7 +78,11 @@ def invalidate(s, key):
 
 
 def brief(root, s, p, key):
+    from . import workflow
+
+    workflow.require_build(s, p)
     t = find(s, key)
+    agents.guard(root, t["role"], True)
     if p["task_status"][key] not in ("ready", "stale"):
         raise ValueError(f"{key} 未就绪，查看 graph 或使用 reopen。")
     payload = {
@@ -87,6 +91,8 @@ def brief(root, s, p, key):
         "candidate": p["candidate"],
         "context": it.context(root),
         "acceptance": s["criteria"],
+        "role_acceptance": agents.profile(root, t["role"])["acceptance"],
+        "approvals": s.get("approvals", []),
         "risks": p["risks"],
         "project": s.get("understanding", {}),
         "lessons": s.get("learning", {}).get("lessons", []),
@@ -103,12 +109,16 @@ def brief(root, s, p, key):
         + project.encode(payload).decode()
         + "\n"
         + roles.role_body(root, t["role"])
+        + resources.context(root, t["role"])
         + "\n"
         + guard
     )
 
 
 def record(s, p, key, by, note, stamp, changed=None):
+    from . import workflow
+
+    workflow.require_build(s, p)
     t = find(s, key)
     if stamp != p["candidate"]:
         raise ValueError("候选已变化，请重新核对当前结果。")
@@ -148,16 +158,9 @@ def finalize(root, s):
     return p
 
 
-def run(root, s, p, args):
+def run(root, s, p, schedule):
     from . import worktrees
 
-    assignments = {}
-    for item in args.assign:
-        key, sep, runtime = item.partition("=")
-        find(s, key)
-        if not sep or runtime not in [*project.HOSTS, "native"] or key in assignments:
-            raise ValueError("使用 --assign 任务ID=codex|claude|dsh|native，每个任务指定一次。")
-        assignments[key] = runtime
     if all(x == "done" for x in p["task_status"].values()):
         raise ValueError(
             "所有任务已登记。若需返工，请先 reopen <任务ID>，或复核后用 record build 登记。"
@@ -166,22 +169,17 @@ def run(root, s, p, args):
         ready = [t for t in s["tasks"] if p["task_status"][t["id"]] in ("ready", "stale")]
         if not ready:
             break
+        schedule.restrict(p)
+        routes = {t["id"]: schedule.resolve(t["id"], t["role"], True) for t in ready}
         prompts = {t["id"]: brief(root, s, p, t["id"]) for t in ready}
+        schedule.ledger.batch(prompts.values())
 
         def worker(task, cwd):
             rid = task["id"]
-            if assignments.get(rid, args.runtime) == "native":
-                from . import native
-
-                return native.delegate(root, cwd, rid, prompts[rid], True, args.timeout)
-            from . import activity
-
-            runtime = assignments.get(rid, args.runtime)
-            with activity.tracking(root, s["id"], rid, runtime, True, args.timeout):
-                return runtimes.run(runtime, prompts[rid], cwd, writable=True, timeout=args.timeout)
+            return schedule.launch(routes[rid], rid, task["role"], prompts[rid], cwd, True)[0]
 
         try:
-            result = worktrees.execute(root, ready, worker, args.jobs, include_digests=True)
+            result = worktrees.execute(root, ready, worker, schedule.jobs, include_digests=True)
             after = it.plan(root, s)
             # A user may edit even an assigned path just after integration.
             expected = p["files"].copy()
@@ -203,7 +201,7 @@ def run(root, s, p, args):
                 s,
                 after,
                 key,
-                assignments.get(key, args.runtime) + "/" + key,
+                routes[key][0] + "/" + key,
                 r["note"],
                 after["candidate"],
                 r["files"],

@@ -1041,3 +1041,118 @@ html[lang="en"] .scene p {
   color: #456761;
   font-size: 14px;
 }
+
+.role-lab {
+  display: grid;
+  grid-template-columns: 40% 52%;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 100px 0;
+  align-items: center;
+}
+.role-lab p {
+  margin: 19px 0 24px;
+}
+.lab-links a {
+  display: grid;
+  gap: 2px;
+  padding: 14px 28px 14px 0;
+  position: relative;
+  border-top: 1px solid var(--line);
+}
+.lab-links a:after {
+  position: absolute;
+  content: "↗";
+  right: 3px;
+  top: 16px;
+  color: var(--green);
+}
+.lab-links span {
+  color: var(--soft);
+  font-size: 14px;
+}
+.role-editor {
+  min-width: 0;
+  padding: clamp(18px, 3vw, 36px);
+  border: 1px solid var(--line);
+  background: white;
+  box-shadow: 0 18px 64px #174b3c0b;
+  border-radius: 22px;
+}
+.role-editor label {
+  display: block;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.role-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.role-editor input,
+.role-editor textarea {
+  display: block;
+  border: 1px solid #c6d5d1;
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--paper);
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 10px 13px;
+  font: inherit;
+  font-weight: 400;
+  font-size: 15px;
+}
+.role-editor input:focus,
+.role-editor textarea:focus {
+  outline: 2px solid #119474;
+}
+.role-editor textarea {
+  resize: vertical;
+}
+#role-download:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#role-result {
+  border-left: 3px solid #d7ab71;
+  padding: 9px 14px;
+  background: #fff6ec;
+  border-radius: 0 7px 7px 0;
+  margin: 20px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#role-result.matched {
+  border-color: var(--green);
+  background: var(--sea);
+  color: #00664e;
+}
+#role-reset {
+  font-size: 14px;
+  color: var(--green);
+}
+@media (max-width: 900px) {
+  .role-lab {
+    grid-template-columns: 1fr;
+    padding: 64px 0;
+  }
+}
+@media (max-width: 490px) {
+  .role-columns {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .role-editor .spread {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+@media (max-width: 1080px) {
+  header nav a[href="#faq"] {
+    display: none;
+  }
+}
