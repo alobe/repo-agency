@@ -7,7 +7,7 @@ import stat
 import subprocess
 import tempfile
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 from typing import Callable
 
@@ -84,13 +84,26 @@ def _baseline(root, paths):
     base = snapshot.capture(root)
     if not base["head"]:
         raise ValueError("并行实现需要已有 Git 提交。")
-    index = _git(root, "ls-files", "--stage", "-z")
-    if _git(root, "ls-files", "--unmerged", "-z") or any(
-        item.startswith(b"160000 ") for item in index.split(b"\0")
-    ):
-        raise ValueError("当前不支持含合并冲突或子模块的 Git 工作区。")
-    names = b"".join(os.fsencode(p) + b"\0" for p in paths)
-    ignored = _git(root, "check-ignore", "--stdin", "-z", check_paths=names)
+    # -v marks assume-unchanged entries with lowercase tags and skip-worktree
+    # entries with S. Neither is reliably reported as dirty by git status.
+    index = _git(root, "ls-files", "--stage", "-v", "-z")
+    untracked = {os.fsencode(p) for p in paths}
+    for entry in index.split(b"\0"):
+        if not entry:
+            continue
+        meta, _, name = entry.partition(b"\t")
+        if meta[2:].startswith(b"160000 ") or not meta.endswith(b" 0"):
+            raise ValueError("当前不支持含合并冲突或子模块的 Git 工作区。")
+        if name in untracked:
+            untracked.remove(name)
+            if meta[:1].islower() or meta.startswith(b"S "):
+                raise ValueError(
+                    f"拒绝写入标记为 assume-unchanged 或 skip-worktree 的文件 {os.fsdecode(name)}"
+                )
+    # Let Git apply ignore rules to exact untracked paths. Its usual index
+    # lookup treats [tenant] as a pattern and can match a different file.
+    names = b"".join(p + b"\0" for p in sorted(untracked))
+    ignored = _git(root, "check-ignore", "--no-index", "--stdin", "-z", check_paths=names)
     if ignored:
         first = os.fsdecode(ignored.split(b"\0", 1)[0])
         raise ValueError(f"目标被 Git 忽略 {first}")
@@ -154,12 +167,33 @@ def _prepare(root, temp, base, count):
     return trees
 
 
+def _run_workers(tasks, trees, worker, jobs):
+    # A failed wave cannot be integrated. Leave queued tasks unstarted rather
+    # than launching (potentially billable) jobs while the pool shuts down.
+    notes = [None] * len(tasks)
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        pending = {}
+        index = 0
+        while pending or index < len(tasks):
+            while len(pending) < jobs and index < len(tasks):
+                task = tasks[index]
+                item = {**task, "paths": task["paths"].copy()}
+                pending[pool.submit(worker, item, trees[index][0])] = index
+                index += 1
+            done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for future in done:
+                i = pending.pop(future)
+                note = future.result()
+                if not isinstance(note, str) or not note.strip():
+                    raise ValueError(f"任务 {tasks[i]['id']} 未返回有效说明。")
+                notes[i] = note
+    return notes
+
+
 def _collect(tasks, trees, notes, base):
     results, edits = [], {}
     for task, (tree, marker), note in zip(tasks, trees, notes):
         key = task["id"]
-        if not isinstance(note, str) or not note.strip():
-            raise ValueError(f"任务 {key} 未返回有效说明。")
         if (
             tree.is_symlink()
             or not stat.S_ISREG((tree / ".git").lstat().st_mode)
@@ -220,6 +254,9 @@ def _integrate(root, edits, base, index, recovery):
             path = _target(root, name)
             if snapshot._file_digest(root, name) != before.get(name):
                 raise ValueError(f"目标文件发生变化 {name}")
+            # An interrupt can land after the filesystem change but before
+            # the syscall returns. Register the target before publishing.
+            applied.append(name)
             if digest is None:
                 path.unlink()
                 del expected[name]
@@ -228,21 +265,28 @@ def _integrate(root, edits, base, index, recovery):
                     if parent.is_relative_to(root) and not parent.exists():
                         parent.mkdir()
                         created.append(parent)
-                _replace(source, path, name not in before)
+                try:
+                    _replace(source, path, name not in before)
+                except FileExistsError:
+                    # A concurrent creator owns the target, even if identical.
+                    applied.pop()
+                    raise
                 expected[name] = digest
-            applied.append(name)
         final = snapshot.capture(root)
         if (
             final["files"] != expected
             or final["head"] != base["head"]
-            or _git(root, "ls-files", "--stage", "-z") != index
+            or _git(root, "ls-files", "--stage", "-v", "-z") != index
         ):
             raise ValueError("集成后工作区与预期不符，请检查并发编辑或忽略规则。")
     except BaseException:
         try:
             for name in reversed(applied):
                 target = _target(root, name)
-                if snapshot._file_digest(root, name) != edits[name][1]:
+                actual = snapshot._file_digest(root, name)
+                if actual == before.get(name):
+                    continue
+                if actual != edits[name][1]:
                     raise ValueError(f"回滚时检测到并发编辑 {name}")
                 if name in before:
                     _replace(backup / "before" / name, target, edits[name][1] is None)
@@ -262,7 +306,12 @@ def _integrate(root, edits, base, index, recovery):
 
 
 def execute(
-    root: Path, tasks: list[dict], worker: Callable[[dict, Path], str], jobs: int = 2
+    root: Path,
+    tasks: list[dict],
+    worker: Callable[[dict, Path], str],
+    jobs: int = 2,
+    *,
+    include_digests: bool = False,
 ) -> list[dict]:
     """Run a wave, returning results in task order only after successful integration."""
     try:
@@ -277,17 +326,15 @@ def execute(
             if temp.is_relative_to(root):
                 raise ValueError("临时目录须位于原项目之外。")
             trees = _prepare(root, temp, base, len(tasks))
-            with ThreadPoolExecutor(max_workers=jobs) as pool:
-                futures = [
-                    pool.submit(worker, {**task, "paths": task["paths"].copy()}, tree)
-                    for task, (tree, _) in zip(tasks, trees)
-                ]
-                notes = [future.result() for future in futures]
+            notes = _run_workers(tasks, trees, worker, jobs)
             results, edits = _collect(tasks, trees, notes, base)
             if _baseline(root, paths) != (base, index):
                 raise ValueError("执行期间原工作区或暂存区有变化，本波结果未写回。")
             if edits:
                 _integrate(root, edits, base, index, safe(root, ".agency/local/recovery"))
+            if include_digests:
+                for result in results:
+                    result["digests"] = {name: edits[name][1] for name in result["files"]}
             return results
     except ValueError:
         raise

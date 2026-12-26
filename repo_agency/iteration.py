@@ -65,7 +65,7 @@ def save(root, state):
     write(root, ACTIVE, encode(state))
 
 
-def start(root, request, paths, extra, criteria):
+def start(root, request, paths, extra, criteria, *, persist=True):
     if safe(root, ACTIVE).exists():
         old = load(root)
         if not old.get("closed"):
@@ -95,13 +95,19 @@ def start(root, request, paths, extra, criteria):
         row["role"] for row in state["learning"]["suggestions"] if row["role"] not in fixed
     ][:1]
     plan(root, state, base)
-    save(root, state)
+    if persist:
+        save(root, state)
     return state
 
 
 def plan(root, s, snap=None):
     """Re-evaluate paths and policy. A previously seen risky path stays in scope."""
     snap = snap if snap is not None else snapshot.capture(root)
+    if s.get("tasks"):
+        assigned = (name for t in s["tasks"] for name in t["paths"])
+        planner.check_snapshot(root, assigned, snap["files"])
+    else:
+        planner.check_snapshot(root, s.get("targets", []), snap["files"], allow_directories=True)
     cfg = config(root)
     current = snapshot.changed(s["baseline"], snap)
     s["paths"] = sorted(set(s["paths"]) | set(current) | set(snap["dirty"]))
@@ -124,34 +130,38 @@ def plan(root, s, snap=None):
     policy = digest(encode([__version__, cfg, context(root), {rid: sources[rid] for rid in local_ids}]))
     from .team import task_states
 
-    positions = task_states(s, snap["files"], policy)
-    stamp = digest(
+    p = {
+        "policy": policy,
+        "task_status": task_states(s, snap["files"], policy),
+        "files": snap["files"],
+        "snapshot": snap["id"],
+        "head": snap["head"],
+        "writer": writer,
+        "checks": cfg.get("checks", {}),
+        "reviews": tasks,
+        "sources": sources,
+        "risks": hits,
+        "changed": current,
+    }
+    p["candidate"] = _candidate(s, p)
+    return p
+
+
+def _candidate(s, p):
+    return digest(
         encode(
             [
                 s["id"],
-                snap["id"],
-                policy,
-                tasks,
-                sources,
+                p["snapshot"],
+                p["policy"],
+                p["reviews"],
+                p["sources"],
                 s["request"],
                 s.get("tasks", []),
                 s.get("generation", 0),
             ]
         )
     )
-    return {
-        "policy": policy,
-        "task_status": positions,
-        "files": snap["files"],
-        "candidate": stamp,
-        "snapshot": snap["id"],
-        "head": snap["head"],
-        "writer": writer,
-        "checks": cfg.get("checks", {}),
-        "reviews": tasks,
-        "risks": hits,
-        "changed": current,
-    }
 
 
 def last_build(s):
@@ -286,6 +296,10 @@ def record(s, p, task, by, note, at=None, changes=False):
             raise ValueError("任务图尚有未完成工作，请先核对 graph。")
         if changes:
             raise ValueError("build 不能提交 --changes。")
+        # Do not accept late replies from an earlier review of identical files.
+        if last_build(s):
+            s["generation"] = s.get("generation", 0) + 1
+            p["candidate"] = e["candidate"] = _candidate(s, p)
         e.update(kind="build", role=p["writer"], outcome="done")
     else:
         if task not in p["reviews"]:
@@ -296,14 +310,19 @@ def record(s, p, task, by, note, at=None, changes=False):
             raise ValueError("请先核对代码并记录当前版本的 build。")
         if "changes" in overview(s, p)["reviews"].values() and not changes:
             raise ValueError("已有返工意见。请先修复并重新记录 build。")
-        contributors = {v["by"].casefold() for v in s.get("results", {}).values()}
-        if actor.casefold() in contributors | {last_build(s)["by"].casefold()}:
+        contributors = {
+            event["by"].casefold() for event in s["events"] if event["kind"] in ("build", "task")
+        }
+        if actor.casefold() in contributors:
             raise ValueError("评审者需独立于本轮实现者。")
         e.update(kind="review", role=task, outcome="changes" if changes else "pass")
     s["events"].append(e)
 
 
 def verify(root, s, name, command, timeout, replace=False):
+    from .runtimes import run_process
+    from . import activity
+
     editable(s)
     before = plan(root, s)
     if overview(s, before)["build"] != "done":
@@ -336,7 +355,8 @@ def verify(root, s, name, command, timeout, replace=False):
     s["events"].append(event)
     save(root, s)  # Fail closed if the test process or the runner is interrupted.
     try:
-        event["exit"] = subprocess.run(command, cwd=root, timeout=timeout, check=False).returncode
+        with activity.tracking(root, s["id"], label, "verify", False, timeout):
+            event["exit"] = run_process(command, root, timeout)
     except subprocess.TimeoutExpired:
         event["note"] = "timeout"
     after = plan(root, s)

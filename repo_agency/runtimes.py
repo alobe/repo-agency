@@ -93,6 +93,16 @@ def _stop(proc):
     proc.wait()
 
 
+def run_process(argv, root, timeout, **options):
+    """Wait for a worker or verification command and stop its group on interruption."""
+    proc = subprocess.Popen(argv, cwd=root, start_new_session=os.name != "nt", **options)
+    try:
+        return proc.wait(timeout=timeout)
+    except BaseException:
+        _stop(proc)
+        raise
+
+
 def _execute(name, executable, prompt, root, writable, timeout):
     # File-backed stdio avoids a stuck pipe if a descendant inherits a handle.
     # stderr may include private provider diagnostics and reasoning.
@@ -102,20 +112,15 @@ def _execute(name, executable, prompt, root, writable, timeout):
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         if name == "dsh":
             env["DSH_PERMISSION_MODE"] = "workspace-write" if writable else "read-only"
-        proc = subprocess.Popen(
+        code = run_process(
             [executable, *_flags(name, writable)],
-            cwd=root,
+            root,
+            timeout,
             env=env,
             stdin=source,
             stdout=output,
             stderr=subprocess.DEVNULL,
-            start_new_session=os.name != "nt",
         )
-        try:
-            code = proc.wait(timeout=timeout)
-        except BaseException:
-            _stop(proc)
-            raise
         if code:
             raise ValueError(f"{name} 运行失败，退出码 {code}。请单独检查版本、登录和权限。")
         if output.seek(0, os.SEEK_END) > _MAX_OUTPUT:

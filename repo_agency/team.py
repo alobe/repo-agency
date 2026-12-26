@@ -174,27 +174,29 @@ def run(root, s, p, args):
                 from . import native
 
                 return native.delegate(root, cwd, rid, prompts[rid], True, args.timeout)
-            return runtimes.run(
-                assignments.get(rid, args.runtime),
-                prompts[rid],
-                cwd,
-                writable=True,
-                timeout=args.timeout,
-            )
+            from . import activity
+
+            runtime = assignments.get(rid, args.runtime)
+            with activity.tracking(root, s["id"], rid, runtime, True, args.timeout):
+                return runtimes.run(runtime, prompts[rid], cwd, writable=True, timeout=args.timeout)
 
         try:
-            result = worktrees.execute(root, ready, worker, args.jobs)
+            result = worktrees.execute(root, ready, worker, args.jobs, include_digests=True)
+            after = it.plan(root, s)
+            # A user may edit even an assigned path just after integration.
+            expected = p["files"].copy()
+            for item in result:
+                for name, digest in item["digests"].items():
+                    if digest is None:
+                        expected.pop(name, None)
+                    else:
+                        expected[name] = digest
+            if p["policy"] != after["policy"] or expected != after["files"]:
+                raise ValueError("集成期间主工作区出现额外变化，未登记任务，请核对。")
         except (OSError, ValueError) as exc:
             s["last_error"] = {"time": it.now(), "tasks": list(prompts), "message": str(exc)[:600]}
             it.save(root, s)
             raise
-        after = it.plan(root, s)
-        expected = {name for r in result for name in r["files"]}
-        if p["policy"] != after["policy"] or any(
-            p["files"].get(f) != after["files"].get(f)
-            for f in (set(p["files"]) | set(after["files"])) - expected
-        ):
-            raise ValueError("集成期间主工作区出现额外变化，未登记任务，请核对。")
         for r in result:
             key = r["id"]
             record(

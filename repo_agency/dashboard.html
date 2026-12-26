@@ -224,8 +224,7 @@
       background: #ffebeb;
       color: #ae3434;
     }
-    .panel,
-    .metrics article {
+    .panel {
       border-radius: 13px;
       border: 1px solid var(--line);
       background: #fff;
@@ -254,45 +253,6 @@
       padding: 2px 0;
       border: none;
       font-size: 13px;
-    }
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-    .metrics article {
-      padding: 16px 19px;
-    }
-    .metrics strong {
-      display: block;
-      font-size: 28px;
-      line-height: 1.35;
-      letter-spacing: -0.7px;
-      font-weight: 640;
-      margin-top: 6px;
-      font-variant-numeric: tabular-nums;
-    }
-    .metrics strong small {
-      font-size: 15px;
-      color: #8895a1;
-      font-weight: 400;
-      letter-spacing: 0;
-    }
-    .metricIcon {
-      height: 32px;
-      width: 32px;
-      display: grid;
-      place-items: center;
-      border-radius: 9px;
-    }
-    .metricIcon svg {
-      width: 17px;
-      height: 17px;
-    }
-    .metrics label {
-      font-size: 13px;
-      color: #576977;
     }
     .grid2 {
       display: grid;
@@ -555,12 +515,6 @@
       .grid2 {
         grid-template-columns: 1fr;
       }
-      .metrics {
-        gap: 10px;
-      }
-      .metrics article {
-        padding: 14px;
-      }
       .flow {
         justify-content: start;
       }
@@ -594,9 +548,6 @@
         height: 55px;
         padding: 0 14px;
       }
-      .metrics {
-        grid-template-columns: 1fr 1fr;
-      }
       section {
         padding: 20px 13px;
       }
@@ -617,9 +568,6 @@
       .actions select {
         max-width: 100%;
       }
-      .metrics strong {
-        font-size: 24px;
-      }
       .flow {
         gap: 34px;
         padding: 16px;
@@ -629,6 +577,416 @@
       }
       header .tag {
         font-size: 11px;
+      }
+    }
+    body {
+      background: #f5f8f8;
+      --accent: #006e5c;
+      --line: #dfe7e8;
+    }
+    aside {
+      background: #112832;
+    }
+    footer {
+      line-height: 1.9;
+    }
+    button {
+      transition: background 0.15s;
+    }
+    button svg {
+      margin-right: 6px;
+      width: 16px;
+      height: 16px;
+      vertical-align: -3px;
+    }
+    nav svg {
+      margin: 0;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .primary {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    .primary:hover {
+      background: #005747;
+    }
+    header .row {
+      flex: none;
+    }
+    header button {
+      padding: 5px 10px;
+    }
+    #heading > div {
+      min-width: 0;
+    }
+    #heading .title {
+      margin-bottom: 4px;
+      gap: 10px;
+    }
+    #heading h1 {
+      font-size: 25px;
+      letter-spacing: -0.03em;
+    }
+    #heading p,
+    .guide p {
+      font-size: 13px;
+    }
+    #heading .actions {
+      gap: 8px;
+    }
+    .stages {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 23px 0 24px;
+    }
+    .stage {
+      padding: 0 26px;
+      min-width: 0;
+    }
+    .stage + .stage {
+      border-left: 1px solid var(--line);
+    }
+    .stage .row {
+      gap: 8px;
+      color: #46606d;
+      font-weight: 550;
+    }
+    .stage strong {
+      font-size: 22px;
+      letter-spacing: -0.04em;
+      line-height: 1.4;
+    }
+    .stage .sub {
+      font-size: 15px;
+      font-weight: 400;
+    }
+    .guide {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 15px 23px;
+      background: #edf9f6;
+      border-top: 1px solid #d8ebe5;
+    }
+    .guide p {
+      color: #37625e;
+    }
+    .guide > svg {
+      width: 22px;
+      height: 22px;
+      color: var(--accent);
+    }
+    .guide article {
+      flex: 1;
+    }
+    .guide.warn p {
+      color: #774504;
+    }
+    .guide.warn {
+      background: #fff6e6;
+      border-color: #f9e7c9;
+    }
+    .guide.warn svg {
+      color: #a56210;
+    }
+    .guide button {
+      font-size: 13px;
+    }
+    .overview {
+      display: grid;
+      grid-template-columns: minmax(0, 1.68fr) minmax(295px, 1fr);
+      gap: 18px;
+    }
+    .tracker {
+      width: 100%;
+      border: 0;
+      border-radius: 0;
+      text-align: left;
+      display: flex;
+      padding: 15px 20px;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid #eef2f3;
+    }
+    .tracker article {
+      flex: 1;
+      min-width: 0;
+    }
+    .tracker .tag {
+      margin-left: auto;
+    }
+    .tracker small {
+      display: block;
+      font-weight: 450;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+      font-size: 13px;
+    }
+    .tracker svg {
+      margin: 0;
+    }
+    .tracker .chevron {
+      width: 15px;
+      color: #78909a;
+    }
+    .tracker .dot {
+      width: 36px;
+      height: 36px;
+    }
+    .segment {
+      background: #f0f4f5;
+      padding: 3px;
+      border-radius: 8px;
+      display: flex;
+      gap: 4px;
+    }
+    .segment button {
+      color: #506472;
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+    .segment button.active {
+      background: white;
+      color: #0a5e55;
+      box-shadow: 0 1px 3px #22373920;
+    }
+    .tracker-title {
+      font-size: 12px;
+      color: #516c79;
+      background: #f8fafa;
+      font-weight: 600;
+      padding: 7px 20px;
+    }
+    .tracker-title small {
+      font-weight: 400;
+    }
+    .timeline {
+      padding: 5px 20px 13px;
+    }
+    .timeline details {
+      position: relative;
+      padding: 12px 0 8px 20px;
+      border: 0;
+    }
+    .timeline details:before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 21px;
+      height: 100%;
+      width: 1px;
+      background: #dbe6e6;
+    }
+    .timeline details:last-child:before {
+      display: none;
+    }
+    .timeline summary {
+      list-style: none;
+      font-size: 13px;
+      font-weight: 550;
+    }
+    .timeline summary:before {
+      content: "";
+      background: #0c927e;
+      box-shadow: 0 0 0 3px #e2f5ef;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      position: absolute;
+      top: 20px;
+      left: -1px;
+    }
+    .timeline .badEvent summary:before {
+      background: #c56023;
+      box-shadow: 0 0 0 3px #fff0dc;
+    }
+    .timeline small {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      margin-top: 2px;
+    }
+    .timeline p {
+      font-size: 13px;
+      color: #475d6c;
+    }
+    .note {
+      padding: 14px 19px;
+      font-size: 13px;
+      line-height: 1.9;
+      overflow-wrap: anywhere;
+    }
+    .note li + li {
+      margin-top: 7px;
+    }
+    .note ol {
+      padding-left: 20px;
+      margin: 0;
+    }
+    .note p {
+      margin: 6px 0;
+    }
+    #body {
+      margin: 20px 0;
+      overflow-wrap: anywhere;
+    }
+    #body pre {
+      padding: 14px;
+      background: #f5f8f9;
+      max-height: 43vh;
+      overflow: auto;
+    }
+    #body .line {
+      padding: 12px 0;
+    }
+    #body label {
+      display: block;
+      font-weight: 600;
+      margin-top: 14px;
+    }
+    #body .sub {
+      font-weight: 400;
+      display: block;
+      margin: 3px 0 7px;
+    }
+    textarea {
+      font: inherit;
+      color: inherit;
+      padding: 10px 13px;
+      border: 1px solid #c9d6da;
+      border-radius: 9px;
+      width: 100%;
+      resize: vertical;
+      display: block;
+    }
+    textarea:focus {
+      outline: 2px solid #30ad95;
+    }
+    #ops {
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+    #feedback {
+      color: #ac3814;
+      overflow-wrap: anywhere;
+    }
+    #notice {
+      position: fixed;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #122e38;
+      color: white;
+      border-radius: 10px;
+      padding: 12px 20px;
+      z-index: 10;
+    }
+    #notice:empty {
+      display: none;
+    }
+    .welcome {
+      text-align: center;
+      padding: 55px 20px;
+    }
+    .welcome > svg {
+      width: 44px;
+      height: 44px;
+      color: var(--accent);
+      margin-bottom: 15px;
+    }
+    .welcome h2 {
+      font-size: 23px;
+    }
+    .welcome p {
+      margin: 11px auto 23px;
+      max-width: 455px;
+    }
+    .panelhead {
+      flex-wrap: wrap;
+    }
+    @media (max-width: 1150px) {
+      .overview {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      .stage {
+        padding: 0 17px;
+      }
+    }
+    @media (max-width: 760px) {
+      #heading h1 {
+        font-size: 21px;
+      }
+      .tracker {
+        padding: 12px;
+        gap: 10px;
+      }
+      .tracker .chevron,
+      header .dim,
+      .guide > svg {
+        display: none;
+      }
+      .stage .row {
+        gap: 3px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .stage .row svg {
+        display: none;
+      }
+      .stage .between {
+        flex-direction: column;
+        gap: 5px;
+        align-items: start;
+      }
+      .stage {
+        padding: 0 12px;
+      }
+      .stages {
+        padding: 16px 0;
+      }
+      .stage strong {
+        font-size: 20px;
+      }
+      .progress {
+        margin-top: 7px;
+      }
+      .guide {
+        padding: 14px;
+        flex-wrap: wrap;
+      }
+      .guide article {
+        min-width: 160px;
+      }
+      .panelhead {
+        padding: 12px 14px;
+        gap: 6px;
+      }
+      .tracker-title {
+        padding: 7px 14px;
+      }
+      .panelhead h2 {
+        font-size: 15px;
+      }
+      .segment button {
+        padding: 4px 6px;
+      }
+      #mode {
+        gap: 6px;
+      }
+      .welcome {
+        padding: 28px 14px;
+      }
+      .tag {
+        padding: 3px 6px;
+      }
+      .catalogue {
+        grid-template-columns: 1fr;
       }
     }
   </style>
@@ -643,7 +1001,7 @@
     </div>
     <div class="navhead">项目工作区</div>
     <nav></nav>
-    <footer>Repo Agency 1.0<br />本地项目 · 离线资源</footer>
+    <footer>Repo Agency<br />本地项目 · 离线资源</footer>
   </aside>
   <main>
     <header>
@@ -661,13 +1019,15 @@
         <h2 id="dtitle"></h2>
         <button id="close">关闭</button>
       </div>
-      <pre id="body"></pre>
+      <div id="body"></div>
+      <div id="feedback" role="alert"></div>
       <div id="ops" class="actions"></div>
     </div>
   </dialog>
+  <div id="notice" role="status"></div>
   <script>
-    const data = __STATE__,
-      token = "__TOKEN__";
+    let data = __STATE__;
+    const token = "__TOKEN__";
     const $ = (s) => document.querySelector(s),
       html = (s) =>
         String(s ?? "").replace(
@@ -675,6 +1035,11 @@
           (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
         );
     const icons = {
+      plus: "M12 4v16M4 12h16",
+      copy: "M8 8h12v13H8zM16 5V3H4v13h1",
+      reload: "M20 11a8 8 0 10-2 6M20 4v7h-7",
+      more: "M9 6l6 6-6 6",
+      warn: "M12 3L2 21h20zM12 10v4m0 3v.2",
       overview: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
       graph: "M3 3h6v6H3zM15 15h6v6h-6zM6 9v9h9M15 3h6v6h-6zM9 6h6",
       users: "M3 21v-2a6 6 0 0112 0v2M9 11a4 4 0 100-8 4 4 0 000 8M17 4a4 4 0 010 7M18 14a5 5 0 014 5v2",
@@ -691,7 +1056,7 @@
       icons[id] +
       '"/></svg>';
     const pages = {
-      overview: "迭代总览",
+      overview: "需求进度",
       graph: "任务依赖",
       users: "专家团队",
       check: "评审与验收",
@@ -713,6 +1078,7 @@
       build: "开发中",
       verify: "验证中",
       running: "执行中",
+      waiting: "待回传",
     };
     const good = (x) => ["pass", "done", "finished"].includes(x);
     const tag = (x) =>
@@ -721,7 +1087,7 @@
         ? "good"
         : ["fail", "changes", "stale"].includes(x)
           ? "bad"
-          : ["running", "ready", "build", "review", "verify"].includes(x)
+          : ["running", "waiting", "ready", "build", "review", "verify"].includes(x)
             ? "live"
             : "") +
       '">' +
@@ -737,13 +1103,58 @@
       "engineering-frontend-developer": "前端开发",
     };
     const role = (id) => names[id] || data.catalog[id]?.name || id || "未分配";
-    const state = data.current.summary || {},
-      graph = data.current.graph || {},
-      tasks = graph.tasks || [],
-      reviews = Object.entries(state.reviews || {}),
-      checks = Object.entries(state.checks || {}),
+
+    let state,
+      graph,
+      tasks,
+      reviews,
+      checks,
+      ana,
+      active,
+      canEdit,
+      filtered = false;
+    function work(id, kind) {
+      return data.workers.find(
+        (w) =>
+          w.task === id &&
+          (kind === "check"
+            ? w.runtime === "verify"
+            : w.runtime !== "verify" && w.writable === (kind === "task")),
+      );
+    }
+    function statusFor(id, status) {
+      const isCheck = id.startsWith("check_"),
+        isReview = id.startsWith("review_");
+      const item = work(
+        isCheck ? checks[Number(id.slice(6))]?.[0] : isReview ? id.slice(7) : id,
+        isCheck ? "check" : isReview ? "review" : "task",
+      );
+      return item ? (item.runtime === "native" ? "waiting" : "running") : status;
+    }
+    function sync() {
+      state = { criteria: [], risks: [], changed: [], ...data.current.summary };
+      graph = data.current.graph || {};
+      tasks = graph.tasks || [];
+      reviews = Object.entries(state.reviews || {});
+      checks = Object.entries(state.checks || {});
       ana = data.analysis;
-    const canEdit = token && state.iteration && !["finished", "abandoned"].includes(state.phase);
+      active = state.iteration && !["finished", "abandoned"].includes(state.phase);
+      canEdit = token && active;
+      $("#crumb").innerHTML =
+        icon("folder") +
+        "<strong>" +
+        html(data.project) +
+        '</strong><span class="dim"> /　' +
+        html(state.iteration || "工作区") +
+        "</span>";
+      $("footer").innerHTML = "Repo Agency " + html(data.version) + "<br>本地工作区 · 资源离线可用";
+      $("#mode").innerHTML = token
+        ? '<span class="tag good" id="sync">自动同步</span><button id="reload" title="重新扫描工作区文件">' +
+          icon("reload") +
+          "刷新</button>"
+        : '<span class="tag">离线快照</span>';
+    }
+
     const panel = (title, body, action = "") =>
       '<div class="panel"><div class="panelhead"><h2>' +
       html(title) +
@@ -763,27 +1174,10 @@
       (status ? tag(status) : "") +
       "</div>";
     const empty = (msg = "暂无记录") => '<div class="empty">' + html(msg) + "</div>";
-    const link = (page, text) => '<button data-page="' + page + '">' + text + " →</button>";
+    const link = (page, text) => '<button data-page="' + page + '">' + text + "</button>";
     const btn = (id, txt) => '<button data-act="' + html(id) + '">' + html(txt) + "</button>";
     const counts = (arr) => arr.filter((x) => good(x)).length;
     const entries = Object.entries;
-    function metric(label, value, total, glyph, color) {
-      return (
-        '<article><div class="between"><label>' +
-        label +
-        '</label><div class="metricIcon dot ' +
-        color +
-        '">' +
-        icon(glyph) +
-        "</div></div><strong>" +
-        value +
-        "<small> / " +
-        total +
-        '</small></strong><div class="progress"><i style="width:' +
-        (total ? (value * 100) / total : 0) +
-        '%"></i></div></article>'
-      );
-    }
     function node(id, label, caption, status, parents) {
       return (
         '<button class="node" id="n-' +
@@ -795,15 +1189,7 @@
         '"><div class="between"><b>' +
         html(label) +
         "</b>" +
-        tag(
-          data.workers.some(
-            (w) =>
-              w.task === (id.startsWith("review_") ? id.slice(7) : id) &&
-              w.writable !== id.startsWith("review_"),
-          )
-            ? "running"
-            : status,
-        ) +
+        tag(statusFor(id, status)) +
         "</div><small>" +
         html(caption) +
         "</small></button>"
@@ -907,11 +1293,11 @@
               " · " +
               html(e.name || role(e.role)) +
               "　" +
-              tag(e.outcome) +
+              tag(eventStatus(e)) +
               " <small>" +
               html(e.time.slice(11, 19)) +
               " UTC</small></summary><p>" +
-              html(e.note || e.executable + " · 退出码 " + e.exit) +
+              html(e.note || eventNote(e)) +
               "</p><code>" +
               html(e.by || e.executable) +
               " · " +
@@ -921,65 +1307,205 @@
           .join("") || empty()
       );
     }
+
+    const primary = (name, title, glyph = "") =>
+      `<button class="primary" id="${name}">${glyph ? icon(glyph) : ""}${html(title)}</button>`;
+    function stage(label, group, glyph) {
+      const passed = counts(group),
+        total = group.length || 1;
+      return `<div class="stage"><div class="between"><div class="row">${icon(glyph)}${label}</div><strong>${passed} <span class="sub">/ ${total}</span></strong></div><div class="progress"><i style="width:${(100 * passed) / total}%"></i></div></div>`;
+    }
+    function guidance() {
+      if (!active)
+        return state.phase === "finished"
+          ? ["已完成归档", "本轮已保留任务记录、评审结论与验收结果。"]
+          : ["本轮已中止", data.reason || "可查看本轮记录或新建需求。"];
+      const ongoing = data.workers.filter((w) => w.runtime !== "native"),
+        pending = data.workers.length - ongoing.length;
+      if (data.workers.length)
+        return [
+          [
+            "正在协作",
+            ...(pending ? [pending + " 项待回传"] : []),
+            ...(ongoing.length ? [ongoing.length + " 项执行中"] : []),
+          ].join(" · "),
+          pending
+            ? "请回到编程工具处理原生任务队列，避免重复派工。"
+            : "等待当前命令返回，完成后自动刷新结果。",
+        ];
+      if (state.last_error && state.phase === "build")
+        return ["上次执行未完成", state.last_error.message, true];
+      const changes = reviews.filter(([, s]) => s === "changes").map(([id]) => role(id));
+      if (changes.length)
+        return ["需要返工 · " + changes.join("、"), "查看评审意见，修复后重新登记实现并复审。", true];
+      if (state.phase === "build") {
+        if (state.build === "stale" || tasks.some((t) => t.status === "stale"))
+          return ["代码或规则有变化", "核对变更范围，重新登记受影响的任务。", true];
+        if (tasks.length && tasks.every((t) => good(t.status)))
+          return ["等待登记实现", "请编程工具核对集成结果，登记当前版本。"];
+        const ready = tasks.filter((t) => t.status === "ready").length;
+        return [
+          ready ? ready + " 项开发任务可以开始" : "等待开始开发",
+          "复制执行指令，发给项目里的 Codex、Claude Code 或 DeepSeek Harness。",
+        ];
+      }
+      if (state.phase === "review")
+        return [
+          "等待独立评审",
+          "请编程工具安排 " +
+            reviews
+              .filter(([, s]) => !good(s))
+              .map(([k]) => role(k))
+              .join("、") +
+            " 核对当前版本。",
+        ];
+      if (state.phase === "verify") {
+        const fails = checks.filter(([, s]) => s === "fail").map(([n]) => n);
+        return fails.length
+          ? ["检查失败 · " + fails.join("、"), "查看验证记录，修复后重新检查。", true]
+          : ["等待验收", "请编程工具执行项目检查，至少需要一项真实验证。"];
+      }
+      return ["可以归档", "实现、评审和检查已通过。请核对交接记录后归档。"];
+    }
+    function tracker() {
+      const build = tasks.length
+        ? tasks
+        : [{ id: "build", role: state.writer, status: state.build, paths: state.paths || [], depends: [] }];
+      function group(title, items, glyph, theme = "") {
+        const rows = items
+          .map(([id, label, detail, status]) => {
+            const value = statusFor(id, status);
+            if (filtered && good(value)) return "";
+            return `<button class="tracker" data-node="${html(id)}"><span class="dot ${theme}">${icon(glyph)}</span><article>${html(label)}<small>${html(detail)}</small></article>${tag(value)}<span class="chevron">${icon("more")}</span></button>`;
+          })
+          .join("");
+        return rows
+          ? `<div class="tracker-title between">${title}<small>${items.length} 项</small></div>${rows}`
+          : "";
+      }
+      const rows =
+        group(
+          "开发",
+          build.map((t) => [
+            t.id,
+            role(t.role),
+            (t.paths.join(" · ") || "实现与回归测试") +
+              (t.status === "blocked"
+                ? " · 等待 " + t.depends.filter((d) => state.tasks[d] !== "done").join("、")
+                : ""),
+            t.status,
+          ]),
+          "code",
+        ) +
+        group(
+          "独立评审",
+          reviews.map(([id, s]) => [
+            "review_" + id,
+            role(id),
+            state.risks.find((r) => r.role === id)?.acceptance || "核对实际变更与验收条件",
+            s,
+          ]),
+          "users",
+          "blue",
+        ) +
+        group(
+          "验收",
+          checks.map(([name, s], i) => ["check_" + i, name, "当前候选版本", s]),
+          "check",
+          "purple",
+        ) +
+        (checks.length ? "" : '<div class="note">尚未登记验收命令，至少需要一项真实检查。</div>');
+      return panel(
+        "任务进度",
+        rows || empty("所有任务均已完成"),
+        `<div class="segment"><button id="all" class="${filtered ? "" : "active"}">全部</button><button id="pending" class="${filtered ? "active" : ""}">未完成</button></div>`,
+      );
+    }
+    function timeline() {
+      const rows = data.events
+        .slice(-5)
+        .reverse()
+        .map((e) => {
+          const s = eventStatus(e);
+          const name = e.kind === "verify" ? e.name : role(e.role);
+          const result = { build: "登记实现", task: "完成任务", review: "提交评审", verify: "项目检查" }[
+            e.kind
+          ];
+          return `<details class="${["fail", "changes"].includes(s) ? "badEvent" : ""}"><summary>${html(name)} · ${html(good(s) ? result : zh[s] || s)}<small>${html(e.time.slice(5, 16).replace("T", " "))} UTC　${html(e.by || e.executable)}</small></summary><p>${html(e.note || eventNote(e))}</p></details>`;
+        });
+      if (data.started && rows.length < 5)
+        rows.push(
+          `<details><summary>创建需求<small>${html(data.started.slice(5, 16).replace("T", " "))} UTC</small></summary><p>${html(state.request)}</p></details>`,
+        );
+      return '<div class="timeline">' + rows.join("") + "</div>";
+    }
+    function eventStatus(e) {
+      return e.kind === "verify" &&
+        e.exit === null &&
+        !e.note &&
+        work(e.name, "check") &&
+        data.events.filter((x) => x.kind === "verify" && x.name === e.name).at(-1) === e
+        ? "running"
+        : e.outcome;
+    }
+    function eventNote(e) {
+      return eventStatus(e) === "running"
+        ? "等待命令返回"
+        : e.exit === null
+          ? "命令未正常返回"
+          : e.executable + " · 退出码 " + e.exit;
+    }
+    function overview() {
+      if (state.iteration && !state.candidate)
+        return panel(
+          "该迭代已中止",
+          line(state.request, data.reason || "中止时无法核对项目状态。", "abandoned", "history"),
+          link("history", "查看历史"),
+        );
+      if (!state.iteration)
+        return (
+          `<div class="panel welcome">${icon("graph")}<h2>从一个具体的需求开始</h2><p>写下目标和验收条件，先看分工，再交给你的编程工具执行。这里会跟踪任务、评审和检查结果。</p>${token ? primary("first", "新建需求", "plus") : "在项目中运行 <code>python3 .agency/agency.pyz ui</code> 打开本地工作台"}</div>` +
+          panel(
+            "当前项目",
+            line(data.project, ana.frameworks.join(" · ") || "查看模块和建议检查命令", "", "folder"),
+            link("code", "查看分析"),
+          )
+        );
+      const [title, note, warn] = guidance();
+      const stages =
+        stage("开发任务", tasks.length ? tasks.map((t) => t.status) : [state.build], "code") +
+        stage(
+          "独立评审",
+          reviews.map((x) => x[1]),
+          "users",
+        ) +
+        stage(
+          "验收检查",
+          checks.map((x) => x[1]),
+          "check",
+        );
+      return `<div class="panel"><div class="stages">${stages}</div><div class="guide ${warn ? "warn" : ""}">${icon(warn ? "warn" : active ? "bolt" : "check")}<article><h3>${html(title)}</h3><p>${html(note)}</p></article>${link(warn ? "check" : "graph", warn ? "查看记录" : "查看依赖图")}</div></div><div class="overview"><div>${tracker()}</div><div>${panel("最近动态", timeline(), link("check", "全部记录"))}${panel("验收条件", state.criteria.length ? '<div class="note"><ol>' + state.criteria.map((x) => "<li>" + html(x) + "</li>").join("") + "</ol></div>" : empty("未另外指定验收条件"))}</div></div>`;
+    }
     function show(id) {
       document
         .querySelectorAll("nav button")
         .forEach((b) => b.classList.toggle("active", b.dataset.page === id));
       $("#heading").style.overflowWrap = "anywhere";
+      const home = id === "overview",
+        request = state.request || "";
+      const title = home && request ? request.split(/[。！？\n]/)[0].slice(0, 36) : pages[id];
+      const meta =
+        home && request
+          ? (data.started ? data.started.slice(0, 10) + " 开始　·　" : "") +
+            "变更 " +
+            state.changed.length +
+            " 个文件　·　候选 " +
+            (state.candidate?.slice(0, 9) || "不可用")
+          : request.slice(0, 74);
       $("#heading").innerHTML =
-        '<div><div class="title"><h1>' +
-        pages[id] +
-        "</h1>" +
-        (state.phase ? tag(state.phase) : "") +
-        '</div><p style="margin-top:5px">' +
-        html(state.iteration ? state.request.split(/[。！？]/)[0].slice(0, 74) : "尚未启动迭代") +
-        "</p></div>" +
-        (state.candidate ? "<code>候选 " + html(state.candidate.slice(0, 12)) + "</code>" : "");
-      let result = "";
-      if (id === "overview") {
-        if (!state.iteration)
-          result = panel(
-            "开始一次迭代",
-            line("在项目根目录执行", 'python3 .agency/agency.pyz start "需求描述"', "", "bolt"),
-          );
-        else {
-          const signals = (state.risks || [])
-            .map((r) => line(role(r.role), r.acceptance, state.reviews[r.role], "check"))
-            .join("");
-          result =
-            '<div class="metrics">' +
-            metric(
-              "实现任务",
-              tasks.length ? counts(tasks.map((t) => t.status)) : +good(state.build),
-              tasks.length || 1,
-              "graph",
-              "",
-            ) +
-            metric("独立评审", counts(reviews.map((x) => x[1])), reviews.length, "users", "blue") +
-            metric("验收检查", counts(checks.map((x) => x[1])), checks.length, "check", "purple") +
-            metric(
-              "已归档迭代",
-              data.insights.finished,
-              data.insights.finished +
-                data.insights.abandoned +
-                (canEdit || !["finished", "abandoned"].includes(state.phase) ? 1 : 0),
-              "history",
-              "amber",
-            ) +
-            "</div>";
-          if (state.last_error)
-            result += panel(
-              "上次执行未完成",
-              line("请核对工作区", state.last_error.message, "fail", "bolt"),
-            );
-          result +=
-            panel("协作路径", flow(), link("graph", "查看任务")) +
-            '<div class="grid2">' +
-            panel("风险与验收", signals || empty("未触发专项规则"), link("check", "全部证据")) +
-            panel("最近活动", eventRows(data.events.slice(-5)), link("history", "历史")) +
-            "</div>";
-        }
-      }
+        `<div><div class="title"><h1>${html(title)}${home && request.length > title.length ? "…" : ""}</h1>${state.phase ? tag(state.phase === "ready" ? "可归档" : state.phase) : ""}</div><p>${html(meta)}</p></div><div class="actions">${state.iteration ? '<button id="handoff">' + icon("file") + "查看交接</button>" : ""}${!active && token ? primary("new", "新建需求", "plus") : canEdit && state.phase === "ready" ? primary("finish", "确认归档", "check") : canEdit && !data.workers.length ? primary("copy", "复制执行指令", "copy") : ""}</div>`;
+      let result = home ? overview() : "";
+
       if (id === "graph")
         result =
           panel("任务依赖图", state.iteration ? flow() : empty()) +
@@ -1008,7 +1534,7 @@
               tasks
                 .map((t) => line(role(t.role), t.id + " · " + t.paths.join(", "), t.status, "code"))
                 .join("") +
-              reviews.map(([r, s]) => line(role(r), r, s, "users")).join("") +
+              reviews.map(([r, s]) => line(role(r), r, statusFor("review_" + r, s), "users")).join("") +
               entries(graph.retired || {})
                 .map(([r, n]) => line(role(r), "已退出 · " + n))
                 .join("") || empty(),
@@ -1035,10 +1561,16 @@
                 .join(""),
           ) +
           '<div class="grid2">' +
-          panel("独立评审", reviews.map(([r, s]) => line(role(r), r, s, "users")).join("") || empty()) +
+          panel(
+            "独立评审",
+            reviews.map(([r, s]) => line(role(r), r, statusFor("review_" + r, s), "users")).join("") ||
+              empty(),
+          ) +
           panel(
             "验收检查",
-            checks.map(([k, s]) => line(k, "当前候选版本", s, "check")).join("") || empty(),
+            checks
+              .map(([k, s], i) => line(k, "当前候选版本", statusFor("check_" + i, s), "check"))
+              .join("") || empty(),
           ) +
           "</div>" +
           panel("活动记录", eventRows(data.events));
@@ -1169,17 +1701,27 @@
     function openNode(k) {
       const t = tasks.find((t) => t.id === k);
       const key = k.startsWith("review_") ? k.slice(7) : k;
-      const e = data.events
-        .filter((x) =>
-          t
-            ? x.task === k
-            : k === "build"
-              ? x.kind === "build"
-              : k.startsWith("check_")
-                ? x.name === checks[Number(k.slice(6))][0]
-                : x.kind === "review" && x.role === key,
-        )
-        .at(-1);
+      const status = t
+        ? t.status
+        : k === "build"
+          ? state.build
+          : k.startsWith("check_")
+            ? checks[Number(k.slice(6))][1]
+            : state.reviews[key];
+      const e =
+        (t && !t.by) || status === "pending"
+          ? null
+          : data.events
+              .filter((x) =>
+                t
+                  ? x.task === k
+                  : k === "build"
+                    ? x.kind === "build"
+                    : k.startsWith("check_")
+                      ? x.name === checks[Number(k.slice(6))][0]
+                      : x.kind === "review" && x.role === key,
+              )
+              .at(-1);
       $("#dtitle").textContent = t
         ? role(t.role)
         : k === "build"
@@ -1187,14 +1729,18 @@
           : k.startsWith("check_")
             ? "验证记录"
             : role(key);
-      $("#body").textContent =
+      $("#body").innerHTML = "<pre></pre>";
+      $("#body pre").textContent =
         [
+          status === "stale" ? "已失效，以下是上次交付记录。" : zh[statusFor(k, status)],
           t?.title,
+          t?.id,
+          t?.by,
           t?.paths.join(" · "),
           t?.depends.length ? "依赖 " + t.depends.join("、") : "",
           ...(state.risks || []).filter((x) => x.role === key).map((x) => x.acceptance),
           e?.note,
-          e?.executable ? "执行程序 " + e.executable + " · 退出码 " + e.exit : "",
+          e?.executable ? eventNote(e) : "",
           e?.time,
           e?.candidate,
         ]
@@ -1203,67 +1749,301 @@
       $("#ops").innerHTML = canEdit && t ? btn("reopen:" + t.id, "重开此任务及下游") : "";
       $("dialog").showModal();
     }
-    async function action(value) {
-      const [act, k] = value.split(":");
-      let body = { action: act, value: k, candidate: state.candidate };
-      if (!canEdit) return;
-      if (act === "rate") {
-        body.score = Number(prompt("评分 1–5"));
-        if (!Number.isInteger(body.score) || body.score < 1 || body.score > 5) return;
+
+    let draft = {},
+      saving = false,
+      updating = false,
+      toastTimer;
+    function modal(title, body, ops = "") {
+      $("#dtitle").textContent = title;
+      $("#body").innerHTML = body;
+      $("#ops").innerHTML = ops;
+      $("#feedback").textContent = "";
+      if (!$("dialog").open) $("dialog").showModal();
+      $("dialog").scrollTop = 0;
+    }
+    function toast(msg) {
+      $("#notice").textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => ($("#notice").textContent = ""), 3400);
+    }
+    function promptText() {
+      return `使用 agency-iterate 接续当前项目中编号为 ${state.iteration} 的迭代。先查看 progress、handoff 和 graph，确认目标和分工，已有任务不要重复派发。按项目约束优先用宿主原生子代理在独立工作树完成实现，集成后独立评审，运行项目检查并汇报证据。没有子代理能力时说明限制。不要启动其他模型 CLI、提交、推送、部署或自动归档。`;
+    }
+    async function copy(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        if ($("dialog").open) $("dialog").close();
+        toast("已复制到剪贴板");
+      } catch {
+        modal("请手动复制", `<textarea readonly rows="8" id="manual">${html(text)}</textarea>`);
+        $("#manual").select();
       }
-      if (act === "retire" || act === "rate") body.note = prompt("填写依据");
-      if (act === "learn") body.value = prompt("填写可用于同类任务的经验，勿填写敏感数据。");
+    }
+    function form() {
+      modal(
+        "新建需求",
+        `<p>先预览任务和分工，确认后再写入本地项目。</p>
+ <label for="request">你想做什么？</label><span class="sub">写清要解决的问题和目标用户。</span>
+ <textarea id="request" rows="3" maxlength="2000" placeholder="例如，按租户统计有效席位，避免重复计费。">${html(draft.request)}</textarea>
+ <label for="criteria">验收条件</label><span class="sub">选填，每行一条可以验证的结果。</span>
+ <textarea id="criteria" rows="3" placeholder="同一用户跨项目只计一次&#10;其他租户的管理员不能查看">${html(draft.criteria?.join("\n"))}</textarea>
+ <label for="paths">允许任务修改的文件</label><span class="sub">选填，每行一个项目相对路径。留空将按项目结构推断，无法判断时由单人实现。</span>
+ <textarea id="paths" rows="2" placeholder="billing.py&#10;test_service.py">${html(draft.paths?.join("\n"))}</textarea>`,
+        primary("preview", "预览分工", "graph"),
+      );
+      $("#request").focus();
+    }
+    function lines(id) {
+      return $(id)
+        .value.split(/\r?\n/)
+        .map((x) => x.trim())
+        .filter(Boolean);
+    }
+    function preview(x) {
+      draft.preview = x.preview;
+      const rows = x.tasks
+        .map((t) =>
+          line(
+            role(t.role) + " · " + t.id,
+            t.paths.join(" · ") + (t.depends.length ? "　等待 " + t.depends.join("、") : ""),
+            "",
+            "code",
+          ),
+        )
+        .join("");
+      modal(
+        "确认分工",
+        `<div class="request">${html(draft.request)}</div><h3 class="topic">开发任务</h3>${rows || line(role(x.writer), "单人实现，尚未限定文件。需要分工时请返回填写文件路径。", "", "code")}<h3 class="topic">独立评审</h3><p>${html(x.reviews.map(role).join("、"))}</p>${x.risks.map((r) => line(role(r.role), r.acceptance, "", "check")).join("")}<h3 class="topic">验收条件</h3><p>${draft.criteria.map(html).join("<br>") || "需完成项目检查"}</p><p class="topic">创建只保存需求和分工。请在编程工具里发出执行指令。</p>`,
+        '<button id="back">返回修改</button>' + primary("create", "确认创建"),
+      );
+    }
+    let change;
+    function action(value) {
+      if (!canEdit) return;
+      const [act, k] = value.split(":");
+      change = { action: act, value: k, candidate: state.candidate, revision: data.revision };
+      const titles = {
+        rate: "评价角色",
+        invite: "加入独立评审",
+        retire: "退出评审",
+        learn: "记录经验",
+        reopen: "重开任务",
+        finish: "确认归档",
+      };
+      const desc = {
+        rate: "本轮实际表现",
+        invite: "新评审者也必须给出评审结论。",
+        retire: "仅允许移除可选评审。",
+        learn: "只记录可复用的经验，避免填写敏感信息。",
+        reopen: "这项任务和依赖它的任务需重新完成，原验收结果将失效。",
+        finish: "归档后本轮将只读。请确认验收结论和检查结果。",
+      };
+      modal(
+        titles[act],
+        (k ? `<h3>${html(act === "reopen" ? k : role(k))}</h3>` : "") +
+          `<p>${desc[act]}</p>` +
+          (act === "rate"
+            ? '<label for="score">评分</label><select id="score">' +
+              [5, 4, 3, 2, 1].map((x) => '<option value="' + x + '">' + x + " 分</option>").join("") +
+              "</select>"
+            : "") +
+          (["retire", "rate", "learn"].includes(act)
+            ? '<label for="reason">' +
+              (act === "learn" ? "经验" : "依据") +
+              '</label><textarea id="reason" rows="4" maxlength="2000"></textarea>'
+            : "") +
+          (act === "finish" ? "<pre>" + html(data.handoff) + "</pre>" : ""),
+        primary("confirm", titles[act]),
+      );
+    }
+    async function api(path, body) {
+      const options = { headers: { "X-Agency-Token": token } };
+      if (body) {
+        options.method = "POST";
+        options.headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify(body);
+      }
+      const r = await fetch(path, options);
+      if (!r.ok) throw Error((await r.json()).error || "连接已失效，请重新打开工作台。");
+      return r.json();
+    }
+    function current() {
+      const hash = location.hash.slice(1);
+      return Object.hasOwn(pages, hash) ? hash : "overview";
+    }
+    function paint(next) {
+      const query = $("#search")?.value;
+      const scroll = $(".flow")?.scrollLeft;
+      data = next;
+      sync();
+      show(current());
+      if (query && $("#search")) {
+        $("#search").value = query;
+        roster();
+      }
+      if (scroll && $(".flow")) $(".flow").scrollLeft = scroll;
+    }
+    let generation = 0;
+    async function submit(b) {
+      if (saving || !token) return;
+      saving = true;
+      b.disabled = true;
+      generation++;
+      $("#feedback").textContent = "";
+      try {
+        if (b.id === "preview") {
+          draft = {
+            request: $("#request").value.trim(),
+            criteria: lines("#criteria"),
+            paths: lines("#paths"),
+          };
+          if (!draft.request) throw Error("请写下需求目标。");
+          preview(await api("/manage", { action: "preview", ...draft }));
+          return;
+        }
+        if (b.id === "confirm" && $("#reason")) {
+          const val = $("#reason").value.trim();
+          if (!val) throw Error("请填写内容。");
+          if (change.action === "learn") change.value = val;
+          else change.note = val;
+          if ($("#score")) change.score = Number($("#score").value);
+        }
+        const created = b.id === "create";
+        await api("/manage", created ? { action: "create", ...draft } : change);
+        if (created) {
+          filtered = false;
+          location.hash = "overview";
+        }
+        try {
+          paint(await api("/state"));
+        } catch {
+          $("dialog").close();
+          toast("已保存，读取最新状态失败，请刷新。");
+          return;
+        }
+        if (created)
+          modal(
+            "需求已创建",
+            "<p>复制以下指令，发送给在此项目中打开的编程工具。执行后，回到这里跟踪进度。</p><pre>" +
+              html(promptText()) +
+              "</pre>",
+            primary("copyNow", "复制执行指令", "copy"),
+          );
+        else {
+          $("dialog").close();
+          toast("已更新本地迭代");
+        }
+      } catch (err) {
+        $("#feedback").textContent = err.message;
+      } finally {
+        saving = false;
+        b.disabled = false;
+      }
+    }
+    async function refresh(force = false) {
       if (
-        !body.value ||
-        body.note === null ||
-        !confirm("确认更新当前迭代？调整任务或角色会让相关证据失效。")
+        !token ||
+        saving ||
+        updating ||
+        (!force &&
+          (document.hidden || $("dialog").open || document.activeElement.matches("input,textarea,select")))
       )
         return;
+      updating = true;
+      const g = generation;
       try {
-        const res = await fetch("/manage", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Agency-Token": token },
-          body: JSON.stringify(body),
-        });
-        const status = await res.json();
-        if (!res.ok) throw Error(status.error);
-        location.reload();
+        const changed = force || (await api("/pulse")).revision !== data.revision;
+        if (changed) {
+          const next = await api("/state");
+          if (
+            g !== generation ||
+            $("dialog").open ||
+            document.activeElement.matches("input,textarea,select")
+          )
+            return;
+          paint(next);
+          if (force) toast("已重新扫描项目");
+        }
+        $("#sync").textContent = "自动同步";
+        $("#sync").className = "tag good";
       } catch (e) {
-        alert(e.message);
+        $("#sync").textContent = "同步暂停";
+        $("#sync").className = "tag warn";
+        if (force) toast(e.message);
+      } finally {
+        updating = false;
       }
     }
     $("nav").innerHTML = entries(pages)
       .map(([id, n]) => '<button data-page="' + id + '">' + icon(id) + n + "</button>")
       .join("");
-    $("#crumb").innerHTML =
-      icon("folder") +
-      "<strong>" +
-      html(data.project) +
-      '</strong><span class="dim"> /　' +
-      html(state.iteration || "工作区") +
-      "</span>";
-    $("#mode").innerHTML =
-      (token ? '<button id="reload">刷新</button>' : "") +
-      '<span class="tag ' +
-      (token ? "good" : "") +
-      '">' +
-      (token ? "本地连接" : "离线快照") +
-      "</span>";
+    $("dialog").oncancel = (e) => {
+      if (saving) e.preventDefault();
+    };
+    $("dialog").onclose = () => {
+      $("#feedback").textContent = "";
+    };
     document.addEventListener("click", (ev) => {
       const b = ev.target.closest("button");
-      if (!b) return;
+      if (!b || saving) return;
       if (b.dataset.page) {
         location.hash = b.dataset.page;
-        show(b.dataset.page);
+        window.scrollTo(0, 0);
       }
       if (b.dataset.node) openNode(b.dataset.node);
       if (b.dataset.act) action(b.dataset.act);
-      if (b.id === "close") $("dialog").close();
-      if (b.id === "reload") location.reload();
+      switch (b.id) {
+        case "new":
+        case "first":
+          draft = {};
+          form();
+          break;
+        case "back":
+          form();
+          break;
+        case "preview":
+        case "create":
+        case "confirm":
+          submit(b);
+          break;
+        case "finish":
+          action("finish");
+          break;
+        case "close":
+          $("dialog").close();
+          break;
+        case "reload":
+          refresh(true);
+          break;
+        case "copyNow":
+        case "copy":
+          copy(promptText());
+          break;
+        case "copyReport":
+          copy(data.handoff);
+          break;
+        case "handoff":
+          modal(
+            "交接记录",
+            "<pre>" + html(data.handoff || state.request) + "</pre>",
+            data.handoff ? primary("copyReport", "复制记录", "copy") : "",
+          );
+          break;
+        case "pending":
+        case "all":
+          filtered = b.id === "pending";
+          show("overview");
+          break;
+      }
     });
-    window.onhashchange = () =>
-      show(Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : "overview");
+    window.onhashchange = () => show(current());
     window.onresize = draw;
+    sync();
     window.onhashchange();
+    if (token) {
+      setInterval(() => refresh(), 3000);
+      document.addEventListener("visibilitychange", () => refresh());
+    }
   </script>
 </html>

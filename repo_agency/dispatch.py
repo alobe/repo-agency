@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from . import iteration as it, runtimes, team
+from . import activity, iteration as it, runtimes, team
 
 
 def verdict(answer):
@@ -24,7 +24,8 @@ def execute(root, s, p, args):
             from . import native
 
             return native.delegate(root, root, name, prompt, writable, args.timeout)
-        return runtimes.run(runtime, prompt, root, writable=writable, timeout=args.timeout)
+        with activity.tracking(root, s["id"], name, runtime, writable, args.timeout):
+            return runtimes.run(runtime, prompt, root, writable=writable, timeout=args.timeout)
 
     mode = args.stage
     writer, reader = args.runtime, args.review_runtime or args.runtime

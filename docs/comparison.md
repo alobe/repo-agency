@@ -1,5 +1,7 @@
 # 在同一个 SaaS 仓库里，多个 Agent 怎么协作？
 
+> 本研究以 1.0 为基线。1.1 新增本地工作台创建需求及进度跟踪，见[当前用法](../README.md)与[版本评审](review-1.1.md)。
+
 **多智能体研发工作台与编排工具比较** · 2026-12-26 · 公开资料研究与本地执行记录
 
 > **结论**　OpenTeams 已有 Agency 角色与跨工具分工，LoopForge 覆盖从需求到 PR 的自托管流程，gstack 和 BMAD Loop 已有工作树与集成检查。Repo Agency 把风险选角、限定文件的并行实现、下游返工和版本验收放进已有代码目录。本报告对照 24 个产品或组合，并附一轮实际席位计费交付的证据。
@@ -21,7 +23,7 @@
 
 | 产品或组合 | 入口与选角 | 执行与代码边界 | 交接、验收及限制 |
 |---|---|---|---|
-| **Repo Agency 1.0（本次交付）** | 仓库 Skill、CLI、MCP，按风险、路径与历史选角 | 宿主原生子代理或混合 CLI，分批独立工作树 | 文件归属检查、局部返工、候选版本验收、离线与本机工作台 |
+| **Repo Agency 1.0（研究时版本）** | 仓库 Skill、CLI、MCP，按风险、路径与历史选角 | 宿主原生子代理或混合 CLI，分批独立工作树 | 文件归属检查、局部返工、候选版本验收、离线与本机工作台 |
 | [Agency Agents App](https://github.com/msitarzewski/agency-agents-app) | 桌面浏览和选择 Agency 角色 | 为多种工具生成配置 | 记录安装文件与漂移，管理对象是角色配置 |
 | [Agency × Hermes](https://github.com/msitarzewski/agency-agents/blob/da7d0e86cf249f9912e9352c0e882ad52b7d8b54/integrations/hermes/README.md) | 按能力检索、查看、载入 | 通过 Hermes 原生生命周期委派 | 要区分返回角色提示、已派发和最终完成 |
 | [Agency Router](https://github.com/Dream-Fsh/agency-router/blob/df6157915435061d9345066ff6d998c61fa46803/SKILL.md) | Codex Skill 从本地 Agency 库组队 | 宿主并行委派，声明文件归属 | 提示协调者整合、运行验收，依赖宿主执行指令 |

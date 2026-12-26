@@ -6,7 +6,7 @@ import json
 import os
 import tempfile
 import zipfile
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from importlib.resources import files
 from pathlib import Path
 
@@ -96,12 +96,14 @@ def lock(root):
         yield
 
 
-def locate(start):
+def locate(start, *, missing_ok=False):
     for path in (start, *start.parents):
         if safe(path, MANIFEST).is_file():
             return path
         if (path / ".git").exists():
             break
+    if missing_ok:
+        return None
     raise ValueError("当前项目未安装 Repo Agency，请先运行 init。")
 
 
@@ -112,14 +114,26 @@ def skill_path(host):
 def install(root, hosts, dry=False, upgrade=False):
     if not root.is_dir():
         raise ValueError("目标必须是已存在的项目目录。")
-    prior = {"managed": {}, "hosts": []}
-    exists = safe(root, MANIFEST).exists()
-    if exists:
+    prior = None
+    if safe(root, MANIFEST).exists():
         prior = read(root, MANIFEST)
-        if prior.get("tool") != "repo-agency":
+        if not isinstance(prior, dict) or prior.get("tool") != "repo-agency":
             raise ValueError("已有其他工具的 .agency/installation.json")
     elif safe(root, ".agency").exists() and any((root / ".agency").iterdir()):
         raise ValueError("已有非空 .agency 目录，未改动。")
+    # Creating the lock writes under .agency. Never do so for previews, first
+    # installations or a directory that belongs to another tool.
+    existing_write = prior is not None and not dry
+    with lock(root) if existing_write else nullcontext():
+        if existing_write and prior != read(root, MANIFEST):
+            raise ValueError("安装记录已变化，请重新核对后再安装。")
+        return _install(root, hosts, dry, upgrade, prior)
+
+
+def _install(root, hosts, dry, upgrade, prior):
+    exists = prior is not None
+    if not exists:
+        prior = {"managed": {}, "hosts": []}
     hosts = sorted(set(hosts) | set(prior["hosts"]))
     # DSH also discovers .agents/skills. Avoid registering the same Skill twice.
     paths = {skill_path(h) for h in hosts}

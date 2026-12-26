@@ -4,15 +4,99 @@
 [![MIT](https://img.shields.io/badge/license-MIT-087f69)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/downloads/)
 
-[简体中文](README.md) · **English** · [Releases](https://github.com/alobe/repo-agency/releases/latest) · [Contributing](CONTRIBUTING.md)
+[简体中文](README.md) · **English** · [Website](https://repo-agency.wang-2014.chatgpt.site/) · [Releases](https://github.com/alobe/repo-agency/releases/latest) · [Examples](examples/README.md) · [1.1 review in Chinese](docs/review-1.1.md)
 
-Coordinate coding agents inside an existing repository. Repo Agency plans tasks from file dependencies, assigns specialist roles and runs independent edits in disposable Git worktrees. Reviews and checks refer to the same candidate, including uncommitted changes. A new host can continue the iteration in the same working directory.
+Coordinate Codex, Claude Code, DeepSeek Harness and other agents in an existing repository. Repo Agency selects specialists using the request, file dependencies and actual changes. Independent tasks run in disposable Git worktrees. Reviews and checks apply to the same candidate, including uncommitted changes. Switch hosts and resume in the same working directory.
 
-The CLI runs on the Python 3.10+ standard library. Git is required for parallel writers. The current dashboard, workflow instructions and detailed documentation are primarily in Simplified Chinese.
+**1.1.0** · Python 3.10+ standard library · 284 offline roles · 12 editable risk rules · Local workbench, CLI, project skill and MCP
 
-![A run with two parallel implementation tasks, one downstream test task, three reviews and a final check](docs/assets/dashboard.png)
+![Development, reviews and verification for a multi-tenant seat billing iteration](docs/assets/dashboard.png)
 
-## Run the offline demo
+## Start in your project
+
+Download [repo-agency.pyz](https://github.com/alobe/repo-agency/releases/latest/download/repo-agency.pyz). Run it from your **target project root**, replacing the paths below. On Windows, use `py -3` in place of `python3`.
+
+```sh
+cd /path/to/project
+python3 /path/to/repo-agency.pyz ui
+```
+
+On first use, `ui` installs the project CLI, configuration and host skills. It starts a loopback server on `127.0.0.1` and opens your browser. Subsequent launches reuse the installation. To inspect the proposed files first, run `python3 /path/to/repo-agency.pyz init --dry-run`.
+
+The workbench and detailed documentation are primarily in Simplified Chinese.
+
+1. Choose **新建需求** (New request). Describe the goal, add acceptance criteria and optionally list writable files, one relative path per line. If omitted, Repo Agency suggests files from the project structure or falls back to one writer.
+2. Select **预览分工** (Preview) and review file ownership, dependencies and reviewers. Choose **确认创建** (Create). Changes to code or policy invalidate the preview.
+3. Choose **复制执行指令** (Copy instructions) and send the result to your coding agent in the same project. The workbench records the plan. Creating an iteration makes no model calls or application edits. The host dispatches workers and returns evidence.
+4. Track development, review and verification separately. Open a task for details, reopen it for rework or archive the iteration once it passes. The workbench checks progress markers every three seconds. Refresh manually to rescan local edits.
+
+You can also ask a host with project skills and subagent support directly.
+
+> Use agency-iterate to fix seat billing. Count each active user once per tenant, even across projects. Deny queries by admins of another tenant. Delegate independent changes to native subagents, review the integrated result and run the project checks. Do not call external CLIs, commit or deploy.
+
+## Track and resume
+
+Use the installed CLI in your project. `progress` works while the coordinator holds the project lock. It shows the phase, completion counts, blockers, live workers and suggested next step. `idle` means no iteration has started.
+
+```sh
+python3 .agency/agency.pyz progress
+python3 .agency/agency.pyz progress --json
+python3 .agency/agency.pyz ui --no-open --port 0
+```
+
+The last command prints a local URL on a system-assigned port. Press Ctrl+C to stop the server. `dashboard` exports a self-contained snapshot under `.agency/local/`. Keep this directory private. It contains local history and evidence, which a regular Git clone does not transfer.
+
+## Run an iteration from the CLI
+
+Start here if you haven't already created an iteration. The following example assumes `access.py` and `billing.py` can change independently, with integration tests in `test_service.py`. Everything through `graph` runs offline.
+
+```sh
+python3 .agency/agency.pyz start "Check tenant access and deduplicate billable seats" \
+  --path access.py --path billing.py --path test_service.py \
+  --accept "Reject other tenants' admins" --accept "Count each active user once"
+python3 .agency/agency.pyz plan --preview
+python3 .agency/agency.pyz plan
+python3 .agency/agency.pyz graph
+```
+
+- **Native agents** require the host to start `run all --runtime native --allow-write` in the background and handle `workers`, `worker-brief` and `worker-return` while the coordinator waits. Other hosts can use [MCP](docs/mcp.md).
+- **One writer** can skip `plan` for a small change. Use `brief build` and `record build` for implementation, then `brief ROLE` and `record ROLE --at CANDIDATE` for each independent review. Capture the candidate when review starts. See [manual handoffs](docs/orchestration.md).
+- **External CLIs** can split work across tools. The example below assumes task `t2` handles billing. Confirm IDs with `graph`, check `doctor` and authorize the installed tools before calling them. They can send project data and incur charges.
+
+```sh
+python3 .agency/agency.pyz run all --runtime codex --assign t2=claude \
+  --review-runtime dsh --jobs 2 --allow-write
+```
+
+Inspect `status` and `handoff` after the command exits. Use `reopen t2` to repeat billing and downstream tests while retaining independent results. Run real checks for your project. For a Python unittest project, use the following commands and confirm the expected tests actually ran.
+
+```sh
+python3 .agency/agency.pyz verify --name unit -- python3 -B -m unittest discover -v
+python3 .agency/agency.pyz progress
+python3 .agency/agency.pyz finish
+```
+
+Configure required command arrays in `.agency/config.json` under `checks`. Add `--run-checks --finish` to `run all` or `run reviews` to execute reviewed checks and archive a passing candidate. With no configured checks, run at least one `verify` manually. `finish` archives locally without committing, pushing or deploying.
+
+## Install and upgrade
+
+By default, Codex and DSH share `.agents/skills/agency-iterate` and Claude Code uses `.claude/skills/agency-iterate`. Use `init --host codex`, `claude` or `dsh` for a single host, or `init --host none` for the core CLI alone. A DSH-only installation uses `.dsh/skills/agency-iterate`.
+
+Stop active dispatch before upgrading. Run the **new archive** from its download directory. On an existing installation, `--host none` preserves the selected hosts without adding others.
+
+```sh
+python3 repo-agency.pyz init /path/to/project --upgrade --host none --dry-run
+python3 repo-agency.pyz init /path/to/project --upgrade --host none
+cd /path/to/project
+python3 .agency/agency.pyz --version
+python3 .agency/agency.pyz doctor
+```
+
+Updating a Git checkout leaves installed project copies unchanged. From the updated source root, run `python3 -m repo_agency -C /path/to/project init --upgrade --host none --dry-run`, review and repeat without `--dry-run`. Upgrades preserve configuration, roles, context and history, and stop on edited managed files. Restart the host and recheck active work because the version change invalidates prior acceptance.
+
+Preview removal with `python3 .agency/agency.pyz uninstall --dry-run`. Omit `--dry-run` to remove unmodified managed files and retain local settings and history.
+
+## Try it offline
 
 ```sh
 git clone https://github.com/alobe/repo-agency.git
@@ -21,39 +105,14 @@ python3 tools/build.py
 python3 examples/parallel.py
 ```
 
-The demo creates a temporary Git repository and uses scripted workers. It exercises real worktrees, file integration, regression tests and archiving without model accounts. The [seat service example](examples/seat_service/README.md) includes code from a separate run with native subagents.
+The demo uses scripted workers, a temporary Git project, real file integration and regression tests. No model account is required. The build creates `dist/repo-agency.pyz`. See the [native subagent example](examples/seat_service/README.md) for a separate run.
 
-## Install in an existing project
+## Boundaries and resources
 
-Download `repo-agency.pyz` from [Releases](https://github.com/alobe/repo-agency/releases/latest) or use the file built under `dist/`. From the directory containing the archive, replace the example path with your project root.
+Parallel writers require a Git working tree root with a commit, no submodules, no unresolved conflicts and no symlinks in the snapshot. Worktrees isolate file copies. Processes can still access credentials and the network. Use trusted projects and executors, and keep independent CI and human approvals.
 
-```sh
-python3 repo-agency.pyz init /path/to/project --dry-run
-python3 repo-agency.pyz init /path/to/project
-cd /path/to/project
-python3 .agency/agency.pyz doctor
-```
+[Runtime adapters](docs/runtimes.md) · [Worktrees and recovery](docs/worktrees.md) · [Roles](docs/roles.md) · [Project analysis](docs/insight.md) · [Website source](website/) · [Changelog](CHANGELOG.md)
 
-The installer adds a project-local CLI, editable rules and the `agency-iterate` skill. It preserves existing project instructions. Use `--host none` for the CLI alone or `--host codex`, `--host claude` or `--host dsh` to target one host. For upgrades, run the new archive with `init /path/to/project --upgrade`.
+[Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/alobe/repo-agency/issues/new/choose) · [Security policy](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 
-In a host that supports project skills and subagents, open the project and give the coordinator a concrete task. For example,
-
-> Use agency-iterate to fix seat billing. Count an active user once per tenant, even across projects. Deny queries by admins of another tenant. Delegate independent changes to native subagents, review the integrated result and run the project checks. Do not call external CLIs, commit or deploy.
-
-## How a run works
-
-1. **Plan.** `analyze` reads local project structure. `start` records the baseline and selects reviewers. `plan --preview` shows proposed file ownership and dependencies. Use `plan` to adopt the offline plan or `plan --file -` to supply JSON.
-2. **Execute.** Native mode requires the host to dispatch subagents and return their reports while the coordinator waits. For external CLI mode, explicitly select installed and authorized tools. Codex, Claude Code and DeepSeek Harness can handle different tasks in one graph. This can send project data and incur charges.
-3. **Integrate.** Each task owns a disjoint set of files. Every worker in a batch must succeed and stay within scope before integration. Downstream tasks see the integrated files. Use `reopen TASK_ID` to repeat one task and its dependents.
-4. **Review and verify.** Review the actual diff and run checks with `verify`. `finish` archives a passing candidate locally. The tool does not commit, push or deploy application code.
-5. **Inspect and resume.** Use `status`, `graph` and `handoff` from the same working directory. `dashboard` writes an offline HTML file under `.agency/local/`. `dashboard --serve` starts a loopback management view.
-
-Use trusted code and trusted executors. Git worktrees isolate file copies, but processes can retain access to host credentials and the network. Keep history, prompts and dashboard exports private. The local MCP server exposes 13 read-only tools by default and 7 more coordination tools with `--writable`.
-
-## Documentation and community
-
-[Orchestration](docs/orchestration.md) · [Runtime adapters](docs/runtimes.md) · [Worktrees](docs/worktrees.md) · [MCP](docs/mcp.md) · [Roles](docs/roles.md) · [Changelog](CHANGELOG.md)
-
-[Report an issue](https://github.com/alobe/repo-agency/issues/new/choose) · [Security policy](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
-
-Repo Agency is independently developed under the [MIT license](LICENSE). The 284 bundled role definitions come from [Agency Agents](https://github.com/msitarzewski/agency-agents) under its [original MIT license](repo_agency/data/LICENSE-agency-agents.txt). See [third-party notices](THIRD_PARTY_NOTICES.md).
+Repo Agency is independently developed under the [MIT license](LICENSE). Bundled roles come from [Agency Agents](https://github.com/msitarzewski/agency-agents) under its [original MIT license](repo_agency/data/LICENSE-agency-agents.txt). See [third-party notices](THIRD_PARTY_NOTICES.md).

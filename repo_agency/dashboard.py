@@ -5,10 +5,100 @@ import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 
-from . import insight, iteration as it, memory, native, project, roles, team
+from . import (
+    __version__,
+    activity,
+    insight,
+    iteration as it,
+    memory,
+    native,
+    planner,
+    project,
+    roles,
+    team,
+)
+
+
+def live_workers(root, s):
+    if not s or s.get("closed"):
+        return []
+    return [
+        {"task": x["task"], "writable": x["writable"], "runtime": "native"} for x in native.workers(root)
+    ] + activity.running(root, s["id"])
+
+
+def revision(root):
+    """Detect recorded progress cheaply. Refresh scans source only on demand."""
+    # Directory timestamps also detect short jobs that start and end between polls.
+    files = [it.ACTIVE, project.CONFIG, ".agency/context.md", activity.BASE, native.BASE]
+    stamps = []
+    for name in files:
+        try:
+            stat = project.safe(root, name).stat()
+            stamps.append((stat.st_mtime_ns, stat.st_size, stat.st_ino))
+        except FileNotFoundError:
+            stamps.append(None)
+    requests = [x["id"] for x in native.workers(root)]
+    markers = activity.running(root)
+    return project.digest(project.encode([stamps, requests, markers]))
+
+
+def work_request(root, data):
+    """Create exactly the plan shown, or fail if the preview is no longer valid."""
+    request = data.get("request")
+    if not isinstance(request, str) or not 1 <= len(request.strip()) <= 2000:
+        raise ValueError("请填写 1 至 2000 字需求。")
+
+    def lines(field, maximum):
+        vals = data.get(field, [])
+        if (
+            not isinstance(vals, list)
+            or len(vals) > maximum
+            or any(not isinstance(x, str) or not x.strip() or len(x) > 600 for x in vals)
+        ):
+            raise ValueError("路径或验收条件格式不正确。")
+        return list(dict.fromkeys(x.strip() for x in vals))
+
+    paths = lines("paths", 48)
+    criteria = lines("criteria", 24)
+    with project.lock(root):
+        previous = it.load(root)["id"] if project.safe(root, it.ACTIVE).exists() else None
+        s = it.start(root, request, paths, [], criteria, persist=False)
+        if paths or s["understanding"]["impact"]:
+            proposal = planner.propose(root, s, it.config(root), s["targets"])
+            team.apply(root, s, proposal)
+        p = it.plan(root, s, s["baseline"])
+        version = project.digest(
+            project.encode(
+                [
+                    previous,
+                    p["snapshot"],
+                    p["head"],
+                    p["policy"],
+                    p["reviews"],
+                    s["request"],
+                    s["criteria"],
+                    s.get("tasks", []),
+                    s.get("learning", {}),
+                ]
+            )
+        )
+        if data["action"] == "create":
+            if data.get("preview") != version:
+                raise ValueError("需求、文件或项目规则有变化，请重新预览。")
+            it.save(root, s)
+            return {"ok": True, "iteration": s["id"]}
+        return {
+            "preview": version,
+            "tasks": s.get("tasks", []),
+            "reviews": list(p["reviews"]),
+            "risks": p["risks"],
+            "writer": p["writer"],
+        }
 
 
 def model(root):
+    stamp = revision(root)
     current = {}
     s = it.load(root) if project.safe(root, it.ACTIVE).is_file() else {}
     if s.get("closed"):
@@ -17,13 +107,21 @@ def model(root):
         p = it.plan(root, s)
         current = {"summary": it.overview(s, p), "graph": team.graph(s, p)}
         current["required"] = sorted({it.config(root)["reviewer"], *(r["role"] for r in p["risks"])})
-    history = list(memory.archives(root))
+    from itertools import islice
+
+    history = list(islice(memory.archives(root), 50))
     analysis = insight.analyze(root)
     return {
         "project": root.name,
         "analysis": analysis,
         "current": current,
-        "workers": [{"task": x["task"], "writable": x["writable"]} for x in native.workers(root)],
+        "revision": stamp,
+        "version": __version__,
+        "workers": live_workers(root, s),
+        "started": s.get("started"),
+        "closed_at": s.get("closed_at"),
+        "reason": s.get("reason"),
+        "handoff": (s.get("handoff", "") if not s or s.get("closed") else it.handoff(s, p)),
         "events": s.get("events", []),
         "ratings": s.get("ratings", {}),
         "lessons": s.get("lessons", []),
@@ -82,6 +180,14 @@ def server(root, port):
             return self.headers.get("Host") == self.server.address
 
         def do_GET(self):
+            if self.valid() and self.path in ("/pulse", "/state"):
+                if self.headers.get("X-Agency-Token") != token:
+                    return self.reply(403, b"{}")
+                try:
+                    value = model(root) if self.path == "/state" else {"revision": revision(root)}
+                    return self.reply(200, project.encode(value))
+                except (OSError, ValueError, TypeError, KeyError):
+                    return self.reply(409, b'{"error":"Invalid project state"}')
             if not self.valid() or self.path != "/":
                 return self.reply(404, b"{}")
             try:
@@ -100,16 +206,19 @@ def server(root, port):
                 return self.reply(403, b"{}")
             try:
                 length = int(self.headers.get("Content-Length", 0))
-                if not 0 < length <= 8192:
+                if not 0 < length <= 65536:
                     raise ValueError("非法消息长度")
                 data = json.loads(self.rfile.read(length))
                 command = data["action"]
-                if command not in ("invite", "rate", "learn", "retire", "reopen"):
+                if command in ("preview", "create"):
+                    return self.reply(200, project.encode(work_request(root, data)))
+                if command not in ("invite", "rate", "learn", "retire", "reopen", "finish"):
                     raise ValueError("无此管理操作")
                 opts = ["-C", str(root), command]
                 if command in ("rate", "retire"):
                     opts.append("--reason=" + data["note"])
-                opts.extend(["--", data["value"]])
+                if command != "finish":
+                    opts.extend(["--", data["value"]])
                 if command == "rate":
                     if type(data["score"]) is not int or data["score"] not in range(1, 6):
                         raise ValueError("评分必须是 1 到 5 之间的整数。")
@@ -120,6 +229,10 @@ def server(root, port):
                 args.expected = data["candidate"]
                 if not isinstance(args.expected, str) or not args.expected:
                     raise ValueError("缺少候选标识")
+                if command == "finish":
+                    args.expected_revision = data.get("revision")
+                    if not isinstance(args.expected_revision, str) or not args.expected_revision:
+                        raise ValueError("缺少交接记录版本，请刷新后重新确认。")
                 cli.perform(args)
                 self.reply(200, b'{"ok":true}')
             except (TypeError, SystemExit, KeyError, ValueError, OSError) as exc:
@@ -130,9 +243,14 @@ def server(root, port):
     return httpd
 
 
-def serve(root, port):
+def serve(root, port, open_browser=False):
     with server(root, port) as httpd:
         print("Repo Agency · http://" + httpd.address, flush=True)
+        if open_browser:
+            import webbrowser
+            from threading import Thread
+
+            Thread(target=webbrowser.open, args=("http://" + httpd.address,), daemon=True).start()
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

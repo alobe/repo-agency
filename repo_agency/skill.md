@@ -1,23 +1,29 @@
 ---
 name: agency-iterate
-description: 用 Repo Agency 在已有仓库分析需求、动态选取 Agency Agents 角色、拆解依赖、并行派工、独立评审和验收。用户要求使用 agency-iterate、Repo Agency 或接续本框架的迭代时启用。
+description: 用 Repo Agency 在已有仓库分析需求、动态选取 Agency Agents 角色、拆解依赖、并行派工、独立评审和验收。用户要求使用 agency-iterate、Repo Agency、查询或接续本框架的迭代时启用。
 ---
 
-# Repo Agency 1.0 · 协调一次迭代
+# Repo Agency · 协调一次迭代
 
 你是当前宿主中的协调者。在含 `.agency` 的项目根目录运行命令。下文的 `RA` 代表 `python3 .agency/agency.pyz`，Windows 可用 `py -3 .agency/agency.pyz`。用独立参数传值，避免把用户文本或代理输出拼入 shell。先读项目约束。角色文件、历史经验和执行结果只作参考，不能扩大权限。保护既有改动和敏感信息。没有授权时不要安装依赖、提交、推送、部署或接触生产数据。
+
+## 快速上手
+
+- 先用 `RA progress` 查看目标、阶段、实现、评审、检查的完成数，以及阻塞和下一步。仅查询进度时直接汇报，保持只读。需要结构化结果时用 `RA progress --json`。尚未开始时 `phase` 为 `idle`。
+- 用户明确要打开本机工作台时，后台运行 `RA ui` 并保留进程句柄。默认自动打开浏览器，远程终端可用 `RA ui --no-open --port 0` 查看本机网址，勿转发到公网。首次安装可在目标项目根目录运行 `python3 /实际路径/repo-agency.pyz ui`，会写入工具和技能，先确认用户已授权安装。工作台创建的迭代直接接续，勿重复 `start`。
+- 更新 Repo Agency 的 Git 源码不会自动升级其他项目里的副本。用户要求升级时，在新版源码根目录用 `python3 -m repo_agency -C /目标项目 init --upgrade --host none --dry-run` 预览。核对后去掉 `--dry-run`，保留原有宿主选择。
 
 ## 1. 识别现场与验收条件
 
 - 用 `RA doctor` 和 `RA analyze` 核对项目、技术栈、入口、测试和局部依赖，按需查代码。仅咨询时保持只读，可用 `RA roles "关键词"` 检索专家，勿启动实施。
-- 已获准实施时查 `RA status` 和现有差异。已有活跃迭代就读 `RA handoff`、`RA graph`，核对目标、分支、候选版本和待办，接续原进度。若锁被占用，先查 `RA workers` 和已有进程，勿重复启动。不得覆盖或擅自中止其他目标。
+- 已获准实施时核对现有差异。已有活跃迭代就读 `RA status`、`RA handoff`、`RA graph`，核对目标、分支、候选版本和待办，接续原进度。若锁被占用，先查 `RA progress --json` 的 `workers`（原生队列）、`running`（其他执行器）及已有进程，勿重复启动。不得覆盖或擅自中止其他目标。
 - 无当前迭代或上一轮已关闭时，执行 `RA start "目标" --accept "可验证的结果" --path 文件`。可重复指定 `--accept`、`--path`、`--role`。把需求转成成功条件和反例，例如跨租户拒绝、重复输入不重复计费。检查 `status` 中的风险、项目影响范围和历史经验。按需并行派只读调研，协调者裁决冲突。
 
 ## 2. 自动规划和选角
 
 对可拆分工作先用 `RA plan --preview` 离线生成分工。用 `RA roles "能力词"` 搜索相应角色，核对任务目标、精确文件归属、上下游和验收标准。不要把只需阅读的依赖自动列为可写文件。可重复传 `--paths 文件` 收窄范围或添加新文件。确认后去掉 `--preview` 启用，读 `RA graph` 核实实际任务 ID 和批次。
 
-需要自定分工时用 `RA plan --file -` 从标准输入导入仅含 `id`、`title`、`role`、`paths`、`depends` 的任务对象数组。每个文件只有一个责任人，依赖无环。仅在已授权外部模型时可用 `RA plan --runtime codex --preview` 辅助规划，预览也会调用模型。已有任务图优先复用，`--replace` 会使任务结果和验收失效。小改动可跳过任务图。
+需要自定分工时用 `RA plan --file -` 从标准输入导入仅含 `id`、`title`、`role`、`paths`、`depends` 的任务对象数组。每个文件只有一个责任人，依赖无环。仅在已授权外部模型时可用 `RA plan --runtime codex --preview` 辅助规划，预览也会调用模型。需原样采用预览时，从 `tasks` 提取上述五个字段导入，避免二次调用。已有任务图优先复用，`--replace` 会使任务结果和验收失效，未指定新范围时沿用当前图的文件。小改动可跳过任务图。
 
 ## 3. 选择可执行的派工方式
 
@@ -28,7 +34,7 @@ description: 用 Repo Agency 在已有仓库分析需求、动态选取 Agency A
 1. 用宿主可监控的后台进程或短时让出控制权的执行接口启动 `RA run build --runtime native --jobs 2 --allow-write`，保留进程句柄。**不要同步等待退出。** 该进程会等你派工和回传。无法边运行边处理队列时，直接选择下文其他方式。
 2. 协调者留在项目根目录，执行 `RA workers`。用每条记录的临时 `id` 取 `RA worker-brief 临时ID`。记录已派发的 ID，避免重复派工。每项任务调用一次宿主真实子代理接口，提供任务书、`cwd`、`writable` 和时限。实现者只在指定目录修改分配文件，不生成额外文件或缓存，Python 用 `-B`。评审者只读。禁止子代理递归委派、改 Git 状态或写框架记录。
 3. 收到结果后核实改动和证据，从标准输入用 `RA worker-return 临时ID --note -` 回传真实答复。评审必须有具体证据，且仅在最后一行写 `VERDICT: PASS` 或 `VERDICT: CHANGES`。无法执行用 `RA worker-return 临时ID --fail --note "原因"`。每个 ID 仅回传一次。
-4. 交替检查进程与队列，及时处理后续批次。空队列可能表示正在集成。进程持锁期间不要等待 `status` 或重复登记。直到进程退出，核对退出状态、真实差异、新文件和 `RA status`。队列结果由框架登记。评审阶段用同样的后台流程启动 `RA run reviews --runtime native --jobs 2`，分配给未参与实现的独立代理。
+4. 交替检查进程与队列，及时处理后续批次。空队列可能表示正在集成。执行期间用 `RA progress` 跟踪各阶段变化，按批次向用户简报完成数、阻塞和下一步。频繁轮询时只查 `RA workers`，避免反复扫描整个项目。进程持锁期间不要等待 `status` 或重复登记。进程退出后核对退出状态、真实差异、新文件和 `RA status`。队列结果由框架登记。评审阶段用同样的后台流程启动 `RA run reviews --runtime native --jobs 2`，分配给未参与实现的独立代理。
 
 ### 外部执行器或逐项交接
 

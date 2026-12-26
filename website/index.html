@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Repo Agency · 在代码仓库里组织 AI 研发团队</title>
+    <meta
+      name="description"
+      content="开源的本地多智能体协作工作台。用 Codex、Claude Code 或 DeepSeek Harness 按需求分工，在独立工作树开发，跟踪评审和验收。"
+    />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <header class="wrap">
+      <a class="brand" href="#home"><img width="36" height="36" src="./mark.svg" alt="" />Repo Agency</a>
+      <nav aria-label="Navigation">
+        <a href="#demo" data-en="Try the demo">协作演示</a>
+        <a href="#start" data-en="Get started">安装指南</a>
+        <a href="#faq" data-en="FAQ">常见问题</a>
+      </nav>
+      <div class="tools">
+        <button id="lang" aria-label="Switch to English">EN</button>
+        <a class="github" href="https://github.com/alobe/repo-agency" aria-label="GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M12 .5a11.8 11.8 0 0 0-3.73 23c.6.11.82-.26.82-.57v-2.2c-3.34.72-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.09-.73.09-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.84 2.81 1.31 3.5 1 .1-.77.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.23-3.22-.12-.3-.53-1.52.12-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18a4.64 4.64 0 0 1 1.23 3.22c0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.23v3.26c0 .32.22.69.83.57A11.8 11.8 0 0 0 12 .5Z"
+            />
+          </svg>
+          <span>GitHub</span></a
+        >
+      </div>
+    </header>
+    <main id="home">
+      <section class="wrap hero">
+        <div class="lead">
+          <a class="release" href="https://github.com/alobe/repo-agency/releases/latest"
+            ><span class="pin"></span>v1.1.0 <span data-en="Local workbench">本地协作工作台</span></a
+          >
+          <h1>
+            <span data-en="One request.">一个需求，</span><br /><em data-en="A team of AI agents."
+              >一支 AI 研发团队。</em
+            >
+          </h1>
+          <p
+            data-en="Use Codex, Claude Code or DeepSeek Harness in your own repository. Give each agent a clear scope and track code, reviews and checks in one place."
+          >
+            在现有仓库里，把需求交给 Codex、Claude Code 或 DeepSeek
+            Harness。让多个助手分工开发，随时看清谁在做、卡在哪、还差哪些验收。
+          </p>
+          <div class="buttons">
+            <a class="btn primary" href="#start"><span data-en="Get started">开始使用</span></a>
+            <a class="btn" href="#demo"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M7 4.5 19 12 7 19.5Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  fill="none"
+                  stroke-linejoin="round"
+                /></svg
+              ><span data-en="Explore the demo">体验协作演示</span></a
+            >
+          </div>
+          <div class="facts">
+            <span data-en="MIT licensed">MIT 开源</span><i></i>Python 3.10+<i></i
+            ><span data-en="284 offline roles">284 个离线角色</span>
+          </div>
+        </div>
+        <img
+          class="art"
+          width="680"
+          height="540"
+          src="./network.svg"
+          alt="Repo Agency"
+          fetchpriority="high"
+        />
+      </section>
+      <section id="demo">
+        <div class="wrap">
+          <div class="demo-title">
+            <div>
+              <div class="kicker">WORKFLOW</div>
+              <h2 data-en="Follow one change from start to finish">一个需求，怎么一起做完？</h2>
+            </div>
+            <p data-en="Try the steps with sample data. This demo has no access to your repository.">
+              切换下方阶段，看看分工和进度如何变化。<br />演示使用示例数据，不读取你的仓库。
+            </p>
+          </div>
+          <div class="story">
+            <div class="scene">
+              <div class="tabs" id="phases" role="group" aria-label="Workflow">
+                <button aria-pressed="false" data-en="Plan">分工</button>
+                <button aria-pressed="true" data-en="Build">开发</button>
+                <button aria-pressed="false" data-en="Review">评审</button>
+                <button aria-pressed="false" data-en="Rework">返工</button>
+                <button aria-pressed="false" data-en="Verify">验收</button>
+              </div>
+              <div aria-live="polite">
+                <h3 id="story-title" data-en="Two tasks can start together">权限和计费，可以同时开发</h3>
+                <p
+                  id="story-text"
+                  data-en="Two agents work on separate files in isolated Git worktrees. Integration tests wait for both changes."
+                >
+                  两位助手各自在独立的 Git
+                  工作树里修改文件。权限和计费互不依赖，等两边都完成，再跑集成测试。
+                </p>
+              </div>
+              <button id="next" class="btn" data-en="Next stage">下一阶段</button>
+              <a
+                class="textlink"
+                href="https://github.com/alobe/repo-agency/tree/main/examples/seat_service"
+                data-en="View example code"
+                >查看案例源码</a
+              >
+            </div>
+            <div class="board">
+              <div class="bar">
+                <img src="./mark.svg" alt="" width="24" height="24" /><strong>seat-service</strong
+                ><span>/</span><span data-en="Progress">需求进度</span>
+              </div>
+              <div class="inside">
+                <h3 data-en="Count active seats once per tenant">按租户统计有效席位，避免重复计费</h3>
+                <div id="meters" class="meters"></div>
+                <div id="tasks"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="wrap install" id="start">
+        <div>
+          <div class="kicker">GET STARTED</div>
+          <h2 data-en="Start in your repository">在自己的项目里试试</h2>
+          <p
+            data-en="Download the standalone Python app. Use Python 3.10+ and Git. Parallel worktrees require a repository with a commit."
+          >
+            下载单文件程序，准备好 Python 3.10+ 和 Git。并行工作树需要仓库里已有提交。
+          </p>
+          <a
+            class="btn primary"
+            href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency.pyz"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"
+                stroke="currentColor"
+                stroke-width="2"
+                fill="none"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              /></svg
+            ><span data-en="Download repo-agency.pyz">下载 repo-agency.pyz</span></a
+          >
+          <a
+            href="https://github.com/alobe/repo-agency/releases/latest"
+            class="textlink"
+            data-en="Release notes and checksums"
+            >版本说明与校验值</a
+          >
+        </div>
+        <div class="steps">
+          <h3 data-en="Open a terminal at your project root">在目标项目根目录打开终端</h3>
+          <p
+            data-en="Run the command below. Adjust the path if you saved the file outside Downloads. The first run installs project files and opens the local workbench."
+          >
+            下载后运行下方命令。如果文件不在下载目录，请替换路径。首次运行会安装项目工具和技能，并打开本机工作台。
+          </p>
+          <div class="terminal">
+            <div class="term-head">
+              <div id="platform" role="group" aria-label="Operating system">
+                <button aria-pressed="true">macOS / Linux</button
+                ><button aria-pressed="false">Windows</button>
+              </div>
+              <button id="copy" data-en="Copy">复制命令</button>
+            </div>
+            <code id="cmd">python3 ~/Downloads/repo-agency.pyz ui</code>
+          </div>
+          <h3 data-en="Preview the plan, then send it to your coding agent">
+            在工作台建需求，再交给编程工具
+          </h3>
+          <p
+            data-en="Select New request, add acceptance criteria and preview who can edit each file. Confirm the plan and copy the instruction into the coding tool opened in this project. Return to the workbench to follow reviews and checks."
+          >
+            点击“新建需求”，写下目标和验收条件。预览分工，确认每个人能改哪些文件。创建后，把“复制执行指令”得到的内容发给同一项目里的编程工具，回工作台看进展。
+          </p>
+          <a
+            id="guide"
+            class="textlink"
+            href="https://github.com/alobe/repo-agency/blob/main/README.md"
+            data-en="Full setup and upgrade guide"
+            >完整安装与升级说明</a
+          >
+        </div>
+      </section>
+      <section id="faq">
+        <div class="wrap faq">
+          <div>
+            <div class="kicker">FAQ</div>
+            <h2 data-en="Common questions">常见问题</h2>
+          </div>
+          <div>
+            <details open>
+              <summary data-en="Do I need all three coding tools?">要同时安装三个编程工具吗？</summary>
+              <p
+                data-en="One supported coding tool is enough. The host needs subagent support for native delegation. Other agents can use task briefs or MCP."
+              >
+                选一个就能开始。使用原生子代理时，当前工具要有派发子任务的能力。其他工具也可以通过任务书或
+                MCP 接入。
+              </p>
+            </details>
+            <details>
+              <summary data-en="Does creating a request spend model credits?">
+                新建需求会直接花模型额度吗？
+              </summary>
+              <p
+                data-en="Local planning, role selection and progress tracking call no model. Executing tasks through a coding tool may use your quota or incur charges."
+              >
+                本地预览、选角和查看进度不会调用模型。把指令交给编程工具执行后，费用和额度由所用工具决定。
+              </p>
+            </details>
+            <details>
+              <summary data-en="Where does my code go?">代码会发到这个网站吗？</summary>
+              <p
+                data-en="The workbench runs on 127.0.0.1. This site receives no repository data. A coding tool you authorize may send context to its provider. A worktree isolates file copies, not system access."
+              >
+                工作台仅在本机 127.0.0.1
+                上运行，官网不接收仓库内容。你授权的编程工具可能向服务商发送上下文。工作树只隔离文件副本，请只运行可信工具。
+              </p>
+            </details>
+            <details>
+              <summary data-en="Can I resume in another tool?">换个编程工具，还能接着做吗？</summary>
+              <p
+                data-en="Open the same working directory and ask the new tool to read progress and handoff. Check for active workers before assigning anything again."
+              >
+                在同一工作目录打开新工具，让它查看 progress 和
+                handoff，先确认原任务是否还在运行，再继续。每个工作目录同一时间跟踪一项迭代。
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="#home"><img width="30" height="30" src="./mark.svg" alt="" />Repo Agency</a>
+      <a href="https://github.com/alobe/repo-agency/blob/main/docs/comparison.md" data-en="Comparison"
+        >工具对比</a
+      >
+      <a href="https://github.com/alobe/repo-agency/blob/main/docs/review-1.1.md" data-en="Release review"
+        >版本评审</a
+      >
+      <a href="https://github.com/msitarzewski/agency-agents">Agency Agents</a>
+      <a href="https://github.com/alobe/repo-agency/blob/main/LICENSE">MIT</a>
+    </footer>
+  </body>
+</html>

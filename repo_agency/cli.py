@@ -36,6 +36,18 @@ def parser():
     cli.add_argument("--version", action="version", version=__version__)
     sub = cli.add_subparsers(dest="cmd", required=True)
     add = sub.add_parser
+    ui = add(
+        "ui",
+        help="首次自动安装到当前目录，启动本机工作台并打开浏览器",
+        description=(
+            "在项目根目录首次运行会安装工具及宿主技能。已有安装时直接复用，"
+            "包括从子目录启动。更新源码后请用新版程序运行 init --upgrade。"
+        ),
+    )
+    ui.add_argument("--port", type=int, default=0, help="监听端口，默认 0 由系统选择")
+    ui.add_argument("--no-open", action="store_true", help="只显示本机网址，不打开浏览器")
+    progress = add("progress", help="查看阶段、完成数、阻塞和下一步，执行期间也可用")
+    progress.add_argument("--json", action="store_true", help="输出结构化 JSON")
     init = add("init", help="安装到项目目录，不覆盖已有文件")
     init.add_argument("path", nargs="?", type=Path)
     init.add_argument("--host", choices=[*project.HOSTS, "all", "none"], default="all")
@@ -129,7 +141,34 @@ def perform(args):
         dest = (start / args.path).resolve() if args.path else start
         hosts = list(project.HOSTS) if args.host == "all" else [] if args.host == "none" else [args.host]
         return project.install(dest, hosts, args.dry_run, args.upgrade)
-    root = project.locate(start)
+    if cmd == "ui":
+        from . import dashboard
+
+        if not 0 <= args.port <= 65535:
+            raise ValueError("端口号应在 0–65535 之间。")
+        root = project.locate(start, missing_ok=True)
+        if root is None:
+            project.install(start, list(project.HOSTS))
+            root = start
+        else:
+            manifest = project.read(root, project.MANIFEST)
+            if not isinstance(manifest, dict) or manifest.get("tool") != "repo-agency":
+                raise ValueError("已有其他工具的 .agency/installation.json")
+            it.config(root)
+            if manifest.get("version") != __version__:
+                print(
+                    f"Repo Agency · 工作台版本 {__version__} 与项目安装版本不同。"
+                    "本次未更新项目内的程序或技能。升级时在项目根目录用新版程序执行 "
+                    "init --upgrade --host none --dry-run，核对后移除 --dry-run 重试。",
+                    file=sys.stderr,
+                )
+        return dashboard.serve(root, args.port, open_browser=not args.no_open)
+    root = project.locate(start, missing_ok=cmd == "progress")
+    if cmd == "progress":
+        from . import progress
+
+        report = progress.collect(root)
+        return report if args.json else progress.render(report)
     if cmd in ("workers", "worker-brief", "worker-return"):
         from . import native
 
@@ -194,7 +233,11 @@ def perform(args):
         if cmd == "handoff" and s.get("closed"):
             return s["handoff"]
         it.editable(s)
-        if hasattr(args, "expected") and it.plan(root, s)["candidate"] != args.expected:
+        if (
+            cmd != "finish"
+            and hasattr(args, "expected")
+            and it.plan(root, s)["candidate"] != args.expected
+        ):
             raise ValueError("当前版本发生变化，请刷新工作台。")
         if cmd == "invite":
             if args.role not in s["extra"]:
@@ -224,8 +267,10 @@ def perform(args):
                     sys.stdin.read() if str(args.file) == "-" else args.file.read_text(encoding="utf-8")
                 )
             else:
-                targets = [planner.relative(f) for f in args.paths or s.get("targets", [])]
+                previous = [f for task in s.get("tasks", []) for f in task["paths"]]
+                targets = [planner.relative(f) for f in args.paths or previous or s.get("targets", [])]
                 snap = snapshot.capture(root)
+                planner.check_snapshot(root, targets, snap["files"])
                 prior = it.plan(root, s, snap)["candidate"] if args.runtime else None
                 s["understanding"] = planner.inspect_project(root, s["request"], targets, snap["files"])
                 tasks = planner.propose(root, s, it.config(root), targets, args.runtime)
@@ -241,10 +286,11 @@ def perform(args):
             if cmd == "abandon":
                 return it.abandon_unreadable(root, s, args.reason, error)
             raise
-        if not readonly and not (cmd == "plan" and args.preview):
+        # Preserve observed risk paths before handing work off. Dashboard actions
+        # must only persist once their validation and result construction succeed.
+        handoff = cmd in ("task-brief", "task-record", "brief", "handoff", "record", "run", "verify")
+        if handoff and not readonly and not hasattr(args, "expected"):
             it.save(root, s)
-        if cmd in ("graph", "plan", "reopen"):
-            return team.graph(s, p)
         if cmd == "task-brief":
             return team.brief(root, s, p, args.id)
         if cmd == "task-record":
@@ -284,17 +330,25 @@ def perform(args):
                 argv = argv[1:]
             return it.verify(root, s, args.name, argv, args.timeout, args.replace_command)
         if cmd in ("finish", "abandon"):
+            if cmd == "finish" and hasattr(args, "expected"):
+                from . import dashboard
+
+                # Another review or check can update the handoff without changing code.
+                if p["candidate"] != args.expected or dashboard.revision(root) != args.expected_revision:
+                    raise ValueError("候选版本或交接记录已变化，请刷新后重新确认。")
             it.close(root, s, p, getattr(args, "reason", None))
-        if not readonly:
+            return s["result"]
+        result = team.graph(s, p) if cmd in ("graph", "plan", "reopen") else it.overview(s, p)
+        if not readonly and not (cmd == "plan" and args.preview):
             it.save(root, s)
-        return it.overview(s, p)
+        return result
 
 
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
         result = perform(args)
-        if args.cmd == "mcp" or (args.cmd == "dashboard" and args.serve):
+        if args.cmd in ("mcp", "ui") or (args.cmd == "dashboard" and args.serve):
             return result
         print(result if isinstance(result, str) else json.dumps(result, indent=2, ensure_ascii=False))
         if args.cmd == "verify" and result["outcome"] != "pass":

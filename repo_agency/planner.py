@@ -33,7 +33,8 @@ def check_path(root, name):
     if not isinstance(name, str) or not name or len(name) > 600 or name != name.strip():
         raise ValueError("每项任务必须指定具体相对文件路径。")
     parts = name.split("/")
-    if re.search(r"[\x00-\x1f:*?\[\]\\]", name) or set(p.casefold() for p in parts) & {
+    # Brackets in dynamic routes such as app/[tenant]/page.tsx are literal.
+    if re.search(r"[\x00-\x1f:*?\\]", name) or set(p.casefold() for p in parts) & {
         "",
         ".",
         "..",
@@ -48,6 +49,21 @@ def check_path(root, name):
         raise ValueError(f"非法任务路径 {name!r}")
     if project.safe(root, name).is_dir():
         raise ValueError(f"需要具体文件 {name}，不能分配整个目录。")
+
+
+def check_snapshot(root, paths, files, *, allow_directories=False):
+    """An absent digest may mean a deletion, never an existing unobserved file."""
+    for name in paths:
+        path = project.safe(root, name)
+        if name in files:
+            continue
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            continue  # A new target not yet created, or an actual deletion.
+        if allow_directories and path.is_dir():
+            continue
+        raise ValueError(f"目标未纳入项目快照 {name}，请核对忽略规则和文件路径。")
 
 
 def validate(root, tasks):
