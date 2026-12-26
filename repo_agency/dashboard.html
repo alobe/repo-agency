@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Repo Agency · 迭代工作台</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f7f9;
+      color: #162735;
+      font:
+        14px/1.65 -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        "Noto Sans CJK SC",
+        "Microsoft YaHei",
+        sans-serif;
+      --accent: #037967;
+      --line: #e1e6eb;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      background: white;
+      border: 1px solid #d5dce1;
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-weight: 550;
+    }
+    button:hover {
+      background: #edf8f6;
+      border-color: #91c9c0;
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #47c4b0;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 26px;
+      letter-spacing: -0.55px;
+      line-height: 1.5;
+    }
+    h2 {
+      font-size: 16px;
+    }
+    h3 {
+      font-size: 14px;
+    }
+    p {
+      color: #677784;
+    }
+    small,
+    .sub {
+      font-size: 12px;
+      color: #697884;
+    }
+    code,
+    .mono {
+      font:
+        12px/1.6 ui-monospace,
+        Consolas,
+        monospace;
+    }
+    code {
+      background: #eef1f4;
+      border-radius: 5px;
+      padding: 3px 7px;
+      color: #445969;
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+      flex: none;
+      vertical-align: middle;
+    }
+    aside {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 218px;
+      background: #122531;
+      color: #c0cdd6;
+      display: flex;
+      flex-direction: column;
+      padding: 23px 14px;
+      z-index: 3;
+    }
+    .brand {
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: -0.5px;
+      padding: 0 8px;
+    }
+    .brand svg {
+      width: 31px;
+      height: 31px;
+    }
+    .navhead {
+      font-size: 11px;
+      letter-spacing: 1.6px;
+      color: #8ca6b4;
+      margin: 38px 14px 10px;
+    }
+    nav button {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      background: none;
+      border: 0;
+      width: 100%;
+      padding: 11px 14px;
+      margin: 3px 0;
+      color: #c0d0d9;
+      font-weight: 480;
+      text-align: left;
+    }
+    nav button:hover {
+      background: #203b49;
+    }
+    nav button.active {
+      background: #204d50;
+      color: #9df4da;
+    }
+    aside footer {
+      margin-top: auto;
+      padding: 15px 10px 0;
+      border-top: 1px solid #31505e;
+      font-size: 12px;
+      color: #a3b6bd;
+    }
+    main {
+      margin-left: 218px;
+    }
+    header,
+    .row,
+    .between,
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .between,
+    header {
+      justify-content: space-between;
+    }
+    header {
+      height: 66px;
+      padding: 0 34px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+    header .proj {
+      min-width: 0;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    header strong {
+      margin: 0 10px;
+    }
+    .dim {
+      color: #8b98a3;
+    }
+    section {
+      padding: 29px 34px 50px;
+      max-width: 1530px;
+      margin: auto;
+    }
+    #heading {
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 550;
+      white-space: nowrap;
+      border-radius: 6px;
+      padding: 3px 9px;
+      color: #455b72;
+      background: #eef2f6;
+    }
+    .tag:before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .good {
+      background: #dcf5ed;
+      color: #006c53;
+    }
+    .warn {
+      background: #fff0d9;
+      color: #995407;
+    }
+    .live {
+      background: #e7efff;
+      color: #245bbb;
+    }
+    .bad {
+      background: #ffebeb;
+      color: #ae3434;
+    }
+    .panel,
+    .metrics article {
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      background: #fff;
+      box-shadow: 0 2px 4px #172c3909;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .panel {
+      margin-bottom: 18px;
+    }
+    .pad {
+      padding: 20px 22px;
+    }
+    .panelhead {
+      padding: 17px 21px;
+      border-bottom: 1px solid #ebeff2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .panelhead button,
+    .link {
+      color: var(--accent);
+      background: none;
+      padding: 2px 0;
+      border: none;
+      font-size: 13px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .metrics article {
+      padding: 16px 19px;
+    }
+    .metrics strong {
+      display: block;
+      font-size: 28px;
+      line-height: 1.35;
+      letter-spacing: -0.7px;
+      font-weight: 640;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .metrics strong small {
+      font-size: 15px;
+      color: #8895a1;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+    .metricIcon {
+      height: 32px;
+      width: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+    }
+    .metricIcon svg {
+      width: 17px;
+      height: 17px;
+    }
+    .metrics label {
+      font-size: 13px;
+      color: #576977;
+    }
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1.28fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .muted {
+      color: #596e7c;
+    }
+    .request {
+      background: #f6f9fa;
+      border-left: 3px solid #63b9a9;
+      border-radius: 3px;
+      padding: 10px 15px;
+      color: #3c515e;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    .flow {
+      position: relative;
+      display: flex;
+      justify-content: space-around;
+      gap: 52px;
+      overflow: auto;
+      padding: 22px 25px 28px;
+      background: radial-gradient(#dce4e9 0.8px, transparent 1px) 0 0 / 17px 17px;
+    }
+    .flow > svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+    .lane {
+      display: flex;
+      flex: 1;
+      min-width: 183px;
+      max-width: 305px;
+      flex-direction: column;
+      z-index: 1;
+    }
+    .lane > span {
+      color: #647684;
+      font-size: 12px;
+      font-weight: 550;
+      margin-bottom: 13px;
+      letter-spacing: 0.4px;
+    }
+    .stack {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+    }
+    .node {
+      box-shadow: 0 2px 5px #101f3210;
+      border-radius: 10px;
+      text-align: left;
+      background: white;
+      padding: 12px 13px;
+      width: 100%;
+      border: 1px solid #d4dee5;
+    }
+    .node b,
+    .node small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .node b {
+      font-size: 14px;
+    }
+    .node small {
+      font-weight: 400;
+      margin-top: 4px;
+    }
+    .node .tag {
+      font-size: 11px;
+      padding: 2px 6px;
+    }
+    .node .row {
+      gap: 8px;
+    }
+    .node .between {
+      gap: 4px;
+      min-width: 0;
+    }
+    .line {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      padding: 15px 20px;
+      border-bottom: 1px solid #eff1f3;
+    }
+    .line:last-child {
+      border-bottom: 0;
+    }
+    .line article {
+      min-width: 0;
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+    .line p {
+      font-size: 13px;
+      margin-top: 3px;
+    }
+    .line .tag {
+      margin-top: 2px;
+    }
+    .dot {
+      background: #e3f4ef;
+      color: #04705f;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      font-weight: 650;
+    }
+    .blue {
+      background: #eaf0fc;
+      color: #375fa9;
+    }
+    .purple {
+      background: #eeeaff;
+      color: #6649b6;
+    }
+    .amber {
+      background: #fcf0db;
+      color: #a65f06;
+    }
+    .dimline {
+      position: relative;
+    }
+    .empty {
+      text-align: center;
+      padding: 32px 18px;
+      color: #80919c;
+    }
+    .ellipsis {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    input,
+    select {
+      border: 1px solid #cfdae1;
+      border-radius: 8px;
+      padding: 9px 11px;
+      background: white;
+      max-width: 100%;
+    }
+    #search {
+      width: 52%;
+    }
+    .actions {
+      flex-wrap: wrap;
+    }
+    .actions select {
+      max-width: 280px;
+    }
+    .catalogue {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 12px;
+    }
+    .catalogue article {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      overflow-wrap: anywhere;
+      padding: 17px;
+    }
+    .catalogue p {
+      font-size: 13px;
+      margin: 8px 0 14px;
+    }
+    .catalogue small {
+      font-size: 11px;
+    }
+    .progress {
+      border-radius: 5px;
+      height: 6px;
+      background: #ecf0f3;
+      overflow: hidden;
+      margin-top: 13px;
+    }
+    .progress i {
+      display: block;
+      height: 100%;
+      background: #119982;
+      border-radius: 6px;
+    }
+    dialog {
+      width: min(610px, 93vw);
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      color: inherit;
+      box-shadow: 0 22px 70px #10252e42;
+    }
+    dialog::backdrop {
+      background: #13263670;
+    }
+    dialog pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 55vh;
+      margin: 18px 0;
+      font: inherit;
+      line-height: 1.8;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      flex-wrap: wrap;
+    }
+    .topic {
+      margin: 22px 0 9px;
+    }
+    details {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      overflow-wrap: anywhere;
+    }
+    summary {
+      cursor: pointer;
+    }
+    details p {
+      white-space: pre-wrap;
+      margin-top: 9px;
+    }
+    #msg {
+      font-size: 13px;
+      color: #946119;
+      max-width: 500px;
+    }
+    @media (max-width: 1050px) {
+      aside {
+        width: 176px;
+        padding: 23px 9px;
+      }
+      .brand {
+        font-size: 16px;
+      }
+      main {
+        margin-left: 176px;
+      }
+      section {
+        padding: 24px 20px;
+      }
+      header {
+        padding: 0 20px;
+      }
+      .grid2 {
+        grid-template-columns: 1fr;
+      }
+      .metrics {
+        gap: 10px;
+      }
+      .metrics article {
+        padding: 14px;
+      }
+      .flow {
+        justify-content: start;
+      }
+    }
+    @media (max-width: 760px) {
+      aside {
+        position: static;
+        width: 100%;
+        padding: 14px 10px 6px;
+      }
+      nav {
+        display: flex;
+        overflow: auto;
+        gap: 4px;
+        margin-top: 7px;
+      }
+      nav button {
+        gap: 6px;
+        white-space: nowrap;
+        padding: 8px;
+        font-size: 13px;
+      }
+      .navhead,
+      aside footer {
+        display: none;
+      }
+      main {
+        margin: 0;
+      }
+      header {
+        height: 55px;
+        padding: 0 14px;
+      }
+      .metrics {
+        grid-template-columns: 1fr 1fr;
+      }
+      section {
+        padding: 20px 13px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      .grid2 {
+        gap: 0;
+      }
+      .pad,
+      .line,
+      .panelhead {
+        padding: 14px;
+      }
+      #search {
+        width: 100%;
+      }
+      .actions select {
+        max-width: 100%;
+      }
+      .metrics strong {
+        font-size: 24px;
+      }
+      .flow {
+        gap: 34px;
+        padding: 16px;
+      }
+      .lane {
+        min-width: 165px;
+      }
+      header .tag {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <aside>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M5 24V8l11 6 11-6v16l-11-6z" stroke="#66e5b8" stroke-width="3" />
+        <circle cx="16" cy="16" r="4" fill="#fff" />
+        <circle cx="5" cy="8" r="3" fill="#66e5b8" />
+        <circle cx="27" cy="24" r="3" fill="#66e5b8" /></svg
+      >Repo Agency
+    </div>
+    <div class="navhead">项目工作区</div>
+    <nav></nav>
+    <footer>Repo Agency 1.0<br />本地项目 · 离线资源</footer>
+  </aside>
+  <main>
+    <header>
+      <div class="proj" id="crumb"></div>
+      <div id="mode" class="row"></div>
+    </header>
+    <section>
+      <div class="between" id="heading"></div>
+      <div id="app"></div>
+    </section>
+  </main>
+  <dialog>
+    <div class="pad">
+      <div class="between">
+        <h2 id="dtitle"></h2>
+        <button id="close">关闭</button>
+      </div>
+      <pre id="body"></pre>
+      <div id="ops" class="actions"></div>
+    </div>
+  </dialog>
+  <script>
+    const data = __STATE__,
+      token = "__TOKEN__";
+    const $ = (s) => document.querySelector(s),
+      html = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+    const icons = {
+      overview: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+      graph: "M3 3h6v6H3zM15 15h6v6h-6zM6 9v9h9M15 3h6v6h-6zM9 6h6",
+      users: "M3 21v-2a6 6 0 0112 0v2M9 11a4 4 0 100-8 4 4 0 000 8M17 4a4 4 0 010 7M18 14a5 5 0 014 5v2",
+      code: "M7 6l-5 6 5 6m10-12 5 6-5 6M14 4l-4 16",
+      check: "M12 2l9 4v6q-1 6-9 10-8-4-9-10V6zM8 12l3 3 5-6",
+      history: "M3 5v6h6M3 11a9 9 0 119 10M12 6v6l4 2",
+      folder: "M3 5h7l3 3h8v12H3z",
+      clock: "M21 12a9 9 0 11-18 0 9 9 0 0118 0M12 6v6l3 2",
+      bolt: "M13 2L4 14h7l-1 8 10-13h-8z",
+      file: "M6 2h8l5 5v15H6zM14 2v6h5M9 13h7M9 17h7",
+    };
+    const icon = (id) =>
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+      icons[id] +
+      '"/></svg>';
+    const pages = {
+      overview: "迭代总览",
+      graph: "任务依赖",
+      users: "专家团队",
+      check: "评审与验收",
+      code: "项目分析",
+      history: "历史与复盘",
+    };
+    const zh = {
+      done: "完成",
+      finished: "已归档",
+      pass: "通过",
+      changes: "返工",
+      ready: "就绪",
+      pending: "待处理",
+      blocked: "等待依赖",
+      stale: "已失效",
+      fail: "失败",
+      abandoned: "已中止",
+      review: "评审中",
+      build: "开发中",
+      verify: "验证中",
+      running: "执行中",
+    };
+    const good = (x) => ["pass", "done", "finished"].includes(x);
+    const tag = (x) =>
+      '<span class="tag ' +
+      (good(x)
+        ? "good"
+        : ["fail", "changes", "stale"].includes(x)
+          ? "bad"
+          : ["running", "ready", "build", "review", "verify"].includes(x)
+            ? "live"
+            : "") +
+      '">' +
+      html(zh[x] || x) +
+      "</span>";
+    const names = {
+      "engineering-code-reviewer": "代码评审",
+      "engineering-payments-billing-engineer": "计费与支付",
+      "engineering-identity-access-engineer": "身份与权限",
+      "testing-test-automation-engineer": "自动化测试",
+      "engineering-minimal-change-engineer": "实现工程师",
+      "engineering-backend-architect": "后端架构",
+      "engineering-frontend-developer": "前端开发",
+    };
+    const role = (id) => names[id] || data.catalog[id]?.name || id || "未分配";
+    const state = data.current.summary || {},
+      graph = data.current.graph || {},
+      tasks = graph.tasks || [],
+      reviews = Object.entries(state.reviews || {}),
+      checks = Object.entries(state.checks || {}),
+      ana = data.analysis;
+    const canEdit = token && state.iteration && !["finished", "abandoned"].includes(state.phase);
+    const panel = (title, body, action = "") =>
+      '<div class="panel"><div class="panelhead"><h2>' +
+      html(title) +
+      "</h2>" +
+      action +
+      "</div>" +
+      body +
+      "</div>";
+    const line = (title, desc, status = "", glyph = "file") =>
+      '<div class="line"><div class="dot">' +
+      icon(glyph) +
+      "</div><article><h3>" +
+      html(title) +
+      "</h3><p>" +
+      html(desc) +
+      "</p></article>" +
+      (status ? tag(status) : "") +
+      "</div>";
+    const empty = (msg = "暂无记录") => '<div class="empty">' + html(msg) + "</div>";
+    const link = (page, text) => '<button data-page="' + page + '">' + text + " →</button>";
+    const btn = (id, txt) => '<button data-act="' + html(id) + '">' + html(txt) + "</button>";
+    const counts = (arr) => arr.filter((x) => good(x)).length;
+    const entries = Object.entries;
+    function metric(label, value, total, glyph, color) {
+      return (
+        '<article><div class="between"><label>' +
+        label +
+        '</label><div class="metricIcon dot ' +
+        color +
+        '">' +
+        icon(glyph) +
+        "</div></div><strong>" +
+        value +
+        "<small> / " +
+        total +
+        '</small></strong><div class="progress"><i style="width:' +
+        (total ? (value * 100) / total : 0) +
+        '%"></i></div></article>'
+      );
+    }
+    function node(id, label, caption, status, parents) {
+      return (
+        '<button class="node" id="n-' +
+        html(id) +
+        '" data-parents="' +
+        html(parents.join(" ")) +
+        '" data-node="' +
+        html(id) +
+        '"><div class="between"><b>' +
+        html(label) +
+        "</b>" +
+        tag(
+          data.workers.some(
+            (w) =>
+              w.task === (id.startsWith("review_") ? id.slice(7) : id) &&
+              w.writable !== id.startsWith("review_"),
+          )
+            ? "running"
+            : status,
+        ) +
+        "</div><small>" +
+        html(caption) +
+        "</small></button>"
+      );
+    }
+    const lane = (label, nodes) =>
+      '<div class="lane"><span>' + html(label) + '</span><div class="stack">' + nodes + "</div></div>";
+    function flow() {
+      let cols = (graph.waves || [])
+        .map((wave, i) =>
+          lane(
+            "并行组 " + (i + 1),
+            wave
+              .map((key) => {
+                const t = tasks.find((t) => t.id === key);
+                return node(key, role(t.role), t.paths.join(" · "), t.status, t.depends);
+              })
+              .join(""),
+          ),
+        )
+        .join("");
+      if (!cols) cols = lane("实现", node("build", role(state.writer), "实现与回归测试", state.build, []));
+      const leaves = tasks.length
+        ? tasks.filter((t) => !tasks.some((u) => u.depends.includes(t.id))).map((t) => t.id)
+        : ["build"];
+      cols += lane(
+        "独立评审",
+        reviews
+          .map(([id, s]) => node("review_" + id, role(id), data.catalog[id]?.name || id, s, leaves))
+          .join(""),
+      );
+      cols += lane(
+        "项目验收",
+        checks
+          .map(([name, s], i) =>
+            node(
+              "check_" + i,
+              name,
+              "验证命令",
+              s,
+              reviews.map(([k]) => "review_" + k),
+            ),
+          )
+          .join("") || empty("等待执行检查"),
+      );
+      return '<div class="flow"><svg></svg>' + cols + "</div>";
+    }
+    function draw() {
+      const f = $(".flow");
+      if (!f) return;
+      const svg = f.querySelector("svg");
+      svg.style.width = svg.style.height = "0px";
+      svg.style.width = f.scrollWidth + "px";
+      svg.style.height = f.scrollHeight + "px";
+      let paths = "";
+      f.querySelectorAll(".node").forEach((el) =>
+        el.dataset.parents
+          .split(" ")
+          .filter(Boolean)
+          .forEach((id) => {
+            const parent = document.getElementById("n-" + id);
+            if (!parent) return;
+            const x = parent.offsetLeft + parent.offsetWidth,
+              y = parent.offsetTop + parent.offsetHeight / 2,
+              b = el.offsetLeft,
+              c = el.offsetTop + el.offsetHeight / 2;
+            paths +=
+              '<path stroke="#90b7b3" stroke-width="1.4" d="M' +
+              x +
+              " " +
+              y +
+              " C" +
+              (x + b) / 2 +
+              " " +
+              y +
+              " " +
+              (x + b) / 2 +
+              " " +
+              c +
+              " " +
+              b +
+              " " +
+              c +
+              '" fill="none"/><circle cx="' +
+              b +
+              '" cy="' +
+              c +
+              '" r="3" fill="#238d7f"/>';
+          }),
+      );
+      svg.innerHTML = paths;
+    }
+    function eventRows(events) {
+      return (
+        [...events]
+          .reverse()
+          .map(
+            (e) =>
+              "<details><summary>" +
+              html({ build: "实现", task: "任务 " + e.task, review: "评审", verify: "验证" }[e.kind]) +
+              " · " +
+              html(e.name || role(e.role)) +
+              "　" +
+              tag(e.outcome) +
+              " <small>" +
+              html(e.time.slice(11, 19)) +
+              " UTC</small></summary><p>" +
+              html(e.note || e.executable + " · 退出码 " + e.exit) +
+              "</p><code>" +
+              html(e.by || e.executable) +
+              " · " +
+              html(e.candidate.slice(0, 12)) +
+              "</code></details>",
+          )
+          .join("") || empty()
+      );
+    }
+    function show(id) {
+      document
+        .querySelectorAll("nav button")
+        .forEach((b) => b.classList.toggle("active", b.dataset.page === id));
+      $("#heading").style.overflowWrap = "anywhere";
+      $("#heading").innerHTML =
+        '<div><div class="title"><h1>' +
+        pages[id] +
+        "</h1>" +
+        (state.phase ? tag(state.phase) : "") +
+        '</div><p style="margin-top:5px">' +
+        html(state.iteration ? state.request.split(/[。！？]/)[0].slice(0, 74) : "尚未启动迭代") +
+        "</p></div>" +
+        (state.candidate ? "<code>候选 " + html(state.candidate.slice(0, 12)) + "</code>" : "");
+      let result = "";
+      if (id === "overview") {
+        if (!state.iteration)
+          result = panel(
+            "开始一次迭代",
+            line("在项目根目录执行", 'python3 .agency/agency.pyz start "需求描述"', "", "bolt"),
+          );
+        else {
+          const signals = (state.risks || [])
+            .map((r) => line(role(r.role), r.acceptance, state.reviews[r.role], "check"))
+            .join("");
+          result =
+            '<div class="metrics">' +
+            metric(
+              "实现任务",
+              tasks.length ? counts(tasks.map((t) => t.status)) : +good(state.build),
+              tasks.length || 1,
+              "graph",
+              "",
+            ) +
+            metric("独立评审", counts(reviews.map((x) => x[1])), reviews.length, "users", "blue") +
+            metric("验收检查", counts(checks.map((x) => x[1])), checks.length, "check", "purple") +
+            metric(
+              "已归档迭代",
+              data.insights.finished,
+              data.insights.finished +
+                data.insights.abandoned +
+                (canEdit || !["finished", "abandoned"].includes(state.phase) ? 1 : 0),
+              "history",
+              "amber",
+            ) +
+            "</div>";
+          if (state.last_error)
+            result += panel(
+              "上次执行未完成",
+              line("请核对工作区", state.last_error.message, "fail", "bolt"),
+            );
+          result +=
+            panel("协作路径", flow(), link("graph", "查看任务")) +
+            '<div class="grid2">' +
+            panel("风险与验收", signals || empty("未触发专项规则"), link("check", "全部证据")) +
+            panel("最近活动", eventRows(data.events.slice(-5)), link("history", "历史")) +
+            "</div>";
+        }
+      }
+      if (id === "graph")
+        result =
+          panel("任务依赖图", state.iteration ? flow() : empty()) +
+          panel(
+            "变更范围",
+            line("原始需求", state.request || "暂无需求") +
+              tasks
+                .map((t) =>
+                  line(
+                    t.id + " · " + role(t.role),
+                    t.paths.join(" · ") + " ｜ " + (t.depends.join(", ") || "无前置任务"),
+                    t.status,
+                    "graph",
+                  ),
+                )
+                .join("") +
+              (state.changed || []).map((p) => line(p, "相对迭代开始时发生变化", "", "code")).join(""),
+          );
+      if (id === "users") {
+        result =
+          panel(
+            "本轮团队",
+            (!tasks.length && state.writer
+              ? line(role(state.writer), "实现与回归测试", state.build, "code")
+              : "") +
+              tasks
+                .map((t) => line(role(t.role), t.id + " · " + t.paths.join(", "), t.status, "code"))
+                .join("") +
+              reviews.map(([r, s]) => line(role(r), r, s, "users")).join("") +
+              entries(graph.retired || {})
+                .map(([r, n]) => line(role(r), "已退出 · " + n))
+                .join("") || empty(),
+          ) +
+          '<div class="between actions topic"><h2>角色库 · ' +
+          Object.keys(data.catalog).length +
+          '</h2><input id="search" placeholder="按名称、部门、简介或 ID 搜索"></div><div class="catalogue" id="catalogue"></div>';
+      }
+      if (id === "check")
+        result =
+          panel(
+            "验收条件",
+            line("需求", state.request || "暂无需求") +
+              (state.criteria || []).map((x, i) => line("条件 " + (i + 1), x, "", "check")).join("") +
+              (state.risks || [])
+                .map((r) =>
+                  line(
+                    role(r.role),
+                    r.acceptance + " · " + (r.reason || ""),
+                    state.reviews[r.role],
+                    "check",
+                  ),
+                )
+                .join(""),
+          ) +
+          '<div class="grid2">' +
+          panel("独立评审", reviews.map(([r, s]) => line(role(r), r, s, "users")).join("") || empty()) +
+          panel(
+            "验收检查",
+            checks.map(([k, s]) => line(k, "当前候选版本", s, "check")).join("") || empty(),
+          ) +
+          "</div>" +
+          panel("活动记录", eventRows(data.events));
+      if (id === "code")
+        result =
+          '<div class="grid2">' +
+          panel(
+            "项目结构",
+            line(
+              ana.frameworks.join(" · ") || "未识别框架",
+              entries(ana.languages)
+                .map(([n, k]) => n + " " + k)
+                .join(" · "),
+              "",
+              "code",
+            ) + ana.modules.map((m) => line(m.name, m.paths.length + " 个文件", "", "folder")).join(""),
+          ) +
+          panel(
+            "文件依赖 · " + ana.dependencies.length,
+            ana.dependencies
+              .slice(0, 80)
+              .map((d) => line(d.source, "→ " + d.target, "", "graph"))
+              .join("") || empty(),
+          ) +
+          "</div>" +
+          panel(
+            "检测到的检查命令",
+            ana.checks.map((c) => line(c.join(" "), "需审阅后显式执行", "", "check")).join("") || empty(),
+          );
+      if (id === "history")
+        result =
+          (state.iteration && !["finished", "abandoned"].includes(state.phase)
+            ? panel(
+                "本轮经验",
+                data.lessons.map((x) => line(x, "归档后可供同类任务引用", "", "bolt")).join("") || empty(),
+                canEdit ? btn("learn", "记录经验") : "",
+              )
+            : "") +
+          panel(
+            "迭代记录",
+            data.history
+              .map(
+                (h) =>
+                  "<details><summary>" +
+                  html(h.overview.request.slice(0, 70)) +
+                  "　" +
+                  tag(h.overview.phase) +
+                  "</summary><p>" +
+                  html(h.id + " · " + h.time) +
+                  "</p>" +
+                  eventRows(h.events) +
+                  "</details>",
+              )
+              .join("") || empty(),
+          ) +
+          '<div class="grid2">' +
+          panel(
+            "复盘经验",
+            data.insights.lessons.map((e) => line(e.note, e.tags.join(" · "), "", "bolt")).join("") ||
+              empty(),
+          ) +
+          panel(
+            "角色表现",
+            entries(data.insights.roles)
+              .map(([k, v]) =>
+                line(
+                  role(k),
+                  "任务 " +
+                    v.tasks +
+                    " · 评审 " +
+                    v.reviews +
+                    " · 要求返工 " +
+                    v.changes +
+                    " · 实现 " +
+                    v.builds +
+                    " · 评分 " +
+                    (v.mean || "未评"),
+                  "",
+                  "users",
+                ),
+              )
+              .join("") || empty(),
+          ) +
+          "</div>";
+      $("#app").innerHTML = result;
+      if ($("#search")) {
+        $("#search").oninput = roster;
+        roster();
+      }
+      requestAnimationFrame(draw);
+    }
+    function roster() {
+      const query = $("#search").value.toLowerCase();
+      $("#catalogue").innerHTML =
+        entries(data.catalog)
+          .filter(([k, v]) =>
+            (role(k) + " " + k + " " + v.name + " " + v.description + " " + v.division)
+              .toLowerCase()
+              .includes(query),
+          )
+          .map(
+            ([k, v]) =>
+              "<article><small>" +
+              html(v.division) +
+              "</small><h3>" +
+              html(v.name) +
+              "</h3><p>" +
+              html(v.description) +
+              "</p><code>" +
+              html(k) +
+              "</code>" +
+              (canEdit
+                ? '<div class="actions topic">' +
+                  ((data.current.required || []).includes(k)
+                    ? tag("必审")
+                    : k in state.reviews
+                      ? btn("retire:" + k, "退出")
+                      : btn("invite:" + k, "加入")) +
+                  (data.events.some((e) => e.role === k)
+                    ? btn("rate:" + k, data.ratings[k] ? data.ratings[k].score + " 分 · 修改评分" : "评分")
+                    : "") +
+                  "</div>"
+                : "") +
+              "</article>",
+          )
+          .join("") || empty("无匹配角色");
+    }
+    function openNode(k) {
+      const t = tasks.find((t) => t.id === k);
+      const key = k.startsWith("review_") ? k.slice(7) : k;
+      const e = data.events
+        .filter((x) =>
+          t
+            ? x.task === k
+            : k === "build"
+              ? x.kind === "build"
+              : k.startsWith("check_")
+                ? x.name === checks[Number(k.slice(6))][0]
+                : x.kind === "review" && x.role === key,
+        )
+        .at(-1);
+      $("#dtitle").textContent = t
+        ? role(t.role)
+        : k === "build"
+          ? "实现说明"
+          : k.startsWith("check_")
+            ? "验证记录"
+            : role(key);
+      $("#body").textContent =
+        [
+          t?.title,
+          t?.paths.join(" · "),
+          t?.depends.length ? "依赖 " + t.depends.join("、") : "",
+          ...(state.risks || []).filter((x) => x.role === key).map((x) => x.acceptance),
+          e?.note,
+          e?.executable ? "执行程序 " + e.executable + " · 退出码 " + e.exit : "",
+          e?.time,
+          e?.candidate,
+        ]
+          .filter(Boolean)
+          .join("\n\n") || "等待记录";
+      $("#ops").innerHTML = canEdit && t ? btn("reopen:" + t.id, "重开此任务及下游") : "";
+      $("dialog").showModal();
+    }
+    async function action(value) {
+      const [act, k] = value.split(":");
+      let body = { action: act, value: k, candidate: state.candidate };
+      if (!canEdit) return;
+      if (act === "rate") {
+        body.score = Number(prompt("评分 1–5"));
+        if (!Number.isInteger(body.score) || body.score < 1 || body.score > 5) return;
+      }
+      if (act === "retire" || act === "rate") body.note = prompt("填写依据");
+      if (act === "learn") body.value = prompt("填写可用于同类任务的经验，勿填写敏感数据。");
+      if (
+        !body.value ||
+        body.note === null ||
+        !confirm("确认更新当前迭代？调整任务或角色会让相关证据失效。")
+      )
+        return;
+      try {
+        const res = await fetch("/manage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Agency-Token": token },
+          body: JSON.stringify(body),
+        });
+        const status = await res.json();
+        if (!res.ok) throw Error(status.error);
+        location.reload();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+    $("nav").innerHTML = entries(pages)
+      .map(([id, n]) => '<button data-page="' + id + '">' + icon(id) + n + "</button>")
+      .join("");
+    $("#crumb").innerHTML =
+      icon("folder") +
+      "<strong>" +
+      html(data.project) +
+      '</strong><span class="dim"> /　' +
+      html(state.iteration || "工作区") +
+      "</span>";
+    $("#mode").innerHTML =
+      (token ? '<button id="reload">刷新</button>' : "") +
+      '<span class="tag ' +
+      (token ? "good" : "") +
+      '">' +
+      (token ? "本地连接" : "离线快照") +
+      "</span>";
+    document.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      if (b.dataset.page) {
+        location.hash = b.dataset.page;
+        show(b.dataset.page);
+      }
+      if (b.dataset.node) openNode(b.dataset.node);
+      if (b.dataset.act) action(b.dataset.act);
+      if (b.id === "close") $("dialog").close();
+      if (b.id === "reload") location.reload();
+    });
+    window.onhashchange = () =>
+      show(Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : "overview");
+    window.onresize = draw;
+    window.onhashchange();
+  </script>
+</html>

@@ -99,7 +99,7 @@ def _execute(name, executable, prompt, root, writable, timeout):
     with tempfile.TemporaryFile() as source, tempfile.TemporaryFile() as output:
         source.write(prompt.encode("utf-8"))
         source.seek(0)
-        env = os.environ.copy()
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         if name == "dsh":
             env["DSH_PERMISSION_MODE"] = "workspace-write" if writable else "read-only"
         proc = subprocess.Popen(

@@ -3,7 +3,7 @@
     "id": "identity",
     "role": "engineering-identity-access-engineer",
     "keywords": ["租户", "权限", "越权", "鉴权", "授权", "登录", "单点登录", "访问控制", "角色管理", "tenant", "tenants", "multitenant", "auth", "authentication", "authorization", "login", "sign in", "single sign on", "permission", "permissions", "access control", "rbac", "sso", "scim", "saml", "oauth", "oauth2"],
-    "paths": ["**/auth/*", "**/auth.*", "**/auth_*", "**/auth-*", "**/authorization.*", "**/permissions/*", "**/permissions.*", "**/rbac/*", "**/rbac.*", "**/tenant.*", "**/tenant_*", "**/tenants/*", "**/identity/*"],
+    "paths": ["**/auth/*", "**/auth.*", "**/auth_*", "**/auth-*", "**/authorization.*", "**/access.*", "**/access_control.*", "**/permissions/*", "**/permissions.*", "**/rbac/*", "**/rbac.*", "**/tenant.*", "**/tenant_*", "**/tenants/*", "**/identity/*"],
     "acceptance": "验证有效身份的正常路径和未授权访问被拒绝的反例。涉及租户时包含跨租户访问。"
   },
   {

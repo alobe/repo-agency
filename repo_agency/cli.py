@@ -1,12 +1,24 @@
 """Terminal interface, also suitable for scripted use."""
 
 import argparse
+from contextlib import nullcontext
 import json
 import subprocess
 import sys
 from pathlib import Path
 
-from . import __version__, dispatch, iteration as it, project, roles, runtimes, snapshot
+from . import (
+    __version__,
+    dispatch,
+    iteration as it,
+    memory,
+    planner,
+    project,
+    roles,
+    runtimes,
+    snapshot,
+    team,
+)
 
 
 def positive(x):
@@ -30,6 +42,41 @@ def parser():
     init.add_argument("--dry-run", action="store_true")
     init.add_argument("--upgrade", action="store_true", help="更新未被手动修改的托管文件")
     add("uninstall", help="只移除未被修改的工具和 Skill").add_argument("--dry-run", action="store_true")
+    add("workers", help="列出执行中的原生任务和工作区")
+    add("worker-brief", help="读取原生任务指令").add_argument("id")
+    respond = add("worker-return", help="向等待中的协调进程返回任务证据")
+    respond.add_argument("id")
+    respond.add_argument("--note", required=True)
+    respond.add_argument("--fail", action="store_true")
+    add("analyze", help="读取语言、技术栈、业务模块、依赖和可能的检查")
+    add("insights", help="统计历史角色表现、返工与复盘经验")
+    add("graph", help="展示任务图、依赖和可执行任务")
+    plan = add("plan", help="拆解需求并启用任务图")
+    source = plan.add_mutually_exclusive_group()
+    source.add_argument("--file", type=Path, help="包含任务数组的 JSON 文件，- 读取标准输入")
+    source.add_argument("--runtime", choices=list(project.HOSTS), help="显式使用本机只读模型规划")
+    plan.add_argument("--paths", action="append", default=[], help="分配的精确可写路径，可重复")
+    plan.add_argument("--replace", action="store_true", help="替换现有任务图并作废关联证据")
+    plan.add_argument("--preview", action="store_true", help="仅查看结果")
+    add("task-brief", help="生成图中一项任务的独立指令").add_argument("id")
+    task = add("task-record", help="登记人工或原生子代理完成的一项任务")
+    task.add_argument("id")
+    task.add_argument("--by", required=True)
+    task.add_argument("--note", required=True)
+    task.add_argument("--at", required=True)
+    add("reopen", help="重做任务及所有下游任务").add_argument("id")
+    retire = add("retire", help="退出非强制评审角色")
+    retire.add_argument("role")
+    retire.add_argument("--reason", required=True)
+    rate = add("rate", help="评价本轮实际参与的角色")
+    rate.add_argument("role")
+    rate.add_argument("score", type=int, choices=range(1, 6))
+    rate.add_argument("--reason", required=True)
+    add("learn", help="记录可传入同类任务的经验").add_argument("note")
+    add("mcp", help="通过标准输入输出提供 MCP 工具").add_argument("--writable", action="store_true")
+    dashboard = add("dashboard", help="导出离线工作台，或在本机启动管理界面")
+    dashboard.add_argument("--serve", action="store_true", help="仅监听本机")
+    dashboard.add_argument("--port", type=int, default=0)
     add("doctor", help="本地检查配置和可用 CLI，不发送请求")
     search = add("roles", help="在离线角色目录中检索")
     search.add_argument("query", nargs="?", default="")
@@ -55,8 +102,11 @@ def parser():
     record.add_argument("--changes", action="store_true", help="评审要求返工")
     run = add("run", help="显式调用本机 CLI。默认仅执行待办评审")
     run.add_argument("stage", choices=["build", "reviews", "all"], default="reviews", nargs="?")
-    run.add_argument("--runtime", choices=list(project.HOSTS), required=True)
-    run.add_argument("--review-runtime", choices=list(project.HOSTS), help="改用另一 CLI 评审")
+    run.add_argument("--runtime", choices=[*project.HOSTS, "native"], required=True)
+    run.add_argument("--review-runtime", choices=[*project.HOSTS, "native"], help="改用另一 CLI 评审")
+    run.add_argument("--assign", action="append", default=[], help="图中任务的执行器覆盖，如 t1=codex")
+    run.add_argument("--run-checks", action="store_true", help="依次执行已审阅的项目配置检查")
+    run.add_argument("--finish", action="store_true", help="验证通过后归档")
     run.add_argument("--allow-write", action="store_true")
     run.add_argument("--jobs", type=int, choices=range(1, 5), default=2)
     run.add_argument("--timeout", type=positive, default=600)
@@ -80,6 +130,34 @@ def perform(args):
         hosts = list(project.HOSTS) if args.host == "all" else [] if args.host == "none" else [args.host]
         return project.install(dest, hosts, args.dry_run, args.upgrade)
     root = project.locate(start)
+    if cmd in ("workers", "worker-brief", "worker-return"):
+        from . import native
+
+        if cmd == "workers":
+            return native.workers(root)
+        if cmd == "worker-brief":
+            return native.pending(root, args.id)["prompt"]
+        return native.respond(
+            root, args.id, sys.stdin.read() if args.note == "-" else args.note, args.fail
+        )
+    if cmd == "mcp":
+        from . import mcp
+
+        return mcp.serve(root, writable=args.writable)
+    if cmd == "dashboard":
+        from . import dashboard
+
+        if args.serve:
+            if not 0 <= args.port <= 65535:
+                raise ValueError("端口号应在 0–65535 之间。")
+            return dashboard.serve(root, args.port)
+        return dashboard.export(root)
+    if cmd == "analyze":
+        from . import insight
+
+        return insight.analyze(root)
+    if cmd == "insights":
+        return memory.stats(root)
     if cmd == "uninstall" and args.dry_run:
         return project.uninstall(root, True)
     if cmd == "doctor":
@@ -98,7 +176,8 @@ def perform(args):
         return roles.search(root, args.query, args.limit)
     if cmd == "role":
         return roles.role_body(root, args.id)
-    with project.lock(root):
+    readonly = getattr(args, "read_only", False)
+    with nullcontext() if readonly else project.lock(root):
         if cmd == "uninstall":
             return project.uninstall(root)
         if cmd == "history":
@@ -108,15 +187,72 @@ def perform(args):
             s = it.start(root, args.request, args.path, args.role, args.accept)
         else:
             s = it.load(root)
+        if cmd == "graph" and s.get("closed"):
+            return s.get("graph", s["result"])
         if cmd == "status" and s.get("closed"):
             return s["result"]
         if cmd == "handoff" and s.get("closed"):
             return s["handoff"]
         it.editable(s)
-        if cmd == "invite" and args.role not in s["extra"]:
-            s["extra"].append(args.role)
-        p = it.plan(root, s)
-        it.save(root, s)
+        if hasattr(args, "expected") and it.plan(root, s)["candidate"] != args.expected:
+            raise ValueError("当前版本发生变化，请刷新工作台。")
+        if cmd == "invite":
+            if args.role not in s["extra"]:
+                s["extra"].append(args.role)
+                s["generation"] = s.get("generation", 0) + 1
+            s.get("retired", {}).pop(args.role, None)
+        if cmd == "retire":
+            active = set(s["extra"]) | (set(s.get("adaptive", [])) - set(s.get("retired", {})))
+            if args.role in s["extra"]:
+                s["extra"].remove(args.role)
+            s.setdefault("retired", {})[args.role] = it.required(args.reason)
+            p = it.plan(root, s)
+            if args.role in p["reviews"] or args.role not in active:
+                raise ValueError("只能退出已加入且不属于项目强制评审的角色。")
+            s["generation"] = s.get("generation", 0) + 1
+        if cmd == "rate":
+            memory.rate(s, args.role, args.score, args.reason)
+        if cmd == "learn":
+            s.setdefault("lessons", []).append(it.required(args.note)[:800])
+        if cmd == "plan":
+            if s.get("tasks") and not args.replace:
+                raise ValueError("已有任务图。替换时需指定 --replace，旧评审将失效。")
+            if args.file:
+                if args.paths:
+                    raise ValueError("导入时按 JSON 文件分配路径，不能同时指定 --paths。")
+                tasks = json.loads(
+                    sys.stdin.read() if str(args.file) == "-" else args.file.read_text(encoding="utf-8")
+                )
+            else:
+                targets = [planner.relative(f) for f in args.paths or s.get("targets", [])]
+                snap = snapshot.capture(root)
+                prior = it.plan(root, s, snap)["candidate"] if args.runtime else None
+                s["understanding"] = planner.inspect_project(root, s["request"], targets, snap["files"])
+                tasks = planner.propose(root, s, it.config(root), targets, args.runtime)
+                if prior and prior != it.plan(root, s)["candidate"]:
+                    raise ValueError("模型规划期间工作区或策略发生变化，未采用新任务图。")
+            team.apply(root, s, tasks, args.replace)
+        if cmd == "reopen":
+            team.invalidate(s, args.id)
+            s.pop("last_error", None)
+        try:
+            p = it.plan(root, s)
+        except (ValueError, KeyError, OSError, TypeError) as error:
+            if cmd == "abandon":
+                return it.abandon_unreadable(root, s, args.reason, error)
+            raise
+        if not readonly and not (cmd == "plan" and args.preview):
+            it.save(root, s)
+        if cmd in ("graph", "plan", "reopen"):
+            return team.graph(s, p)
+        if cmd == "task-brief":
+            return team.brief(root, s, p, args.id)
+        if cmd == "task-record":
+            team.record(
+                s, p, args.id, args.by, sys.stdin.read() if args.note == "-" else args.note, args.at
+            )
+            p = team.finalize(root, s)
+            return team.graph(s, p)
         if cmd == "brief":
             return it.brief(root, s, p, args.task)
         if cmd == "handoff":
@@ -125,7 +261,23 @@ def perform(args):
             note = sys.stdin.read() if args.note == "-" else args.note
             it.record(s, p, args.task, args.by, note, args.at, args.changes)
         if cmd == "run":
-            return dispatch.execute(root, s, p, args)
+            if args.run_checks and not p["checks"]:
+                raise ValueError("项目没有配置 checks，不执行。")
+            if args.stage == "build" and (args.finish or args.run_checks):
+                raise ValueError("自动检查及归档只适用于 all 或 reviews。")
+            result = dispatch.execute(root, s, p, args)
+            if args.run_checks:
+                for label, command in p["checks"].items():
+                    if it.plan(root, s)["policy"] != p["policy"]:
+                        raise ValueError("项目策略已变化。")
+                    outcome = it.verify(root, s, label, command, args.timeout)
+                    if outcome["outcome"] != "pass":
+                        raise ValueError(f"检查失败 {label}，见 handoff。")
+                result = it.overview(s, it.plan(root, s))
+            if args.finish:
+                it.close(root, s, it.plan(root, s))
+                result = s["result"]
+            return result
         if cmd == "verify":
             argv = args.command
             if argv[:1] == ["--"]:
@@ -133,7 +285,8 @@ def perform(args):
             return it.verify(root, s, args.name, argv, args.timeout, args.replace_command)
         if cmd in ("finish", "abandon"):
             it.close(root, s, p, getattr(args, "reason", None))
-        it.save(root, s)
+        if not readonly:
+            it.save(root, s)
         return it.overview(s, p)
 
 
@@ -141,6 +294,8 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         result = perform(args)
+        if args.cmd == "mcp" or (args.cmd == "dashboard" and args.serve):
+            return result
         print(result if isinstance(result, str) else json.dumps(result, indent=2, ensure_ascii=False))
         if args.cmd == "verify" and result["outcome"] != "pass":
             return 1

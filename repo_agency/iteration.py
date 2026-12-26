@@ -5,7 +5,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import __version__, roles, snapshot
+from . import __version__, memory, planner, roles, snapshot
 from .project import CONFIG, digest, encode, read, safe, write
 
 ACTIVE = ".agency/local/active.json"
@@ -70,6 +70,7 @@ def start(root, request, paths, extra, criteria):
         old = load(root)
         if not old.get("closed"):
             raise ValueError("存在进行中的迭代。请先 status、finish 或 abandon。")
+    paths = [planner.relative(path) for path in paths]
     for path in paths:
         safe(root, path)
     base = snapshot.capture(root)
@@ -84,6 +85,15 @@ def start(root, request, paths, extra, criteria):
         "paths": sorted(set(paths) | set(base["dirty"])),
         "events": [],
     }
+    cfg = config(root)
+    state["targets"] = list(dict.fromkeys(paths))
+    state["understanding"] = planner.inspect_project(root, request, paths, base["files"])
+    hits = roles.route(request, state["paths"], cfg["rules"])
+    state["learning"] = memory.recall(root, memory.signals(state["paths"], hits))
+    fixed = {cfg["reviewer"], cfg["implementer"], *state["extra"], *(r["role"] for r in hits)}
+    state["adaptive"] = [
+        row["role"] for row in state["learning"]["suggestions"] if row["role"] not in fixed
+    ][:1]
     plan(root, state, base)
     save(root, state)
     return state
@@ -102,16 +112,37 @@ def plan(root, s, snap=None):
         tasks.setdefault(hit["role"], []).append(hit["acceptance"])
     for rid in s["extra"]:
         tasks.setdefault(rid, []).append("从本角色专业角度独立复核需求和改动。")
+    for rid in s.get("adaptive", []):
+        if rid not in s.get("retired", {}) and rid not in tasks:
+            tasks[rid] = ["按相关历史迭代的复盘结论复核本次改动，说明证据。"]
     writer = cfg["implementer"]
-    ids = set(tasks) | {writer}
+    ids = set(tasks) | {writer} | {t["role"] for t in s.get("tasks", [])}
     # Hash all project overrides, even inactive ones. Newly routed bundled roles
     # must not look like policy edits when a writer adds a file.
     local_ids = {path.stem for path in safe(root, ".agency/roles").glob("*.md")}
     sources = {rid: digest(roles.role_body(root, rid).encode()) for rid in ids | local_ids}
     policy = digest(encode([__version__, cfg, context(root), {rid: sources[rid] for rid in local_ids}]))
-    stamp = digest(encode([s["id"], snap["id"], policy, tasks, sources, s["request"]]))
+    from .team import task_states
+
+    positions = task_states(s, snap["files"], policy)
+    stamp = digest(
+        encode(
+            [
+                s["id"],
+                snap["id"],
+                policy,
+                tasks,
+                sources,
+                s["request"],
+                s.get("tasks", []),
+                s.get("generation", 0),
+            ]
+        )
+    )
     return {
         "policy": policy,
+        "task_status": positions,
+        "files": snap["files"],
         "candidate": stamp,
         "snapshot": snap["id"],
         "head": snap["head"],
@@ -150,7 +181,11 @@ def overview(s, p):
     test_status = {k: outcome(checks.get(k)) for k in sorted(set(checks) | set(p["checks"]))}
     if s.get("closed"):
         phase = s["closed"]
-    elif build_status != "done" or "changes" in review_status.values():
+    elif (
+        any(x != "done" for x in p["task_status"].values())
+        or build_status != "done"
+        or "changes" in review_status.values()
+    ):
         phase = "build"
     elif any(x != "pass" for x in review_status.values()):
         phase = "review"
@@ -166,6 +201,11 @@ def overview(s, p):
         "head": p["head"],
         "baseline_head": s["baseline"]["head"],
         "changed": p["changed"],
+        "tasks": p["task_status"],
+        "project": s.get("understanding", {}),
+        "learning": s.get("learning", {}),
+        "retired": s.get("retired", {}),
+        "last_error": s.get("last_error"),
         "paths": s["paths"],
         "risks": p["risks"],
         "writer": p["writer"],
@@ -186,6 +226,8 @@ def brief(root, s, p, task):
     if task != "build" and task not in p["reviews"]:
         raise ValueError("任务不存在，使用 status 查看任务。")
     build = task == "build"
+    if build and s.get("tasks"):
+        raise ValueError("当前使用任务图，请用 task-brief 和 graph 获取各项任务。")
     rid = p["writer"] if build else task
     requirements = (
         list(dict.fromkeys(x for checks in p["reviews"].values() for x in checks))
@@ -206,6 +248,8 @@ def brief(root, s, p, task):
     ]
     payload = {
         "context": context(root),
+        "project": s.get("understanding", {}),
+        "lessons": s.get("learning", {}).get("lessons", []),
         "request": s["request"],
         "role": rid,
         "task": task,
@@ -236,6 +280,10 @@ def record(s, p, task, by, note, at=None, changes=False):
     actor, message = required(by), required(note)
     e = {"time": now(), "candidate": p["candidate"], "by": actor, "note": message[:6000]}
     if task == "build":
+        if at is not None and at != p["candidate"]:
+            raise ValueError("候选已变化，请重新核对当前实现。")
+        if any(x != "done" for x in p["task_status"].values()):
+            raise ValueError("任务图尚有未完成工作，请先核对 graph。")
         if changes:
             raise ValueError("build 不能提交 --changes。")
         e.update(kind="build", role=p["writer"], outcome="done")
@@ -248,7 +296,8 @@ def record(s, p, task, by, note, at=None, changes=False):
             raise ValueError("请先核对代码并记录当前版本的 build。")
         if "changes" in overview(s, p)["reviews"].values() and not changes:
             raise ValueError("已有返工意见。请先修复并重新记录 build。")
-        if last_build(s)["by"].casefold() == actor.casefold():
+        contributors = {v["by"].casefold() for v in s.get("results", {}).values()}
+        if actor.casefold() in contributors | {last_build(s)["by"].casefold()}:
             raise ValueError("评审者需独立于本轮实现者。")
         e.update(kind="review", role=task, outcome="changes" if changes else "pass")
     s["events"].append(e)
@@ -316,6 +365,10 @@ def handoff(s, p):
     for role, criteria in p["reviews"].items():
         lines.append(f"- {role} · {info['reviews'][role]}")
         lines.extend("  - " + item for item in criteria)
+    for task in s.get("tasks", []):
+        lines.append(f"- {task['id']} · {task['title']} · {p['task_status'][task['id']]}")
+    if s.get("lessons"):
+        lines.extend(["## 复盘", *s["lessons"]])
     lines.extend(["## 检查", *[f"- {k} · {v}" for k, v in info["checks"].items()], "## 交接记录"])
     for event in s["events"]:
         label = event.get("role", event.get("name", ""))
@@ -336,9 +389,43 @@ def close(root, s, p, reason=None):
     else:
         s["closed"] = "abandoned"
         s["reason"] = required(reason)
+    s["tags"] = memory.signals(s["paths"], p["risks"])
+    from .team import graph
+
+    s["graph"] = graph(s, p)
     s["closed_at"] = now()
     s["result"] = overview(s, p)
     s["handoff"] = handoff(s, p)
+    archive(root, s)
+
+
+def abandon_unreadable(root, s, reason, error):
+    """Allow an explicit cancellation after deleting a role or breaking project policy."""
+    editable(s)
+    s["reason"] = required(reason)
+    s["closed"] = "abandoned"
+    s["closed_at"] = now()
+    s["result"] = {
+        "iteration": s["id"],
+        "request": s["request"],
+        "phase": "abandoned",
+        "candidate": None,
+        "changed": [],
+        "reviews": {},
+        "checks": {},
+        "tasks": {},
+        "last_error": {"message": str(error)[:400]},
+        "paths": s["paths"],
+    }
+    s["handoff"] = (
+        f"# {s['id']} · abandoned\n\n{s['request']}\n\n{s['reason']}\n\n"
+        f"中止时未能核对项目状态，保留原始事件记录。{str(error)[:400]}"
+    )
+    archive(root, s)
+    return s["result"]
+
+
+def archive(root, s):
     archived = {k: v for k, v in s.items() if k != "baseline"}
     write(root, ".agency/local/history/" + s["id"] + ".json", encode(archived))
     save(root, s)

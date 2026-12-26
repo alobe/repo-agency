@@ -36,7 +36,7 @@ def bundle():
         add("__main__.py", b"from repo_agency.cli import main\nraise SystemExit(main())\n")
         base = files("repo_agency")
         for entry in sorted(base.iterdir(), key=lambda x: x.name):
-            if entry.name.endswith(".py") or entry.name == "skill.md":
+            if entry.name.endswith(".py") or entry.name in {"skill.md", "dashboard.html"}:
                 add("repo_agency/" + entry.name, entry.read_bytes())
         for entry in sorted(base.joinpath("data").iterdir(), key=lambda x: x.name):
             if entry.is_file() and not entry.name.startswith("."):

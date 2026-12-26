@@ -1,19 +1,32 @@
-# 离线演示：多租户席位计费
+# 两个离线演示
 
-在 Linux、macOS 或 WSL 上用 Python 3.10 及以上版本运行。在源码根目录执行以下命令，已有构建产物时可跳过第一行。
+从源码根目录使用 Python 3.10 或更高版本运行。两个示例默认读取 `dist/repo-agency.pyz`。已有构建包时可以跳过构建，或将受信任的 pyz 路径作为脚本的第一个参数。
 
 ```sh
 python3 tools/build.py
+python3 examples/parallel.py
 python3 examples/demo.py
 ```
 
-也可以指定已信任的发布包，例如 `python3 examples/demo.py /path/to/repo-agency.pyz`。
+**两个示例均以脚本模拟实现者和评审者，无需模型账户。** Repo Agency 的派工、文件修改、回归测试和归档会实际执行。示例会创建临时项目并在结束时清理，不会改动当前项目的业务代码。
 
-**Codex 和 Claude 都是脚本模拟的本地进程。** 脚本只给子进程设置临时工具目录作为 `PATH`，不传入真实模型凭据，无需登录或联网。Repo Agency 命令、代码写入和 Python 回归测试均实际执行。演示结束后自动清理临时项目。
+## 多位实现者并行工作
 
-1. 原始计费函数直接返回记录数。3 项测试都能捕获缺陷。
-2. `start` 根据需求选出代码、身份权限和计费评审角色。`run all` 让模拟 Codex 写入预设修复，再由 3 个模拟 Claude 进程分别核对指定代码片段。`verify` 实际运行回归测试。
-3. 脚本故意回退计费函数。此前的实现、评审和测试记录均显示 `stale`，第一次 `finish` 应被拒绝。
-4. 重新实现、评审和验证后，第二次 `finish` 成功，历史记录中只有一次归档。
+[`parallel.py`](parallel.py) 需要 Git。它在临时仓库中建立初始提交，为多租户席位计费自动规划任务，然后启动以下协调命令。
 
-这套演示可以复查命令调度和验收逻辑。真实模型的代码质量、登录状态和权限配置仍需分别验证。
+```sh
+python3 .agency/agency.pyz run all --runtime native --jobs 2 --allow-write --run-checks
+```
+
+1. 模拟宿主领取两个同时就绪的任务，确认它们使用不同的 [Git 工作树](../docs/worktrees.md)，分别修改 `auth.py` 和 `billing.py`。
+2. 集成后，下一位实现者确认已收到两项改动，新增 `test_seats.py`，运行权限和计费测试。
+3. 三位模拟评审者分别在主项目中执行完整测试或专项测试。宿主通过 [`worker-return`](../docs/orchestration.md#使用宿主的原生子代理) 提交报告，协调进程再次运行配置好的单元测试。
+4. 示例登记评分和一条经验，执行 `finish`，最后用 `insights` 核对完成次数、参与角色、评分和复盘记录。
+
+## 单实现者与跨 CLI 评审
+
+[`demo.py`](demo.py) 使用 POSIX 脚本模拟 Codex 和 Claude Code，适用于 Linux、macOS 和 WSL。子进程的 PATH 只指向临时替身目录。
+
+原始实现会触发 3 项回归失败。模拟 Codex 修改主项目的 `billing.py`，3 个模拟 Claude Code 进程核对指定代码片段，随后 `verify` 实际执行测试。脚本故意回退代码，确认实现、评审与检查均显示 `stale`，且首次 `finish` 被拒绝。重新完成一轮验收后，历史中应只有一次成功归档。
+
+两个示例验证本地流程，真实宿主的能力、账户和权限需要另行核对。接入项目可参考[执行器选择](../docs/runtimes.md)和 [MCP 配置](../docs/mcp.md)。
