@@ -7,6 +7,10 @@ name: Build release draft
         description: Existing version tag, for example v1.0.0
         required: true
         type: string
+      verify_only:
+        description: Verify the artifact transfer without creating a release draft
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,7 +55,7 @@ jobs:
           cd dist
           sha256sum repo-agency.pyz repo_agency-*.whl repo-agency-*-source.zip > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-files
           path: dist/
@@ -65,10 +69,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-files
+      - name: Verify downloaded assets
+        run: sha256sum -c SHA256SUMS.txt
       - name: Create a draft with verified assets
+        if: ${{ !inputs.verify_only }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -76,7 +83,6 @@ jobs:
           COMMIT: ${{ needs.build.outputs.commit }}
         run: |
           test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$COMMIT"
-          sha256sum -c SHA256SUMS.txt
           gh release create "$TAG" --verify-tag --draft --title "Repo Agency $TAG" \
             --notes "Built from $COMMIT." repo-agency.pyz "repo_agency-${TAG#v}-py3-none-any.whl" \
             "repo-agency-${TAG#v}-source.zip" SHA256SUMS.txt
