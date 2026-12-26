@@ -6,3 +6,11 @@ dist/
 .venv/
 .pytest_cache/
 .ruff_cache/
+.agency/local/
+.env
+.env.*
+!.env.example
+!.env.sample
+.coverage
+htmlcov/
+.DS_Store

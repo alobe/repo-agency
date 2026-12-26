@@ -39,6 +39,21 @@ class CatalogTests(unittest.TestCase):
                 self.assertTrue(body.strip())
                 self.assertFalse(body.startswith("---\nname:"))
 
+    def test_redistribution_includes_both_license_notices(self):
+        from zipfile import ZipFile
+
+        archive = self.root / "release.pyz"
+        archive.write_bytes(bundle())
+        with ZipFile(archive) as package:
+            self.assertEqual(
+                package.read("repo_agency/data/LICENSE-repo-agency.txt"),
+                (Path(__file__).resolve().parents[1] / "LICENSE").read_bytes(),
+            )
+            self.assertIn(
+                b"AgentLand Contributors",
+                package.read("repo_agency/data/LICENSE-agency-agents.txt"),
+            )
+
     def test_import_from_zip_without_site_packages(self):
         archive = self.root / "offline.pyz"
         archive.write_bytes(bundle())

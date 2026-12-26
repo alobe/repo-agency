@@ -1,5 +1,11 @@
 # Repo Agency
 
+[![CI](https://github.com/alobe/repo-agency/actions/workflows/ci.yml/badge.svg)](https://github.com/alobe/repo-agency/actions/workflows/ci.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-087f69)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/downloads/)
+
+**简体中文** · [English](README.en.md) · [下载发行版](https://github.com/alobe/repo-agency/releases/latest) · [使用示例](examples/README.md) · [参与贡献](CONTRIBUTING.md)
+
 直接在现有 SaaS 项目里组织一次多人研发迭代。协调者从需求、依赖和实际改动中选角色，分配可写文件，为能并行的实现者准备独立工作树。评审和检查都绑定到同一份候选代码。切换 Codex、Claude Code 或 DeepSeek Harness 时，项目内的交接记录保留进度。
 
 **1.0.0** · Python 3.10+ 标准库 · 284 个离线角色 · 12 类可编辑风险规则 · CLI、项目 Skill、MCP 和中文工作台
@@ -13,9 +19,22 @@
 
 查看[24 款外部工具与组合的对照研究](docs/comparison.md)和[原生子代理样例](examples/seat_service/README.md)。
 
+![工作台展示权限和计费任务并行实现，再经集成测试、三项评审与验收](docs/assets/dashboard.png)
+
+## 从源码运行离线示例
+
+只需 Python 3.10+ 和 Git，无需配置模型账号。以下命令创建临时 Git 项目，由脚本模拟代理，实际执行文件集成和测试。
+
+```sh
+git clone https://github.com/alobe/repo-agency.git
+cd repo-agency
+python3 tools/build.py
+python3 examples/parallel.py
+```
+
 ## 安装到已有项目
 
-完整版压缩包内的程序名是 `repo-agency.pyz`。单独下载的文件名包含版本号，执行时使用对应文件名。在程序所在的目录执行下列命令。把示例路径换成目标项目根目录。可先用 `--dry-run` 预览。若拿到的是源码，先运行 `python3 tools/build.py`，生成的文件在 `dist/`。
+从 [GitHub Releases](https://github.com/alobe/repo-agency/releases/latest) 下载 `repo-agency.pyz`，或使用上一步构建的 `dist/repo-agency.pyz`。在程序所在目录运行以下命令，将示例路径换成目标项目根目录。`--dry-run` 只显示预计写入的文件。
 
 ```sh
 python3 repo-agency.pyz init /path/to/project --dry-run
@@ -184,3 +203,9 @@ python3 -B -m unittest discover -v
 [多租户计费演示](examples/README.md)包含模拟 Codex 与 Claude CLI 的单写流程，以及通过原生队列分发三项任务的并行流程。两者都实际改动临时项目并运行检查。源码可选用 `python3 -m pip install .` 安装为 `repo-agency` 命令。使用已下载的 wheel 时可运行 `python3 -m pip install --no-deps /path/to/repo_agency-1.0.0-py3-none-any.whl`。无需同时安装 wheel 和 pyz。
 
 全部内置角色取自 [Agency Agents](https://github.com/msitarzewski/agency-agents/tree/da7d0e86cf249f9912e9352c0e882ad52b7d8b54)，保留上游 [MIT 许可](repo_agency/data/LICENSE-agency-agents.txt)。运行时不下载角色，不会把全部正文送入模型。
+
+## 开源与社区
+
+- [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [安全政策](SECURITY.md) · [版本历史](CHANGELOG.md)
+- [提交问题](https://github.com/alobe/repo-agency/issues/new/choose)时请使用脱敏的最小复现。涉及漏洞请按安全政策私下报告。
+- Repo Agency 采用 [MIT 许可证](LICENSE)。上游角色库的署名、版本和许可见[第三方声明](THIRD_PARTY_NOTICES.md)。本项目由社区独立开发。

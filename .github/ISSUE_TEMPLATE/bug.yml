@@ -1,0 +1,64 @@
+name: 缺陷报告（Bug）
+description: 提供可复现的步骤，说明 Repo Agency 的实际行为与预期有何差异。
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issue 内容公开。请用虚构数据和相对路径复现，删去密钥、客户信息、私有代码和真实任务书。请勿上传 `.agency/local/`、完整日志或工作台快照。安全漏洞请通过维护者提供的私密渠道报告。
+  - type: input
+    id: version
+    attributes:
+      label: Repo Agency 版本
+      description: 可运行 `python3 .agency/agency.pyz --version` 查看。源码版本可填提交号。
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 填写操作系统、Python 版本、安装方式。涉及 Git 或宿主时，请附对应版本。
+      placeholder: "Ubuntu 24.04，Python 3.12，zipapp，Git 2.43"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 出现问题的环节
+      options:
+        - 安装、升级或卸载
+        - 分析、选角或任务规划
+        - 并行工作树与集成
+        - 原生子代理或 CLI 派工
+        - 评审、检查或归档
+        - MCP 或项目 Skill
+        - 工作台
+        - 其他或暂不确定
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 最小复现步骤
+      description: 从示例项目的初始状态开始，列出必要的文件、命令和操作顺序。涉及工作树时请注明有无未提交改动。
+      placeholder: |
+        1. 在临时 Git 项目中创建……
+        2. 执行……
+        3. 查看……
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 如有报错，可附退出码和脱敏后的关键几行。
+    validations:
+      required: true

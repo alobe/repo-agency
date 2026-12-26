@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安装与使用说明
+    url: https://github.com/alobe/repo-agency#readme
+    about: 查看项目安装、角色分工、执行器接入和验收流程。

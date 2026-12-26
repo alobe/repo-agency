@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=66"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,8 +7,25 @@ name = "repo-agency"
 version = "1.0.0"
 description = "Repository-local specialist routing, handoffs and verification for coding agents"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "repo_agency/data/LICENSE-agency-agents.txt"]
+authors = [{name = "Repo Agency contributors"}]
+keywords = ["coding-agents", "multi-agent", "mcp", "git-worktree", "code-review"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development",
+]
 requires-python = ">=3.10"
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/alobe/repo-agency"
+Documentation = "https://github.com/alobe/repo-agency/tree/main/docs"
+Repository = "https://github.com/alobe/repo-agency.git"
+Issues = "https://github.com/alobe/repo-agency/issues"
+Changelog = "https://github.com/alobe/repo-agency/blob/main/CHANGELOG.md"
 
 [project.scripts]
 repo-agency = "repo_agency.cli:main"
