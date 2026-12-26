@@ -1,0 +1,86 @@
+[
+  {
+    "id": "identity",
+    "role": "engineering-identity-access-engineer",
+    "keywords": ["租户", "权限", "越权", "鉴权", "授权", "登录", "单点登录", "访问控制", "角色管理", "tenant", "tenants", "multitenant", "auth", "authentication", "authorization", "login", "sign in", "single sign on", "permission", "permissions", "access control", "rbac", "sso", "scim", "saml", "oauth", "oauth2"],
+    "paths": ["**/auth/*", "**/auth.*", "**/auth_*", "**/auth-*", "**/authorization.*", "**/permissions/*", "**/permissions.*", "**/rbac/*", "**/rbac.*", "**/tenant.*", "**/tenant_*", "**/tenants/*", "**/identity/*"],
+    "acceptance": "验证有效身份的正常路径和未授权访问被拒绝的反例。涉及租户时包含跨租户访问。"
+  },
+  {
+    "id": "billing",
+    "role": "engineering-payments-billing-engineer",
+    "keywords": ["计费", "账单", "订阅", "支付", "退款", "席位", "扣款", "发票", "对账", "billing", "invoice", "invoices", "payment", "payments", "stripe", "subscription", "subscriptions", "refund", "refunds", "seat", "seats", "checkout"],
+    "paths": ["**/billing/*", "**/billing.*", "**/billing_*", "**/payments/*", "**/payments.*", "**/payment.*", "**/payment_*", "**/subscription*.*", "**/subscriptions/*", "**/stripe/*", "**/stripe.*", "**/invoices/*", "**/seat_usage.*"],
+    "acceptance": "用具体样例核对金额或用量边界，验证重复记录或重试不会重复计入。"
+  },
+  {
+    "id": "privacy",
+    "role": "engineering-privacy-engineer",
+    "keywords": ["个人信息", "隐私", "脱敏", "敏感数据", "数据导出", "数据保留", "账户注销", "privacy", "personal data", "pii", "gdpr", "redaction", "data export", "data retention"],
+    "paths": ["**/privacy/*", "**/redaction.*", "**/pii/*", "**/data_export.*"],
+    "acceptance": "核对可见字段、接收者和留存范围，用合成数据验证敏感信息不会意外暴露。"
+  },
+  {
+    "id": "security",
+    "role": "security-appsec-engineer",
+    "keywords": ["安全审查", "安全评审", "密钥", "凭据", "签名校验", "验签", "security review", "api key", "secret", "secrets", "credentials", "signature verification"],
+    "paths": ["**/security/*", "**/credentials.*", "**/secrets/*", "**/signature.*"],
+    "acceptance": "说明受影响的信任边界，用无效输入验证系统可安全拒绝请求且错误信息不泄露凭据。"
+  },
+  {
+    "id": "migration",
+    "role": "engineering-database-reliability-engineer",
+    "keywords": ["数据库迁移", "数据迁移", "数据库表", "表结构", "数据库索引", "回填", "migration", "migrations", "schema change", "database schema", "backfill", "alter table"],
+    "paths": ["**/migrations/*", "**/migrate/*", "**/alembic/versions/*", "**/schema.prisma", "**/schema.sql", "**/db/changelog/*"],
+    "acceptance": "说明新旧数据兼容性、迁移顺序及失败后的恢复方案，在测试数据上核对结果。"
+  },
+  {
+    "id": "api",
+    "role": "engineering-api-platform-engineer",
+    "keywords": ["接口", "api", "限流", "分页", "webhook", "webhooks", "openapi", "rest api", "graphql", "endpoint", "endpoints", "rate limit", "pagination"],
+    "paths": ["**/api/*", "**/api.*", "**/openapi.*", "**/graphql/*", "**/*.graphql", "**/routes/*", "**/routes.*", "**/webhooks/*", "**/webhook.*"],
+    "acceptance": "核对接口输入、输出和错误响应，用正常请求与边界请求验证调用方兼容性。"
+  },
+  {
+    "id": "frontend",
+    "role": "engineering-frontend-developer",
+    "keywords": ["前端", "页面", "表单", "按钮", "弹窗", "界面", "交互", "样式", "frontend", "front end", "ui", "react", "vue", "css", "form", "button", "modal"],
+    "paths": ["**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.css", "**/*.scss", "**/*.html"],
+    "acceptance": "验证主要用户操作和相关边界状态，提供界面或交互测试证据。"
+  },
+  {
+    "id": "i18n",
+    "role": "engineering-i18n-engineer",
+    "keywords": ["国际化", "本地化", "多语言", "翻译", "时区", "i18n", "l10n", "localization", "internationalization", "translation", "timezone", "time zone"],
+    "paths": ["**/i18n/*", "**/locales/*", "**/translations/*", "**/*.po"],
+    "acceptance": "比较目标语言或时区与默认环境的结果，验证缺失配置时的回退行为。"
+  },
+  {
+    "id": "performance",
+    "role": "testing-performance-benchmarker",
+    "keywords": ["性能", "延迟", "吞吐量", "慢查询", "压测", "performance", "latency", "throughput", "benchmark", "slow query", "n+1"],
+    "paths": ["**/benchmarks/*", "**/bench/*", "**/load-tests/*", "**/performance/*"],
+    "acceptance": "在同一负载与数据规模下比较变更前后的关键指标，记录测试环境及测量条件。"
+  },
+  {
+    "id": "delivery",
+    "role": "engineering-devops-automator",
+    "keywords": ["部署", "流水线", "容器化", "持续集成", "deployment", "ci/cd", "github actions", "docker", "dockerfile", "kubernetes", "terraform"],
+    "paths": [".github/workflows/*", ".gitlab-ci.yml", "**/Dockerfile", "**/Dockerfile.*", "**/*.tf", "**/helm/*", "**/k8s/*"],
+    "acceptance": "检查变更后的构建或部署配置，记录本地静态检查结果和回退步骤。"
+  },
+  {
+    "id": "testing",
+    "role": "testing-test-automation-engineer",
+    "keywords": ["自动化测试", "端到端测试", "测试框架", "不稳定测试", "test automation", "e2e", "end to end test", "playwright", "cypress", "flaky test"],
+    "paths": ["**/e2e/*", "**/playwright.config.*", "**/cypress/*", "**/cypress.config.*"],
+    "acceptance": "验证测试能捕获目标回归，记录可重复执行的命令及通过和失败依据。"
+  },
+  {
+    "id": "docs",
+    "role": "engineering-technical-writer",
+    "keywords": ["更新文档", "使用指南", "安装说明", "文档说明", "documentation", "readme", "user guide"],
+    "paths": ["docs/*", "**/README.md"],
+    "acceptance": "核对所改说明、链接和示例与当前实现一致，注明未实际执行的示例。"
+  }
+]

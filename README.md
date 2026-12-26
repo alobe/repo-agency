@@ -1,0 +1,133 @@
+# Repo Agency
+
+在现有项目里组织一轮 AI 研发迭代。你继续使用熟悉的编程工具，仓库保存角色、业务约束、检查规则和本地交接记录。支持 Git 项目和普通代码目录，目标项目无须使用 Python。
+
+**v0.1.0** · Python 3.10+ · 运行只用标准库 · 284 个离线角色 · 12 类可修改的风险规则
+
+## 安装到已有项目
+
+下载 `repo-agency.pyz`，在它所在的目录执行下列命令。把示例路径换成目标项目根目录。可先用 `--dry-run` 预览。若拿到的是源码，先运行 `python3 tools/build.py`，生成的文件在 `dist/`。
+
+```sh
+python3 repo-agency.pyz init /path/to/project --dry-run
+python3 repo-agency.pyz init /path/to/project
+cd /path/to/project
+python3 .agency/agency.pyz doctor
+```
+
+Windows 可把 `python3` 换成 `py -3`。Git 工作区需可调用 Git。无需安装全局包，也不会改写现有的 AGENTS.md、CLAUDE.md、项目依赖或根目录的 .gitignore。遇到同名第三方配置会停止。无网络也可安装、检索、生成任务书和记录本地验证。
+
+在目标目录新开一个能发现项目技能的 Codex、Claude Code 或 DeepSeek Harness 会话，发送这段话即可开始。需要该宿主允许调用工具和子代理。
+
+> 使用 agency-iterate 在当前项目完成一次迭代。修复多租户席位查询，同一用户跨项目只算一次，禁止跨租户访问。按实际改动补选专家，用原生子代理独立评审，运行项目检查并给出交接摘要。不要调用外部 CLI、提交或部署。
+
+将其中的业务目标换成自己的需求。若当前工具没有自动发现技能，可以直接让它阅读项目内的 `.agents/skills/agency-iterate/SKILL.md` 或相应宿主的路径。其他工具只要能读取任务书和返回工作结果，也能用下面的手动流程。
+
+### 安装范围
+
+| 参数 | 实际写入的技能目录 |
+| --- | --- |
+| 默认 `--host all` | `.agents/skills/agency-iterate` 供 Codex、DSH 共用，另写入 `.claude/skills/agency-iterate` |
+| `--host codex` | `.agents/skills/agency-iterate` |
+| `--host claude` | `.claude/skills/agency-iterate` |
+| `--host dsh` | `.dsh/skills/agency-iterate` |
+| `--host none` | 仅安装项目核心，无宿主技能 |
+
+重复安装会保留原有宿主；升级使用新版发布包执行 `init /path/to/project --upgrade`。发生冲突时先核对本地修改。执行 `python3 .agency/agency.pyz uninstall --dry-run` 预览，移除末尾的 `--dry-run` 才实际卸载。仅清理校验值相符的程序与技能，保留手改文件、项目配置、角色、安装记录和本地历史。
+
+## 手动走一轮
+
+所有示例在项目根目录运行。启动一次迭代后，可在同一份工作区中切换宿主。已启动的迭代不必重复 start。
+
+```sh
+python3 .agency/agency.pyz roles "多租户权限" --limit 3
+python3 .agency/agency.pyz start "修复多租户席位计费" --path billing.py \
+  --accept "同一用户在多个项目只计一次" --accept "其他租户的管理员不能查询"
+python3 .agency/agency.pyz status
+python3 .agency/agency.pyz brief build
+```
+
+1. 将 `brief build` 的输出交给一个实现者。目标目录同一时刻只给一个执行者写入。核对它的实际改动后，用 `record build` 登记。可用 `--note -` 从标准输入接收说明。
+2. 再查 `status`，它会根据新增、修改和删除路径重新选人。例如出现数据库迁移脚本后，可能增加数据库可靠性评审。想手动补人可用 `invite testing-api-tester`，变更团队后要重新核对当前候选。
+3. 对 `reviews` 中的每个角色运行 `brief <角色ID>`，交给独立评审者。仅在收到实际结果后登记。把下方示意值替换成实际执行者、证据和评审开始时的完整 `candidate`。评审不通过加 `--changes`，返工后重记 build 和评审。
+
+```sh
+python3 .agency/agency.pyz record build --by "实际实现者" --note "实际变更和未测事项"
+python3 .agency/agency.pyz status
+python3 .agency/agency.pyz brief engineering-code-reviewer
+python3 .agency/agency.pyz record engineering-code-reviewer --by "独立评审者" \
+  --at "评审开始时的candidate" --note "逐项核实的证据"
+```
+
+4. 用实际项目命令运行验证，示例适用于 Python 的 unittest 项目。对 Node 项目可以改为 `verify --name unit -- npm test`。核实测试被发现、没有异常跳过，且覆盖用户要求。每项检查要使用不同的名字。
+5. 在 `status` 显示 `ready` 后调用 `finish`。这只会归档迭代，不会提交、合并或发布代码。
+
+```sh
+python3 .agency/agency.pyz verify --name unit -- python3 -B -m unittest -v
+python3 .agency/agency.pyz status
+python3 .agency/agency.pyz handoff
+python3 .agency/agency.pyz finish
+python3 .agency/agency.pyz history
+```
+
+`handoff` 输出 Markdown，分享前应检查内容。请把重定向得到的报告放在项目外，避免它改变代码快照。若要放弃当前迭代，执行 `abandon "原因"`，会保留代码和历史。
+
+## 用本机 CLI 自动派工
+
+这条路径适合已配置并授权本机工具、明确允许它们读取代码和使用模型额度的用户。先执行 `start`，再选用以下示例之一。每次 CLI 调用会收到任务、项目上下文、相关报告和单份角色正文。操作前请先审阅[运行权限与限制](docs/runtimes.md)。
+
+```sh
+# 由 Codex 实现，Claude Code 只读评审，最多同时两位评审
+python3 .agency/agency.pyz run all --runtime codex --review-runtime claude --allow-write --jobs 2
+
+# 或者，在已有实现记录后让 DSH 执行仍待处理的评审
+python3 .agency/agency.pyz run reviews --runtime dsh
+```
+
+`run all` 只派当前需要的实现和评审，末尾仍须执行本地 `verify` 和 `finish`。单独执行 `run build --runtime codex --allow-write` 会主动重派实现。失败时先检查 `handoff` 和实际修改，再决定重派。没有自动无限重试。各 CLI 需要分别安装、配置和登录。初次采用建议先在独立工作树里试用。
+
+## 项目拥有的规则
+
+- `.agency/config.json` 指定实现者、常规评审者、按中英文关键词或路径触发的评审规则，以及必检命令。内置规则覆盖身份权限、计费、隐私、安全、迁移、API、前端、国际化、性能、交付、测试和文档。角色和执行器可以分别选择。
+- `.agency/context.md` 记录允许分享的架构、业务规则与先前回归经验。每个任务会带上此文件。不要存入凭据、生产数据或完整会话。
+- `.agency/roles/<id>.md` 存放项目自定义角色。详见[选角、规则和上游版本](docs/roles.md)。
+- `.agency/local/` 默认由 Git 忽略。这里存放本机任务、历史、锁及快照。一个工作区最多一轮活跃迭代。配置和技能可随项目分发，活跃任务不会随普通 Git clone 自动迁移。切换工具时使用原工作目录。
+
+建议把项目中真正需要的本地检查写入 `config.json` 的 `checks` 字段。以下片段用于替换原来的空对象，其他配置保留。
+
+```json
+{
+  "checks": {
+    "unit": ["npm", "test"],
+    "lint": ["npm", "run", "lint"]
+  }
+}
+```
+
+必须显式执行 `verify --name unit -- npm test` 和 `verify --name lint -- npm run lint`。工具只比对命令，不会因为读到了配置就自动执行项目脚本。未指定必检列表时，至少要有一项验证。每轮已经运行的检查都会保留，默认同名命令参数必须一致。若误写了命令，可以审查后显式用 `verify --name 名称 --replace-command -- 正确命令` 更正，仍须匹配配置。
+
+## 验收边界
+
+| 阶段 | 下一步 |
+| --- | --- |
+| `build` | 尚未登记当前实现、版本变化或存在返工意见。复查后完成实现 |
+| `review` | 按角色收集当前候选的独立评审 |
+| `verify` | 运行所需检查。命令失败、超时、执行期间代码变化都不会通过 |
+| `ready` | 可以归档。finish 时会再次核对当前候选 |
+| `finished` / `abandoned` | 本轮已归档，可开始下一轮 |
+
+候选标识关联迭代、工作文件内容、权限、角色和项目策略。已有改动进入基线，扫描时保留曾经见过的风险路径。重新登记实现后，要重做评审和检查。快照可能开销较大，Git 子模块、外部数据库及环境变量需另行验证。详见[快照范围](docs/snapshot.md)。
+
+框架在可信工作区协调任务。它无法鉴别人类身份，无法阻止有写权限的进程改动本地证据，也无法仅凭命令退出码判断测试覆盖是否充分。重要项目仍应保留独立 CI、分支保护和真实人工审批。规则匹配可解释，可能漏掉业务语义或命中否定语句。第一版未提供多写入者合并、自动部署或后台服务。
+
+## 离线演示与源码构建
+
+```sh
+python3 tools/build.py
+python3 examples/demo.py
+python3 -B -m unittest discover -v
+```
+
+[多租户计费演示](examples/README.md)使用模拟 Codex 与 Claude CLI，实际执行修复、检查和过期结果拦截。源码可选用 `python3 -m pip install .` 安装为 `repo-agency` 命令。使用已下载的 wheel 时可运行 `python3 -m pip install --no-deps /path/to/repo_agency-0.1.0-py3-none-any.whl`。无需同时安装 wheel 和 pyz。
+
+全部内置角色取自 [Agency Agents](https://github.com/msitarzewski/agency-agents/tree/da7d0e86cf249f9912e9352c0e882ad52b7d8b54)，保留上游 [MIT 许可](repo_agency/data/LICENSE-agency-agents.txt)。运行时不下载角色，不会把全部正文送入模型。

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=66"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repo-agency"
+version = "0.1.0"
+description = "Repository-local specialist routing, handoffs and verification for coding agents"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+repo-agency = "repo_agency.cli:main"
+
+[tool.setuptools]
+packages = ["repo_agency"]
+
+[tool.setuptools.package-data]
+repo_agency = ["data/*", "skill.md"]
