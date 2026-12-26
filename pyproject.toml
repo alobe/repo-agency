@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "repo-agency"
-version = "2.0.0"
+version = "2.1.0"
 description = "Repository-local specialist routing, handoffs and verification for coding agents"
 readme = "README.md"
 license = "MIT"
@@ -34,4 +34,4 @@ repo-agency = "repo_agency.cli:main"
 packages = ["repo_agency"]
 
 [tool.setuptools.package-data]
-repo_agency = ["data/*", "skill.md", "dashboard.html","studio.js","studio.css"]
+repo_agency = ["data/*", "skill.md", "dashboard.html", "dashboard.css", "studio.js", "studio.css"]

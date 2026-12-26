@@ -5,8 +5,9 @@ import json
 import re
 import sys
 from http.client import HTTPConnection
+from importlib.resources import files
 from threading import Thread
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from repo_agency import dashboard, iteration, planner, project, runtimes
 from tests.test_workflow import ProjectCase
@@ -206,6 +207,31 @@ class Coordination(ProjectCase):
         self.assertEqual(self.call("history")[0]["phase"], "abandoned")
         cfg.write_bytes(old)
         self.call("start", "retry")
+
+    def test_workbench_ignores_disconnect_only_during_response(self):
+        with dashboard.server(self.root, 0) as server:
+            handler = server.RequestHandlerClass
+            for disconnect in (BrokenPipeError, ConnectionResetError):
+                response = Mock()
+                response.wfile.write.side_effect = disconnect()
+                handler.reply(response, 200, b"{}")
+                response.wfile.write.assert_called_once_with(b"{}")
+            response.wfile.write.side_effect = OSError("other I/O failure")
+            with self.assertRaises(OSError):
+                handler.reply(response, 200, b"{}")
+
+    def test_workbench_assets_are_bundled_and_inlined(self):
+        from zipfile import ZipFile
+
+        with ZipFile(io.BytesIO(project.bundle())) as package:
+            for live in (False, True):
+                page = dashboard.render(self.root, "session" if live else "")
+                for name in ("dashboard.css", "studio.css", "studio.js"):
+                    expected = files("repo_agency").joinpath(name).read_bytes()
+                    self.assertEqual(package.read("repo_agency/" + name), expected)
+                    self.assertIn(expected.decode().replace("\r\n", "\n").encode(), page)
+                self.assertNotRegex(page, rb"__(DASHBOARD_CSS|STUDIO_JS|STUDIO_CSS|TOKEN|STATE)__")
+                self.assertNotIn(b'<link rel="stylesheet"', page)
 
     def test_dashboard_escape_and_offline_export(self):
         attack = "</script><script>window.invalid=1</script>"

@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.1.0] — 紫色主题与工作台改版 / Violet workbench
+
+[官网](https://repo-agency.wang-2014.chatgpt.site/) · [工作台图解](https://github.com/alobe/repo-agency/blob/v2.1.0/docs/design-2.1.md) · [下载单文件程序](https://github.com/alobe/repo-agency/releases/download/v2.1.0/repo-agency.pyz)
+
+- **需求进度** 集中展示开发、评审和验收，按阶段提示下一步。点「未完成」就能找到阻塞项。
+- **快速导航** 将 11 个页面分成迭代协作、团队与策略、项目记录三组。手机和窄窗口可用「全部页面」跳转。
+- **团队与工作流** 支持在成员选择器里搜索和查看已选数量。工作流突出当前步骤，需求池显示文件被哪条需求占用。
+- **界面与交互** 官网、本机工作台和离线快照采用紫色主题。改进窄屏弹窗、键盘焦点与对比度。修复刷新时连接中断可能在终端打印异常的问题。
+
+下载 `repo-agency.pyz`，进入项目根目录后运行 `python3 ~/Downloads/repo-agency.pyz ui`。请按下载位置调整路径。已有项目请先暂停派工并关闭旧工作台，用新程序执行以下命令。配置、宿主选择、角色和历史保留，**进行中的迭代需要重新验收**。
+
+```sh
+python3 ~/Downloads/repo-agency.pyz init --upgrade --host none --dry-run
+python3 ~/Downloads/repo-agency.pyz init --upgrade --host none
+python3 .agency/agency.pyz ui
+```
+
+### English
+
+The website, local workbench and offline report share a violet theme. The overview separates development, review and verification, with a shortcut to the next relevant step. Use the compact page picker on narrow screens. Search the roster, see which approval is due and identify requests sharing a file. Keyboard focus now follows dialog transitions.
+
+[Read the installation guide](https://github.com/alobe/repo-agency/blob/v2.1.0/README.en.md). Pause workers and close the old workbench before upgrading with the new download. The commands above retain host choices, configuration, roles and history. Revalidate active work after upgrading.
+
 ## [2.0.0] — 项目专家与多需求协作 / Project agents and parallel requests
 
 [官网与角色试验区](https://repo-agency.wang-2014.chatgpt.site/#roles) · [中文指南](https://github.com/alobe/repo-agency/blob/v2.0.0/README.md) · [English guide](https://github.com/alobe/repo-agency/blob/v2.0.0/README.en.md) · [评审记录](https://github.com/alobe/repo-agency/blob/v2.0.0/docs/review-2.0.md)
@@ -53,6 +76,7 @@ Run `python3 /path/to/repo-agency.pyz ui` at the project root. For upgrades, sto
 
 Run `python3 repo-agency.pyz init /path/to/project --upgrade` with the new archive. Project configuration, custom roles and history are preserved. Existing rules are not overwritten. Recheck active work because the updated policy version invalidates previous acceptance.
 
+[2.1.0]: https://github.com/alobe/repo-agency/releases/tag/v2.1.0
 [2.0.0]: https://github.com/alobe/repo-agency/releases/tag/v2.0.0
 [1.1.0]: https://github.com/alobe/repo-agency/releases/tag/v1.1.0
 [1.0.0]: https://github.com/alobe/repo-agency/releases/tag/v1.0.0

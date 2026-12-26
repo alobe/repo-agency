@@ -2,6 +2,7 @@
 
 import json
 import secrets
+from contextlib import suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 
@@ -179,6 +180,8 @@ def model(root):
 
 def render(root, token=""):
     html = files("repo_agency").joinpath("dashboard.html").read_text(encoding="utf-8")
+    css = files("repo_agency").joinpath("dashboard.css").read_text(encoding="utf-8")
+    html = html.replace("__DASHBOARD_CSS__", css)
     for ext in ("js", "css"):
         asset = files("repo_agency").joinpath("studio." + ext).read_text(encoding="utf-8")
         html = html.replace("__STUDIO_" + ext.upper() + "__", asset)
@@ -212,8 +215,10 @@ def server(root, port):
                 "Content-Security-Policy",
                 "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
             )
-            self.end_headers()
-            self.wfile.write(body)
+            # A tab can close or reload while a poll is still rendering.
+            with suppress(BrokenPipeError, ConnectionResetError):
+                self.end_headers()
+                self.wfile.write(body)
 
         def valid(self):
             return self.headers.get("Host") == self.server.address

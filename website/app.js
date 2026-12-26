@@ -101,11 +101,29 @@ function command() {
     : "python3 ~/Downloads/repo-agency.pyz ui";
   $("#copy").textContent = pair("复制命令", "Copy");
 }
+const menu = $("#menu");
+function toggleMenu(open) {
+  menu.setAttribute("aria-expanded", String(open));
+}
+menu.onclick = () => toggleMenu(menu.getAttribute("aria-expanded") !== "true");
+document.addEventListener("click", (event) => {
+  if (!menu.contains(event.target)) toggleMenu(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    toggleMenu(false);
+    menu.focus();
+  }
+});
+$("header").addEventListener("focusout", (event) => {
+  if (event.relatedTarget && !$("header").contains(event.relatedTarget)) toggleMenu(false);
+});
 const translated = [...document.querySelectorAll("[data-en]")].map((n) => [n, n.innerHTML]);
 const title = document.title;
 function language() {
   document.documentElement.lang = pair("zh-CN", "en");
   document.title = pair(title, "Repo Agency · Coordinate coding agents in your repository");
+  menu.setAttribute("aria-label", pair("导航菜单", "Navigation menu"));
   $("#lang").textContent = pair("EN", "中文");
   $("#lang").setAttribute("aria-label", pair("Switch to English", "切换为中文"));
   $("#guide").href = "https://github.com/alobe/repo-agency/blob/main/" + pair("README.md", "README.en.md");

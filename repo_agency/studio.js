@@ -14,6 +14,78 @@ const studio = (() => {
     backlog: "分配独立 Git 工作区，跟踪多项需求。",
     schedule: "查看本轮调用、用量和历史执行表现。",
   };
+  // Line icons are local so both live and exported views need no network assets.
+  const paths = {
+    spark: "M10 3Q10 10 3 11q7 1 7 9 1-8 8-9-7-1-8-8ZM19 2v5m-2.5-2.5h5m-2 11v5m-2.5-2.5h5",
+    upload: "M4 14v6h16v-6M12 15V3m-5 5 5-5 5 5",
+    download: "M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5",
+    pencil: "m4 16 12-12q1.5-1.5 3 0l1 1q1.5 1.5 0 3L8 20l-5 1ZM14 6l4 4",
+    find: "M17 10a7 7 0 1 0-14 0 7 7 0 0 0 14 0Zm-2 5 6 6",
+    layout: "M3 4h8v16H3zM15 4h6v6h-6zM15 14h6v6h-6z",
+    circle: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v5m0-9v.3",
+    pause: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10 9v6m4-6v6",
+    play: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10 8.5l5 3.5-5 3.5Z",
+    tune: "M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Zm5 10a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z",
+    ledger: "M5 3h14v18l-3.5-2.2-3.5 2.2-3.5-2.2L5 21ZM9 8h6m-6 4h3m3 0h.25",
+    store: "M4 6a8 3 0 0 1 16 0v12a8 3 0 0 1-16 0ZM4 6a8 3 0 0 0 16 0M4 12a8 3 0 0 0 16 0",
+    plug: "M4 3h6v6H4zM14 15h6v6h-6zM7 9v6q0 3 3 3h4m3-3V9q0-3-3-3h-4",
+    lab: "M8 3h8M10 3v6L4 19q-1 2 1 2h14q2 0 1-2L14 9V3M8 13h8",
+    bot: "M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2Zm4 5v3m6-3v3M12 7V3m-1 0h2",
+    layers: "m3 7 9-4 9 4-9 4Zm0 5 9 4 9-4M3 17l9 4 9-4",
+    route:
+      "M5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm14 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM7.5 5.5H17a3.25 3.25 0 0 1 0 6.5H7a3.25 3.25 0 1 0 0 6.5h9.5",
+    pulse: "M2 12h5l3-8 4 16 3-8h5",
+    coin: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm3-12h-4a1.5 1.5 0 1 0 0 3h2a1.5 1.5 0 1 1 0 3H9m3-8v2m0 6v2",
+    charts: "M4 19V9m5 10V4m5 15v-7m5 7V6",
+    ok: "m5 12 4 4 10-10",
+    done: "M21 12a9 9 0 1 1-9-9q3 0 5 1.6M8 11l3.5 3.5L21 5",
+    tray: "M3 13 6 5h12l3 8v6H3Zm0 0h5l1.5 2h5l1.5-2h5",
+    skill: "m12 2 9 5v10l-9 5-9-5V7Zm0 10L3 7m9 5 9-5m-9 5v10",
+    bin: "M3 6h18m-12 0V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7",
+    arrow: "M4 12h16m-6-6 6 6-6 6",
+  };
+  const mark = (key) =>
+    Object.hasOwn(paths, key)
+      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`
+      : icon(key);
+  const glyphs = {
+    导入角色: "upload",
+    一句话创建: "spark",
+    选择模板: "layout",
+    编辑成员: "users",
+    导入团队: "upload",
+    导出团队: "download",
+    编辑: "pencil",
+    配置: "tune",
+    停用: "pause",
+    启用: "play",
+    版本: "history",
+    发现项目技能: "find",
+    添加: "plus",
+    查看与编辑: "pencil",
+    删除: "bin",
+    复制为新模板: "copy",
+    复制步骤任务书: "copy",
+    登记确认: "ok",
+    并行上限: "tune",
+    导入需求: "upload",
+    交接与进度: "route",
+    开始: "play",
+    刷新进度: "reload",
+    预算与隐私: "tune",
+    生成草稿: "spark",
+    确认已完成: "ok",
+  };
+  const badge = (name, tone = "") => `<span class="st-face ${tone}">${mark(name)}</span>`;
+  const amount = (n) => `<span class="st-count">${html(n)}</span>`;
+  const blank = (key, title, detail) =>
+    `<div class="st-empty">${badge(key)}<h3>${html(title)}</h3><p>${html(detail)}</p></div>`;
+  const block = (title, key, body, action = "", count) =>
+    `<div class="panel st-block"><div class="panelhead"><h2>${mark(key)}${html(title)}${count == null ? "" : amount(count)}</h2>${action}</div>${body}</div>`;
+  function show(title, body, ops) {
+    modal(title, `<div class="st-form">${body}</div>`, ops);
+    $("#body").scrollTop = 0;
+  }
   let model,
     revision,
     domain,
@@ -46,23 +118,32 @@ const studio = (() => {
       v,
     )}</select>`;
   const pair = (a, b) => `<div class="st-fields">${a}${b}</div>`;
-  const note = (msg) => `<p class="st-callout">${html(msg)}</p>`;
+  const note = (msg, key = "circle") => `<div class="st-callout">${mark(key)}<p>${html(msg)}</p></div>`;
   const controls = (...items) => `<div class="st-actions">${items.join("")}</div>`;
   const actions = new Map();
   let buttonId = 0;
-  function button(label, fn, primary = false, glyph = "") {
+  function button(label, fn, primary = false, glyph = glyphs[label]) {
     const id = ++buttonId;
     actions.set(id, fn);
-    return `<button data-studio="${id}" class="${primary ? "primary" : ""}">${glyph ? icon(glyph) : ""}${html(label)}</button>`;
+    return `<button data-studio="${id}" class="st-action ${primary ? "primary" : ""}">${glyph ? mark(glyph) : ""}${html(label)}</button>`;
   }
   const add = (label, fn) => button(label, fn, true, "plus");
-  const item = (title, desc, buttons = "", status = "") =>
-    `<div class="st-item"><article><h3>${html(title)}</h3><p>${html(desc)}</p></article>${status ? tag(status) : ""}${buttons}</div>`;
-  const tiles = (body) => `<div class="st-grid">${body}</div>`;
-  const tile = (body) => `<section class="st-tile">${body}</section>`;
+  const item = (title, desc, buttons = "", status = "", glyph = "") =>
+    `<div class="st-item">${glyph ? badge(glyph) : ""}<article><h3>${html(title)}</h3>${desc ? `<p>${html(desc)}</p>` : ""}</article>${status ? tag(status) : ""}${buttons}</div>`;
+  const tiles = (body, kind = "") => `<div class="st-grid ${kind}">${body}</div>`;
+  const tile = (body, kind = "") => `<article class="st-tile ${kind}">${body}</article>`;
   const metrics = (arr) =>
-    `<div class="st-grid metrics">${arr.map(([k, v, n]) => tile(`<p>${html(k)}</p><strong>${html(v)}</strong><small>${html(n)}</small>`)).join("")}</div>`;
-  const overline = (t) => `<span class="st-kicker">${html(t)}</span>`;
+    tiles(
+      arr
+        .map(([label, value, sub, glyph, tone]) =>
+          tile(
+            `<div class="st-metric">${badge(glyph, tone)}${html(label)}</div><strong>${html(value)}</strong><small>${html(sub)}</small>`,
+          ),
+        )
+        .join(""),
+      "st-metrics",
+    );
+  const overline = (t, key) => `<span class="st-kicker">${mark(key)}${html(t)}</span>`;
   const checked = (id) =>
     Array.from(document.querySelectorAll("#st-" + id + " input:checked"), (e) => e.value);
   const choices = (id, a, v = []) =>
@@ -70,7 +151,7 @@ const studio = (() => {
       ? `<div class="st-checks" id="st-${id}">${a.map(([k, n]) => `<label><input type="checkbox" value="${html(k)}" ${v.includes(k) ? "checked" : ""}>${html(n)} · ${html(k)}</label>`).join("")}</div>`
       : "<p>在「技能与知识」中添加后可选。</p>";
   const ask = (title, details, fn, label = "确认") =>
-    modal(title, `<p>${html(details)}</p>`, button(label, fn, true));
+    show(title, `<p>${html(details)}</p>`, button(label, fn, true));
   const post = (action, body) => api("/studio/" + domain, { action, data: body, revision });
   async function save(action, body, message = "已保存到本地项目") {
     const result = await post(action, body);
@@ -145,6 +226,24 @@ const studio = (() => {
     ["both", "开发和评审"],
   ];
   const byName = (a) => a.map(role).join("、");
+  // The lines share the same anchor, so the artwork scales with the two banners.
+  const art = `<svg class="st-orbit" aria-hidden="true" viewBox="0 0 480 240" fill="none">
+    <g transform="translate(290 123) rotate(-25)" stroke="currentColor">
+      ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<ellipse rx="209" ry="${78 + i * 4}" transform="rotate(${i * 5})" opacity="${0.75 - i * 0.045}"/>`).join("")}
+      <g fill="white"><circle cx="-209" cy="0" r="3"/><circle cx="-165" cy="-48" r="2"/><circle cx="138" cy="68" r="3"/></g>
+    </g></svg>`;
+  function avatar(r) {
+    const key = r.id + " " + r.name;
+    if (/billing|payment|finance|计费|财务/.test(key)) return badge("ledger");
+    if (/data|migration|sql|数据/.test(key)) return badge("store", "st-blue");
+    if (/api|platform|接口/.test(key)) return badge("plug", "st-rose");
+    if (/security|identity|安全|审计/.test(key)) return badge("check", "st-iris");
+    if (/test|qa-|测试/.test(key)) return badge("lab", "st-blue");
+    if (/^engineering-ai-|automation|智能/.test(key)) return badge("bot");
+    if (/design|设计/.test(key)) return badge("pencil", "st-rose");
+    if (/engineering-|开发/.test(key)) return badge("code", "st-iris");
+    return badge("agent");
+  }
   function agentsView() {
     setHeading(
       controls(
@@ -155,10 +254,13 @@ const studio = (() => {
     );
     const team = model.team,
       mine = model.roles.filter((r) => r.source !== "builtin" || r.version);
-    $("#app").innerHTML =
-      `<section class="st-feature">${overline("PROJECT TEAM　/　" + team.length)}<div class="st-split"><article><h2>${team.length ? html(byName(team)) : "为下一轮选好固定评审"}</h2><p>风险评审按需求自动加入。团队模板额外指定每轮参与的专家。</p></article>${controls(button("选择模板", teamTemplates), button("编辑成员", editTeam), button("导入团队", importTeam), team.length ? button("导出团队", exportTeam) : "")}</div></section>
-    <div class="st-split"><h2>角色目录 <span id="st-count" class="sub"></span></h2><p>项目已配置 ${mine.length} 位</p></div>
-    <div class="st-filter"><input id="st-filter" type="search" aria-label="搜索角色" placeholder="搜索角色名、关键词或 ID" value="${html(filter)}"><select aria-label="筛选角色" id="st-scope">${options(
+    $("#app").innerHTML = `<div class="st-feature">${art}
+      <div class="st-split"><article>${overline("常驻评审团队" + (team.length ? " · " + team.length + " 位" : ""), "users")}
+        <h2 title="${html(byName(team))}">${team.length ? html(byName(team.slice(0, 3))) + (team.length > 3 ? " 等" : "") : "为下一轮选好固定评审"}</h2>
+        <p>常驻成员每轮评审，其他专家按风险自动加入。</p>
+      </article>${controls(button("选择模板", teamTemplates), button("编辑成员", editTeam), button("导入团队", importTeam), team.length ? button("导出团队", exportTeam) : "")}</div></div>
+    <div class="st-split st-directory"><div class="st-name"><h2>角色目录 <span id="st-count" class="st-count" aria-live="polite"></span></h2><p>项目已配置 ${mine.length} 位</p></div>
+    <div class="st-filter"><div class="st-find">${mark("find")}<input id="st-filter" type="search" aria-label="搜索角色" placeholder="搜索角色名、关键词或 ID" value="${html(filter)}"></div><select aria-label="筛选角色" id="st-scope">${options(
       [
         ["all", "全部角色"],
         ["mine", "本项目配置"],
@@ -166,7 +268,7 @@ const studio = (() => {
         ["disabled", "已停用"],
       ],
       scope,
-    )}</select></div><div id="st-results"></div>`;
+    )}</select></div></div><div id="st-results"></div>`;
     const rank = (r) =>
       r.source !== "builtin" || r.version
         ? 4
@@ -193,16 +295,21 @@ const studio = (() => {
               .includes(filter.toLowerCase()),
         )
         .sort((a, b) => rank(b) - rank(a));
-      $("#st-count").textContent = "· " + results.length;
+      $("#st-count").textContent = results.length;
       $("#st-results").innerHTML = results.length
         ? tiles(
             results
               .slice(0, count)
               .map((r) =>
-                tile(`<div class="st-split">${overline({ project: "PROJECT", markdown: "MARKDOWN", builtin: "BUILT-IN" }[r.source] + "　/　V" + r.version)}<span class="st-tag">${!r.enabled ? "已停用" : html(modes.find((m) => m[0] === r.mode)?.[1])}</span></div>
-       <div class="st-avatar"><span class="st-face">${html(r.name.slice(0, 1))}</span><div><h2>${html(r.name)}</h2><small>${html(r.id)}</small></div></div>
-       <p>${html(r.description)}</p>
-       ${r.skills.length + r.knowledge.length || r.runtime ? `<small>${r.skills.length} 项技能 · ${r.knowledge.length} 份资料 · ${html(r.runtime || "跟随执行器")}</small>` : ""}
+                tile(
+                  `<div class="st-avatar">${avatar(r)}<div><h3>${html(r.name)}</h3><small title="${html(r.id)}">${html(r.id)}</small></div></div>
+       <div class="st-labels">
+         <span class="st-tag ${r.source === "builtin" ? "" : "st-purple"}">${{ project: "项目角色", markdown: "Markdown", builtin: "内置角色" }[r.source]}${r.version ? " · v" + html(r.version) : ""}</span>
+         <span class="st-tag ${r.enabled ? "" : "st-amber"}">${!r.enabled ? "已停用" : html(modes.find((m) => m[0] === r.mode)?.[1])}</span>
+         ${team.includes(r.id) ? `<span class="st-tag st-purple">${mark("users")}常驻</span>` : ""}
+       </div>
+       <p class="st-description" title="${html(r.description)}">${html(r.description)}</p>
+       ${r.skills.length + r.knowledge.length || r.runtime ? `<small class="st-bindings">${[r.skills.length ? r.skills.length + " 项技能" : "", r.knowledge.length ? r.knowledge.length + " 份资料" : "", r.runtime].filter(Boolean).map(html).join(" · ")}</small>` : ""}
        ${controls(
          button(r.source === "project" ? "编辑" : "配置", () => editRole(r)),
          button(r.enabled ? "停用" : "启用", () =>
@@ -211,18 +318,20 @@ const studio = (() => {
            ),
          ),
          r.version ? button("版本", () => history(r)) : "",
-       )}`),
+       )}`,
+                  "st-role",
+                ),
               )
               .join(""),
           ) + (results.length > count ? button("显示更多", () => search(count + 24)) : "")
-        : empty("没有匹配的角色");
+        : blank("find", "没有匹配的角色", "换个关键词，或选择「全部角色」重新搜索。");
     }
     $("#st-filter").oninput = () => search();
     $("#st-scope").onchange = () => search();
     search();
   }
   function describe() {
-    modal(
+    show(
       "一句话创建角色",
       `<p>用本地规则生成草稿。用引号标出希望匹配的业务词。</p>${area("brief", "你希望谁来做什么？", "", "例如，支付对账专家，负责检查「退款」和「重复扣款」，关注 billing/*.py。", 5)}`,
       button(
@@ -236,7 +345,7 @@ const studio = (() => {
     );
   }
   function importRole() {
-    modal(
+    show(
       "导入角色",
       `<p>仅提取角色文字。确认前不会写入，权限和工具需重新选择。</p>${select("format", "格式", ["auto", "markdown", "agency", "claude", "codex", "dsh"], "auto")}${model.discovered.length ? select("found", "已发现的项目角色", [["", "从文件或文本导入"], ...model.discovered.map((r) => [r.path, r.path])], "") : ""}${textUpload("text", "本机文件", ".md,.json,.toml,.txt")}${area("text", "或粘贴原文", "", "# 审计专家\n核对资金变动与审计日志。", 5)}${field("rid", "指定角色 ID（可选）")}`,
       button(
@@ -264,7 +373,7 @@ const studio = (() => {
         lib.filter((x) => x.kind === k).map((x) => [x.id, x.name]),
         r[k],
       )}`;
-    modal(
+    show(
       fixed ? "配置角色 · " + r.name : "创建项目角色",
       warnings.map(note).join("") +
         (editable
@@ -309,7 +418,7 @@ const studio = (() => {
   }
   async function history(r) {
     const x = await post("history", { id: r.id });
-    modal(
+    show(
       "角色版本 · " + r.name,
       x.versions
         .reverse()
@@ -320,7 +429,7 @@ const studio = (() => {
             v.version === r.version
               ? "当前"
               : button("查看", () =>
-                  modal(
+                  show(
                     "恢复为 v" + v.version,
                     `<pre>${html(JSON.stringify(v, null, 2))}</pre>`,
                     button("确认恢复", () => save("rollback", { id: r.id, version: v.version }), true),
@@ -332,7 +441,7 @@ const studio = (() => {
     );
   }
   function teamTemplates() {
-    modal(
+    show(
       "团队模板",
       note("选择后替换后续迭代的常驻评审。调整配置会使当前证据过期。") +
         model.templates
@@ -347,12 +456,29 @@ const studio = (() => {
     );
   }
   function editTeam() {
-    const roster = model.roles.filter((r) => r.enabled && r.mode !== "build").map((r) => [r.id, r.name]);
-    modal(
+    const roster = model.roles
+      .filter((r) => r.enabled && r.mode !== "build")
+      .map((r) => [r.id, r.name])
+      .sort(([a], [b]) => Number(model.team.includes(b)) - Number(model.team.includes(a)));
+    show(
       "编辑常驻评审",
-      "<p>最多 32 位，取消全部勾选可清空团队。</p>" + choices("team", roster, model.team),
+      `<p>最多 32 位，取消全部勾选可清空团队。</p><div class="st-find">${mark("find")}<input id="st-member" type="search" aria-label="搜索成员" placeholder="搜索角色名或 ID"></div>` +
+        choices("team", roster, model.team) +
+        `<p id="st-selection" aria-live="polite"></p>`,
       button("保存成员", () => save("team", { roles: checked("team") }), true),
     );
+    const refresh = () => {
+      const query = val("member").toLowerCase();
+      let shown = 0;
+      for (const row of document.querySelectorAll("#st-team label")) {
+        row.hidden = !row.textContent.toLowerCase().includes(query);
+        if (!row.hidden) shown++;
+      }
+      $("#st-selection").textContent = `已选 ${checked("team").length} 位 · 匹配 ${shown} 位`;
+    };
+    $("#st-member").oninput = refresh;
+    if ($("#st-team")) $("#st-team").onchange = refresh;
+    refresh();
   }
   async function exportTeam() {
     const pack = await post("export", { roles: model.team });
@@ -363,7 +489,7 @@ const studio = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   function importTeam() {
-    modal(
+    show(
       "导入团队包",
       textUpload("pack", "选择团队 JSON", ".json") + area("pack", "或粘贴 JSON", "", "", 6),
       button(
@@ -371,7 +497,7 @@ const studio = (() => {
         async () => {
           const pack = JSON.parse(val("pack"));
           const x = await post("import", { pack });
-          modal(
+          show(
             "确认团队和角色定义",
             x.warnings.map(note).join("") + `<pre>${html(JSON.stringify(x.roles, null, 2))}</pre>`,
             button("应用团队", () => save("import", { pack, apply: true }), true),
@@ -390,15 +516,18 @@ const studio = (() => {
       ),
     );
     $("#app").innerHTML =
-      note("已绑定的内容会放进该角色的任务书，可能发往你选择的模型。请排除密钥、隐私和未审阅的指令。") +
+      note("绑定的资料会随任务书发给所选执行器。请移除密钥、隐私和未审阅的指令。", "check") +
+      '<div class="st-columns">' +
       [
         ["skills", "技能", "例如 API 兼容性检查步骤"],
         ["knowledge", "项目知识", "例如席位计费口径与例外"],
       ]
         .map(([k, n, h]) => {
           const rows = model.items.filter((i) => i.kind === k);
-          return panel(
-            n + " · " + rows.length,
+          const key = k === "skills" ? "skill" : "library";
+          return block(
+            n,
+            key,
             rows
               .map((r) =>
                 item(
@@ -410,17 +539,23 @@ const studio = (() => {
                       ask("删除本地资料", r.name, () => save("delete", { kind: k, id: r.id }), "删除"),
                     ),
                   ),
+                  "",
+                  "file",
                 ),
               )
-              .join("") || empty(h),
+              .join("") || blank(key, "还没有" + n, h + "。"),
             button("添加", () => resourceForm({ kind: k })),
+            rows.length,
           );
         })
         .join("") +
-      link("agent", "打开 Agent 中心绑定角色");
+      '</div><div class="st-jump">' +
+      link("agent", "打开 Agent 中心绑定角色") +
+      mark("arrow") +
+      "</div>";
   }
   function discover() {
-    modal(
+    show(
       "从项目导入技能",
       note("只复制 SKILL.md 文字，不安装依赖或运行脚本。") +
         (model.discovered
@@ -431,12 +566,13 @@ const studio = (() => {
               button("预览", async () => resourceForm(await post("preview", { path }), true)),
             ),
           )
-          .join("") || empty("未发现宿主技能文件。")),
+          .join("") ||
+          blank("find", "未发现宿主技能文件", "也可以使用「添加资料」上传已有的 Markdown 文件。")),
     );
   }
   function resourceForm(r, preview = false) {
     const fixed = r.id && !preview;
-    modal(
+    show(
       fixed ? "编辑资料" : "添加资料",
       (fixed
         ? note(r.kind + " / " + r.id)
@@ -468,37 +604,45 @@ const studio = (() => {
       ),
     );
   }
-  const steps = (t) =>
-    `<div class="st-track">${[...t.before.map((r) => r.name), "开发", "独立评审", "实际验证", ...t.after.map((r) => r.name)].map((s) => `<span>${html(s)}</span>`).join(" → ")}</div>`;
+  function steps(t, current = "") {
+    const stages = [
+      ...t.before.map((r, i) => ["before-" + i, r.name]),
+      ["build", "开发"],
+      ["review", "独立评审"],
+      ["verify", "实际验证"],
+      ...t.after.map((r, i) => ["after-" + i, r.name]),
+    ];
+    return `<div class="st-track">${stages.map(([id, s], i) => `<span${id === current ? ' aria-current="step"' : ""}>${i ? mark("more") : ""}<b>${html(s)}</b></span>`).join("")}</div>`;
+  }
   function workflowView() {
     setHeading(controls(add("新建工作流", () => flowForm({ before: [], after: [] }))));
     const a = model.active,
       g = a?.gate;
     $("#app").innerHTML =
       (a
-        ? `<section class="st-feature">${overline("CURRENT / " + a.template.name)}<div class="st-split"><article><h2>${html(g?.name || zh[a.phase] || a.phase)}</h2><p>${html(g ? (g.role ? role(g.role) : "人工确认") + " · " + g.goal : "本轮按创建时的流程执行")}</p></article>${
+        ? `<div class="st-feature">${art}<div class="st-split"><article>${overline("当前流程 · " + a.template.name, "route")}<h2>${html(g?.name || zh[a.phase] || a.phase)}</h2><p>${html(g ? (g.role ? role(g.role) : "人工确认") + " · " + g.goal : "本轮按创建时的流程执行")}</p></article>${
             g
               ? controls(
                   button("复制步骤任务书", async () => copy((await post("brief", {})).brief)),
                   button("登记确认", () => approve(g), true),
                 )
               : link("overview", "查看进度")
-          }</div>${steps(a.template)}</section>` +
+          }</div>${steps(a.template, g?.step || a.phase)}</div>` +
           (a.approvals.length
-            ? panel(
+            ? block(
                 "历次确认记录",
+                "history",
                 a.approvals.map((e) => item(e.name + " · " + e.by, e.note + " · " + e.time)).join(""),
               )
             : "")
-        : note("新建需求时选择模板。创建后固定本轮流程，编辑模板只影响未来需求。")) +
-      `<h2>工作流模板</h2>` +
+        : note("新建需求时可选择模板。创建后固定本轮流程，编辑模板只影响未来需求。", "route")) +
+      `<div class="st-name"><h2>工作流模板 ${amount(model.templates.length)}</h2></div>` +
       tiles(
         model.templates
           .map((t) => {
             const builtin = model.builtin.includes(t.id);
             return tile(
-              overline(builtin ? "BUILT-IN" : "PROJECT") +
-                `<h2>${html(t.name)}</h2>${steps(t)}<p>${html(t.reviewers.length ? "额外必审 · " + byName(t.reviewers) : "使用项目评审规则")}</p><small>${t.max_reworks ? "超过 " + t.max_reworks + " 轮返工需授权" : "不限返工轮次"}</small>` +
+              `<div class="st-split"><div class="st-avatar">${badge({ saas: "layers", quick: "bolt", quality: "check" }[t.id] || "route", builtin ? "st-iris" : "")}<h3>${html(t.name)}</h3></div><span class="st-tag ${builtin ? "" : "st-purple"}">${builtin ? "内置" : "项目"}</span></div>${steps(t)}<p>${html(t.reviewers.length ? "额外必审 · " + byName(t.reviewers) : "使用项目评审规则")}</p><small>${t.max_reworks ? "超过 " + t.max_reworks + " 轮返工需授权" : "不限返工轮次"}</small>` +
                 controls(
                   button("复制为新模板", () => flowForm({ ...t, id: "", name: t.name + " · 副本" })),
                   builtin ? "" : button("编辑", () => flowForm(t)),
@@ -508,13 +652,15 @@ const studio = (() => {
                         ask("删除工作流", t.name, () => save("delete", { id: t.id }), "删除"),
                       ),
                 ),
+              "st-flow",
             );
           })
           .join(""),
+        "st-flows",
       );
   }
   function approve(g) {
-    modal(
+    show(
       g.name,
       note(g.goal) +
         "<p>先核对任务书、交接记录和实际证据。仅记录已经完成的工作。</p>" +
@@ -536,7 +682,7 @@ const studio = (() => {
         goal: el.querySelector("textarea").value.trim(),
         role: el.querySelector("select").value,
       }));
-    modal(
+    show(
       t.id ? "编辑工作流" : "创建工作流",
       pair(
         field("id", "流程 ID", t.id, "launch", t.id ? "readonly" : ""),
@@ -611,7 +757,7 @@ const studio = (() => {
     setHeading(
       controls(
         button("并行上限", () =>
-          modal(
+          show(
             "同时占用的工作区",
             field("limit", "需求数 · 1 至 8", model.limit, "", 'type="number" min="1" max="8"'),
             button("保存", () => save("limit", { limit: Number(val("limit")) }), true),
@@ -624,14 +770,21 @@ const studio = (() => {
     const items = model.items;
     $("#app").innerHTML =
       metrics([
-        ["待开始", items.filter((r) => r.status === "queued").length, "按优先级排列"],
-        ["工作区", model.active + " / " + model.limit, "含待合入需求"],
-        ["已合入", items.filter((r) => r.status === "merged").length, model.branch || "本地项目"],
-        ["有阻塞", items.filter((r) => r.blockers.length).length, "文件、资源或分支"],
+        ["待开始", items.filter((r) => r.status === "queued").length, "按优先级排列", "clock"],
+        ["工作区", model.active + " / " + model.limit, "含待合入需求", "layers", "st-blue"],
+        [
+          "已合入",
+          items.filter((r) => r.status === "merged").length,
+          model.branch || "本地项目",
+          "done",
+          "st-iris",
+        ],
+        ["有阻塞", items.filter((r) => r.blockers.length).length, "文件、资源或分支", "warn", "st-amber"],
       ]) +
       (!model.git ? note("可先录入需求。启动并行工作区需要已有提交的 Git 分支。") : "") +
-      panel(
+      block(
         "需求列表",
+        "tray",
         items
           .map((r) => {
             const actions = [];
@@ -668,27 +821,26 @@ const studio = (() => {
                   ),
                 ),
               );
-            return item(
-              "P" + r.priority + "　" + r.request,
-              [
-                r.id,
-                r.source,
-                r.paths.join(" · "),
-                r.phase !== r.status ? zh[r.phase] || r.phase : "",
-                ...r.blockers,
-              ]
-                .filter(Boolean)
-                .join("　"),
-              controls(...actions),
-              r.status,
-            );
+            const status = { active: "st-blue", delivered: "st-iris", merged: "st-purple" }[r.status] || "";
+            return `<div class="st-item st-backlog">
+              <span class="st-priority ${r.priority < 3 ? "st-amber" : ""}">P${html(r.priority)}</span>
+              <article><h3>${html(r.request)}</h3>
+              <div class="st-meta"><span>${html(r.id)}</span><span>${r.source === "local" ? "本地" : html(r.source)}</span>
+              ${r.paths.map((p) => `<code>${html(p)}</code>`).join("")}
+              ${r.phase !== r.status ? `<span>${html(zh[r.phase] || r.phase)}</span>` : ""}</div>
+              ${r.blockers.map((b) => `<p class="st-blocked">${mark("warn")}${html(b)}</p>`).join("")}
+              </article>
+              <span class="st-tag ${status}">${r.status === "merged" ? mark("ok") : ""}${html(zh[r.status] || r.status)}</span>
+              ${controls(...actions)}
+            </div>`;
           })
-          .join("") || empty("把独立需求加入列表，指定文件后即可检查冲突。"),
+          .join("") || blank("tray", "需求池还是空的", "加入或导入独立需求，指定文件后即可检查冲突。"),
         button("刷新进度", () => open("backlog")),
+        items.length,
       );
   }
   function queue(r) {
-    modal(
+    show(
       r.id ? "更新需求" : "加入需求池",
       area("request", "需求目标", r.request) +
         flowField(r.workflow) +
@@ -711,7 +863,7 @@ const studio = (() => {
     );
   }
   function importRequests() {
-    modal(
+    show(
       "导入需求",
       select(
         "source",
@@ -752,7 +904,7 @@ const studio = (() => {
       " 接续 " +
       r.iteration +
       "。先用 python3 .agency/agency.pyz progress 查看进度，按 agency-iterate 要求完成实现、独立评审和检查，不提交、推送或合入。";
-    modal(
+    show(
       "工作区 · " + r.id,
       `<p>${html(r.request)}</p><pre>${html(r.branch + "\n" + r.workspace)}</pre>` +
         (r.progress
@@ -778,19 +930,29 @@ const studio = (() => {
       b = model.budget,
       cap = (n) => (n ? "上限 " + n : "不限");
     setHeading(controls(button("预算与隐私", budget, true)));
+    const estimates = u.calls
+      ? `本轮有 ${u.estimated_calls} 次 Token 估算、${u.estimated_cost_calls} 次金额估算、${u.unknown_cost_calls} 次未计价。`
+      : "";
     const route = (r) => role(r.role) + " · " + r.runtime + (r.model ? " / " + r.model : "");
     $("#app").innerHTML =
       metrics([
-        ["调用次数", u.calls, cap(b.max_calls)],
-        ["Token", u.tokens.toLocaleString(), cap(b.max_tokens)],
-        ["费用（USD）", money(u.cost_usd), b.max_cost_usd ? "上限 " + money(b.max_cost_usd) : "不限"],
-        ["峰值并发", u.peak_jobs, cap(b.max_jobs)],
+        ["调用次数", u.calls, cap(b.max_calls), "pulse"],
+        ["Token", u.tokens.toLocaleString(), cap(b.max_tokens), "layers", "st-blue"],
+        [
+          "费用（USD）",
+          money(u.cost_usd),
+          b.max_cost_usd ? "上限 " + money(b.max_cost_usd) : "不限",
+          "coin",
+          "st-iris",
+        ],
+        ["峰值并发", u.peak_jobs, cap(b.max_jobs), "charts", "st-rose"],
       ]) +
       note(
-        `${model.restricted ? "仅允许 native 或可信适配器。" : ""}本轮有 ${u.estimated_calls} 次 Token 估算、${u.estimated_cost_calls} 次金额估算、${u.unknown_cost_calls} 次未计价。仅统计框架调度的调用，实际费用以服务商账单为准。`,
+        `${model.restricted ? "仅允许 native 或可信适配器。" : ""}${estimates}仅统计框架调度的调用，实际费用以服务商账单为准。`,
       ) +
-      panel(
+      block(
         "最近调用",
+        "pulse",
         model.recent
           .map((r) =>
             item(
@@ -798,11 +960,13 @@ const studio = (() => {
               [r.task, r.time, r.tokens + " tokens", money(r.cost_usd), r.duration_ms + " ms"].join(" · "),
               "",
               { success: "pass", failed: "fail", reserved: "running" }[r.status] || r.status,
+              "bot",
             ),
           )
-          .join("") || empty("本轮暂无调度记录"),
+          .join("") ||
+          blank("pulse", "本轮暂无调度记录", "框架调度执行器后，将在此显示调用时间、用量和结果。"),
       ) +
-      `<div class="grid2">${panel("历史执行表现", model.performance.map((r) => item(route(r), r.successes + "/" + r.calls + " 次调用成功 · 平均 " + r.avg_ms + " ms")).join("") || empty())}${panel("路由建议", model.recommendations.map((r) => item(route(r), r.reason)).join("") || empty("积累成功记录后提供建议"))}</div>`;
+      `<div class="st-columns">${block("历史执行表现", "history", model.performance.map((r) => item(route(r), r.successes + "/" + r.calls + " 次调用成功 · 平均 " + r.avg_ms + " ms")).join("") || blank("charts", "暂无执行样本", "有调用记录后，可比较成功率与平均耗时。"))}${block("路由建议", "route", model.recommendations.map((r) => item(route(r), r.reason)).join("") || blank("route", "暂时没有建议", "积累成功记录后，按角色推荐合适的执行器。"))}</div>`;
   }
   function budget() {
     const b = model.budget;
@@ -814,7 +978,7 @@ const studio = (() => {
       ["max_cost_usd", "金额上限（USD）"],
       ["usd_per_million", "每百万 Token 单价（USD）"],
     ];
-    modal(
+    show(
       "预算与隐私",
       note("按迭代在调用前预估，不能中断单次超额生成。次数、Token、金额上限填 0 表示不限。") +
         `<div class="st-fields">${fields.map(([k, n]) => field(k, n, b[k], "", 'type="number" min="0" step="any"')).join("")}</div><label><input type="checkbox" id="st-local" ${b.local_only ? "checked" : ""}>仅允许 native 或可信适配器</label><p>请自行核对宿主和适配器的数据去向。本设置无法阻断宿主联网。</p>` +

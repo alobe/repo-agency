@@ -39,6 +39,7 @@ def bundle():
             if entry.name.endswith(".py") or entry.name in {
                 "skill.md",
                 "dashboard.html",
+                "dashboard.css",
                 "studio.js",
                 "studio.css",
             }:

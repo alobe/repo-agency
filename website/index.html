@@ -19,7 +19,18 @@
   <body>
     <header class="wrap">
       <a class="brand" href="#home"><img width="36" height="36" src="./mark.svg" alt="" />Repo Agency</a>
-      <nav aria-label="Navigation">
+      <button id="menu" aria-expanded="false" aria-controls="sections" aria-label="导航菜单">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <nav id="sections" aria-label="Navigation">
         <a href="#playground" data-en="Playground">需求试验区</a>
         <a href="#roles" data-en="Custom roles">自定义角色</a>
         <a href="#demo" data-en="Demo">协作演示</a>
@@ -43,7 +54,7 @@
       <section class="wrap hero">
         <div class="lead">
           <a class="release" href="https://github.com/alobe/repo-agency/releases/latest"
-            ><span class="pin"></span>v2.0.0 <span data-en="Custom agents">自定义 Agent</span></a
+            ><span class="pin"></span>v2.1.0 <span data-en="New workbench">新版工作台</span></a
           >
           <h1>
             <span data-en="One request.">一个需求，</span><br /><em data-en="A team of AI agents."
@@ -51,16 +62,38 @@
             >
           </h1>
           <p
-            data-en="Use Codex, Claude Code or DeepSeek Harness in your own repository. Give each agent a clear scope and track code, reviews and checks in one place."
+            data-en="Assign work with Codex, Claude Code or DeepSeek Harness in your repository. See who’s working, what’s blocked and which checks remain."
           >
-            在现有仓库里，把需求交给 Codex、Claude Code 或 DeepSeek
-            Harness。让多个助手分工开发，随时看清谁在做、卡在哪、还差哪些验收。
+            在你的代码仓库里，用 Codex、Claude Code 或 DeepSeek Harness
+            分派任务。打开工作台，就能看到谁在开发、哪里卡住了、还有哪些检查没通过。
           </p>
           <div class="buttons">
             <a class="btn primary" href="#playground"
+              ><svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.85"
+                stroke-linejoin="round"
+              >
+                <path d="M7 4.5v15l12-7.5z" /></svg
               ><span data-en="Try your request">试试我的需求</span></a
             >
-            <a class="btn" href="#start" data-en="Get started">安装使用</a>
+            <a class="btn" href="#start"
+              ><svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="2.5" y="4" width="19" height="16" rx="3" />
+                <path d="m7 9 3 3-3 3m6 0h4" /></svg
+              ><span data-en="Get started">安装使用</span></a
+            >
           </div>
           <div class="facts">
             <span data-en="MIT licensed">MIT 开源</span><i></i>Python 3.10+<i></i
@@ -70,7 +103,7 @@
         <img
           class="art"
           width="680"
-          height="540"
+          height="510"
           src="./network.svg"
           alt="Repo Agency"
           fetchpriority="high"
@@ -161,7 +194,7 @@
 
       <section class="wrap role-lab" id="roles" aria-labelledby="role-title">
         <div>
-          <div class="kicker">AGENT STUDIO　 /　 2.0</div>
+          <div class="kicker">AGENT STUDIO</div>
           <h2 id="role-title" data-en="Bring your own reviewer">让专家懂你的业务</h2>
           <p
             data-en="Try a rule on a sample request. Download a read-only role and open Agent Center → Import role in the local workbench. Nothing leaves your browser."
@@ -392,8 +425,8 @@
       <a href="https://github.com/alobe/repo-agency/blob/main/docs/comparison.md" data-en="Comparison"
         >工具对比</a
       >
-      <a href="https://github.com/alobe/repo-agency/blob/main/docs/review-2.0.md" data-en="Release review"
-        >版本评审</a
+      <a href="https://github.com/alobe/repo-agency/blob/main/docs/design-2.1.md" data-en="Workbench guide"
+        >工作台指南</a
       >
       <a href="https://github.com/msitarzewski/agency-agents">Agency Agents</a>
       <a href="https://github.com/alobe/repo-agency/blob/main/LICENSE">MIT</a>

@@ -1,14 +1,14 @@
 # Repo Agency
 
 [![CI](https://github.com/alobe/repo-agency/actions/workflows/ci.yml/badge.svg)](https://github.com/alobe/repo-agency/actions/workflows/ci.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-087f69)](LICENSE)
+[![MIT](https://img.shields.io/badge/license-MIT-6741df)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/downloads/)
 
-**简体中文** · [English](README.en.md) · [项目主页](https://repo-agency.wang-2014.chatgpt.site/) · [下载发行版](https://github.com/alobe/repo-agency/releases/latest) · [示例](examples/README.md) · [2.0 评审](docs/review-2.0.md)
+**简体中文** · [English](README.en.md) · [项目主页](https://repo-agency.wang-2014.chatgpt.site/) · [下载发行版](https://github.com/alobe/repo-agency/releases/latest) · [示例](examples/README.md) · [新版工作台指南](docs/design-2.1.md)
 
 在现有代码仓库里，让 Codex、Claude Code、DeepSeek Harness 或其他宿主协作交付一项需求。Repo Agency 根据需求、文件依赖和实际改动选择专家，把可并行的开发任务分到独立 Git 工作树。评审和测试都对应同一份候选代码，换工具时可在原目录接续。
 
-**2.0.0** · Python 3.10+ 标准库 · 284 个离线角色 · 12 类可编辑风险规则 · 本机工作台、CLI、项目技能和 MCP
+**2.1.0** · Python 3.10+ 标准库 · 284 个离线角色 · 12 类可编辑风险规则 · 本机工作台、CLI、项目技能和 MCP
 
 ![工作台展示多租户席位需求的开发任务、评审和验收进度](docs/assets/dashboard.png)
 

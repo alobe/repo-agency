@@ -14,11 +14,14 @@ class Markup(HTMLParser):
         self.links = []
         self.ids = []
         self.resources = []
+        self.controls = []
 
     def handle_starttag(self, tag, attrs):
         node = dict(attrs)
         if "id" in node:
             self.ids.append(node["id"])
+        if "aria-controls" in node:
+            self.controls.extend(node["aria-controls"].split())
         if tag == "a":
             self.links.append(node["href"])
         if tag in {"script", "img", "link"}:
@@ -37,6 +40,8 @@ class Website(TestCase):
         self.assertIn(
             "https://github.com/alobe/repo-agency/releases/latest/download/repo-agency.pyz", markup.links
         )
+        for control in markup.controls:
+            self.assertIn(control, markup.ids)
         for link in markup.links:
             if link.startswith("#"):
                 self.assertIn(link[1:], markup.ids)
