@@ -17,7 +17,6 @@ from . import (
     native,
     planner,
     project,
-    roles,
     team,
     studio,
     workflow,
@@ -185,7 +184,7 @@ def model(root, *, live=False):
         "events": s.get("events", []),
         "ratings": s.get("ratings", {}),
         "lessons": s.get("lessons", []),
-        "catalog": roles.load_catalog(root),
+        "catalog": agents.directory(root),
         "history": [
             {
                 "overview": h["result"],

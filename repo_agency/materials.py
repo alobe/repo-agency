@@ -365,9 +365,16 @@ def references(state):
     return {}
 
 
-def query(state):
-    return "\n".join(
-        [state["request"], *(r["text"] for r in references(state).get("reference_materials", []))]
+def risks(state, paths, rules):
+    """Acceptance checks and approved excerpts may require additional independent reviews."""
+    from . import roles
+
+    return roles.route(
+        state["request"],
+        paths,
+        rules,
+        criteria=state.get("criteria", ()),
+        excerpts=[r["text"] for r in references(state).get("reference_materials", [])],
     )
 
 

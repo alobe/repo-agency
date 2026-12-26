@@ -156,7 +156,7 @@
       "engineering-backend-architect": "后端架构",
       "engineering-frontend-developer": "前端开发",
     };
-    const role = (id) => names[id] || data.catalog[id]?.name || id || "未分配";
+    const role = (id) => names[id] || data.catalog[id]?.label || data.catalog[id]?.name || id || "未分配";
 
     let state,
       graph,
@@ -591,7 +591,20 @@
           panel(
             "验收条件",
             line("需求", state.request || "暂无需求") +
-              (state.criteria || []).map((x, i) => line("条件 " + (i + 1), x, "", "check")).join("") +
+              (state.criteria || [])
+                .map((x, i) =>
+                  line(
+                    "条件 " +
+                      (i + 1) +
+                      (state.acceptance_reviewers?.[i]?.length
+                        ? " · " + state.acceptance_reviewers[i].map(role).join("、")
+                        : ""),
+                    x,
+                    "",
+                    "check",
+                  ),
+                )
+                .join("") +
               (state.risks || [])
                 .map((r) =>
                   line(
@@ -712,14 +725,15 @@
       $("#catalogue").innerHTML =
         entries(data.catalog)
           .filter(([k, v]) =>
-            (role(k) + " " + k + " " + v.name + " " + v.description + " " + v.division)
+            [role(k), k, v.label, v.name, v.description, v.division, v.evidence]
+              .join(" ")
               .toLowerCase()
               .includes(query),
           )
           .map(([k, v]) => {
             const required = (data.current.required || []).includes(k);
             const review =
-              canEdit && !required
+              canEdit && !required && v.mode !== "build"
                 ? k in state.reviews
                   ? btn("retire:" + k, "退出")
                   : btn("invite:" + k, "加入")
@@ -728,7 +742,7 @@
               canEdit && data.events.some((e) => e.role === k)
                 ? btn("rate:" + k, data.ratings[k] ? data.ratings[k].score + " 分 · 修改" : "评分")
                 : "";
-            return `<article><button class="role-info" data-role="${html(k)}"><b>${html(role(k))}</b><small>${html(v.description)}</small></button>
+            return `<article><button class="role-info" data-role="${html(k)}"><b>${html(role(k))}</b><small>${html(v.evidence || v.description)}</small></button>
               ${required ? '<span class="status">必审</span>' : ""}${review}${rating}</article>`;
           })
           .join("") || empty("没有匹配的角色");
@@ -1442,7 +1456,7 @@
           v = data.catalog[k];
         modal(
           role(k),
-          `<p>${html(v.description)}</p><p class="topic">${html(v.division)}</p><code>${html(k)}</code>`,
+          `<p>${html(v.evidence || v.description)}</p><p class="topic">${html(v.name + " · " + (v.mode === "review" ? "仅评审" : v.mode === "build" ? "仅开发" : "开发与评审"))}</p><code>${html(k)}</code>`,
         );
       }
       if (b.dataset.download) downloadMaterial(b);

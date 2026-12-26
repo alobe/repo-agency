@@ -36,9 +36,7 @@ class Agents(ProjectCase):
         self.assertNotEqual(before["revision"], agents.signature(self.root))
         for revision in (None, before["revision"]):
             with self.assertRaises(ValueError):
-                agents.manage(
-                    self.root, "disable", {"id": AUDITOR["id"], "revision": revision}, web=True
-                )
+                agents.manage(self.root, "disable", {"id": AUDITOR["id"], "revision": revision}, web=True)
         self.assertEqual(self.call("roles", "冲销")[0]["id"], AUDITOR["id"])
         self.assertIn(AUDITOR["body"], self.call("role", AUDITOR["id"], raw=True))
         original = project.read(self.root, project.CONFIG)
@@ -76,15 +74,16 @@ class Agents(ProjectCase):
     def test_builtin_bindings_and_legacy_markdown(self):
         text = "# 旧角色\n旧版原文"
         project.write(self.root, ".agency/roles/legacy.md", text.encode())
-        for rid in ("legacy", "engineering-code-reviewer"):
-            self.assertEqual(agents.profile(self.root, rid)["mode"], "both")
+        for rid in ("legacy", "engineering-code-reviewer", "engineering-backend-architect"):
+            default = "both" if rid == "engineering-backend-architect" else "review"
+            self.assertEqual(agents.profile(self.root, rid)["mode"], default)
             before = roles.role_body(self.root, rid)
             self.manage("save", id=rid, mode="review", tools=["read_files"])
             self.assertEqual(roles.role_body(self.root, rid), before)
             with self.assertRaises(ValueError):
                 self.manage("save", id=rid, body="override")
             self.manage("rollback", id=rid, version=0)
-            self.assertEqual(agents.profile(self.root, rid)["mode"], "both")
+            self.assertEqual(agents.profile(self.root, rid)["mode"], default)
         self.assertEqual(roles.role_body(self.root, "legacy"), text)
         self.manage("save", **AUDITOR)
         project.write(self.root, ".agency/roles/ledger-auditor.md", text.encode())

@@ -21,6 +21,7 @@
     ],
   ];
   // Localized role label, suggested work in each language, and the English review check.
+  const reviewer = (name, check) => [name, null, null, check];
   const briefs = {
     identity: [
       "身份与权限",
@@ -34,18 +35,11 @@
       "Implement billing rules and guard against duplicate charges.",
       "Check amounts and usage at the boundaries. Repeat a request to rule out double billing.",
     ],
-    privacy: [
-      "隐私保护",
-      "限定可见字段和留存范围，处理数据脱敏。",
-      "Limit field visibility and retention, and mask sensitive data.",
-      "Use synthetic data to check visible fields, recipients and retention.",
-    ],
-    security: [
+    privacy: reviewer("隐私保护", "Use synthetic data to check visible fields, recipients and retention."),
+    security: reviewer(
       "应用安全",
-      "检查输入与凭据的处理方式，保护敏感信息。",
-      "Guard inputs and handle credentials safely.",
       "Test rejection of invalid inputs and verify that errors expose no credentials.",
-    ],
+    ),
     migration: [
       "数据库可靠性",
       "安排数据变更、兼容处理和恢复步骤。",
@@ -70,12 +64,10 @@
       "Support target locales or time zones and fallback behavior.",
       "Compare target and default locales or time zones. Check missing settings.",
     ],
-    performance: [
+    performance: reviewer(
       "性能测试",
-      "建立可重复的基线，比较优化前后的关键指标。",
-      "Establish a baseline and compare performance before and after.",
       "Use the same load and data size. Record conditions and measurements.",
-    ],
+    ),
     delivery: [
       "构建与交付",
       "整理构建与发布配置，准备回退步骤。",
@@ -94,6 +86,24 @@
       "Update usage instructions, examples and limits.",
       "Check links and examples against the implementation. Flag any untested examples.",
     ],
+    accessibility: reviewer(
+      "无障碍评审",
+      "Use the keyboard to check focus order, accessible names and error feedback. List untested assistive tools.",
+    ),
+    reliability: reviewer(
+      "可靠性评审",
+      "Simulate failure and recovery. Check metrics, alerts and gaps in monitoring.",
+    ),
+    idempotency: [
+      "后端开发",
+      "处理并发、乱序和重试，避免重复执行。",
+      "Handle concurrency, out-of-order events and retries without repeating side effects.",
+      "Replay concurrent and out-of-order events after interruption. Check state, deduplication keys and side effects.",
+    ],
+    "model-quality": reviewer(
+      "模型质量评审",
+      "Compare fixed, anonymized examples with the baseline. Record missing answers, bad citations and access violations.",
+    ),
     backend: [
       "后端开发",
       "落实服务端业务逻辑，核对边界条件。",
@@ -110,6 +120,7 @@
       "Independently compare changes with the request and report reproducible issues.",
     ],
   };
+  const byRule = new Map(agencyRules.map((item) => [item.id, item]));
   const byRole = new Map(agencyRules.map((item) => [item.role, item]));
   for (const [id, value] of Object.entries(agencyDefaults)) byRole.set(value.role, { ...value, id });
   function title(role) {
@@ -167,22 +178,6 @@
       names.push(key);
     }
     return paths;
-  }
-  // Text alone has no file owners. Suggest work areas without claiming a verified project plan.
-  function suggest(hits) {
-    const list = hits.length ? hits : [agencyDefaults.writer];
-    return list.map(({ role }, i) => {
-      const kind = byRole.get(role).id;
-      const depends = [];
-      list.forEach((other, j) => {
-        if (
-          (["testing", "docs"].includes(kind) && !["testing", "docs"].includes(other.id)) ||
-          (kind === "frontend" && other.id === "api")
-        )
-          depends.push("t" + (j + 1));
-      });
-      return { id: "t" + (i + 1), role, paths: [], depends };
-    });
   }
   function batches(tasks) {
     const waves = [],
@@ -255,7 +250,7 @@
         paths.length + " file" + (paths.length === 1 ? "" : "s"),
       );
     const { hits, tasks } = previewRoute(goal, paths);
-    const waves = batches(paths.length ? tasks : suggest(hits));
+    const waves = batches(paths.length ? tasks : suggestTasks(hits));
     const reviews = [{ ...agencyDefaults.reviewer, id: "reviewer" }, ...hits];
     const summaryText = paths.length
       ? pair("根据路径", "By path")
@@ -285,9 +280,9 @@
       lines.push("", label);
       for (const t of wave) {
         const info = byRole.get(t.role);
-        const detail = briefs[info.id];
-        const brief = detail ? pair(detail[1], detail[2]) : info.name;
-        const hit = hits.find((h) => h.role === t.role);
+        const hit = hits.find((h) => h.role === t.role && (h.term || t.paths.includes(h.path)));
+        const detail = briefs[hit?.id || info.id];
+        const brief = detail?.[1] ? pair(detail[1], detail[2]) : info.name;
         const meta = t.paths.length ? t.paths.join(" · ") : hit ? reason(hit) : "";
         const row = node(meta ? "details" : "div", null, "assignment");
         const head = node("span", null, "role-line");
@@ -322,7 +317,7 @@
     );
     lines.push("", label);
     for (const item of reviews) {
-      const info = byRole.get(item.role);
+      const info = byRule.get(item.id);
       const check =
         item.id === "reviewer"
           ? pair(briefs.reviewer[1], briefs.reviewer[2])

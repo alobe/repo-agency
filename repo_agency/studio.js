@@ -232,6 +232,8 @@ const studio = (() => {
           ["all", "全部角色"],
           ["mine", "本项目配置"],
           ["builtin", "内置角色"],
+          ["writable", "可开发"],
+          ["readonly", "仅评审"],
           ["disabled", "已停用"],
         ],
         scope,
@@ -258,7 +260,9 @@ const studio = (() => {
           (r) =>
             (scope !== "builtin" || r.source === "builtin") &&
             (scope !== "disabled" || !r.enabled) &&
-            [role(r.id), r.name, r.id, r.description, ...r.keywords]
+            (scope !== "writable" || (r.enabled && r.effective_mode !== "review")) &&
+            (scope !== "readonly" || (r.enabled && r.effective_mode === "review")) &&
+            [role(r.id), r.label, r.evidence, r.name, r.id, r.description, ...r.keywords]
               .join(" ")
               .toLowerCase()
               .includes(filter.toLowerCase()),
@@ -280,10 +284,10 @@ const studio = (() => {
               .filter(Boolean)
               .join(" · ");
             return `<div class="st-item st-open st-role" data-st-row="${html(r.id)}">
-          <article><h3>${html(r.name)} ${meta ? `<small>${html(meta)}</small>` : ""}</h3>
-            <p title="${html(r.id + " · " + r.description)}">${html(r.description || r.id)}</p>
+          <article><h3>${html(r.label || r.name)} ${meta ? `<small>${html(meta)}</small>` : ""}</h3>
+            <p title="${html(r.name + " · " + r.id)}">${html(r.evidence || r.description || r.id)}</p>
           </article>
-          ${r.enabled ? `<span class="st-status">${html(modes.find(([m]) => m === r.mode)?.[1])}</span>` : '<span class="st-status st-exception">已停用</span>'}
+          ${r.enabled ? `<span class="st-status">${html(modes.find(([m]) => m === r.effective_mode)?.[1])}</span>` : '<span class="st-status st-exception">已停用</span>'}
           ${controls(
             button(r.source === "project" ? "编辑" : "配置", () => editRole(r)),
             r.version ? button("版本", () => history(r)) : "",
@@ -357,8 +361,9 @@ const studio = (() => {
             ) +
             field("desc", "简短介绍", r.description) +
             area("body", "角色职责与输出要求", r.body, "说明需要检查的内容，以及交付的证据。", 5)
-          : note(r.id + " · " + r.description)) +
+          : note(r.id + " · " + (r.evidence || r.description))) +
         select("mode", "工作范围", modes, r.mode || "review") +
+        (r.effective_mode && r.effective_mode !== r.mode ? note("项目规则已限制为仅评审。") : "") +
         pair(
           area("keywords", "触发词", join(r.keywords), "退款，重复扣款", 2),
           area("paths", "文件匹配", join(r.paths), "billing/*.py", 2),
@@ -430,7 +435,7 @@ const studio = (() => {
   function editTeam() {
     const roster = model.roles
       .filter((r) => r.enabled && r.mode !== "build")
-      .map((r) => [r.id, r.name])
+      .map((r) => [r.id, r.label || r.name])
       .sort(([a], [b]) => Number(model.team.includes(b)) - Number(model.team.includes(a)));
     show(
       "编辑常驻评审",
@@ -699,7 +704,7 @@ const studio = (() => {
           }),
           button("移除", () => el.remove()),
         ) +
-        `<input aria-label="步骤名称" placeholder="步骤名称" value="${html(r.name)}"><select aria-label="负责人">${options([["", "人工确认"], ...entries(data.catalog).map(([id, x]) => [id, x.name + " · " + id])], r.role)}</select><textarea aria-label="步骤要求" placeholder="该步骤的交付物和验收要求" rows="2">${html(r.goal)}</textarea>`;
+        `<input aria-label="步骤名称" placeholder="步骤名称" value="${html(r.name)}"><select aria-label="负责人">${options([["", "人工确认"], ...entries(data.catalog).map(([id, x]) => [id, (x.label || x.name) + " · " + id])], r.role)}</select><textarea aria-label="步骤要求" placeholder="该步骤的交付物和验收要求" rows="2">${html(r.goal)}</textarea>`;
       el.ondragstart = (e) => {
         moving = el;
         e.dataTransfer.setData("text/plain", "step");

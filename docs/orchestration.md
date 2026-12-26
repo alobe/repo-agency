@@ -23,7 +23,7 @@ python3 .agency/agency.pyz status
 
 离线及模型规划优先采用重复传入的 `plan --paths 文件名`，其次采用 `start --path`。两者都没提供时会使用[项目分析](insight.md)推测的影响范围，其中可能包含只需阅读的文件。请核对实际写入范围。模型返回的文件集合必须与草案一致，不能增删文件。
 
-离线规划按目录与职责分组，测试优先归测试角色，其他文件采用首条匹配的路径规则或默认分工。导入方等待被导入方，前端等待 API，测试和文档等待实现。自动规划发现循环依赖时会合并相互依赖的任务。
+离线规划按目录与职责分组，测试优先归测试角色，其他文件优先采用项目角色的路径绑定。内置路径同时命中前端和业务规则时由前端开发负责。只读专家保留其评审任务。导入方等待被导入方，前端等待 API，测试和文档等待实现。自动规划发现循环依赖时会合并相互依赖的任务。
 
 ### 手工指定与检查依赖
 
@@ -73,7 +73,7 @@ python3 .agency/agency.pyz run all --runtime codex --assign billing=claude \
 此处 Codex 承担默认实现任务，Claude Code 负责 `billing`，DeepSeek Harness 负责只读评审。可重复使用 `--assign 任务ID=执行器`。每批从相同工作区状态开始，经检查后集成，下一批看到已集成的改动。`--jobs` 取 1–4，默认 2，`--timeout` 以秒为单位，按每次任务计算。
 
 - `run build` 只派发就绪或过期的实现任务。`run all` 在需要时执行实现，接着派发待完成的评审。两者均需 `--allow-write`。
-- `run reviews --runtime codex` 单独执行待办评审，省略阶段也默认评审。评审必须给出依据，末行单独写 `VERDICT: PASS` 或 `VERDICT: CHANGES`。
+- `run reviews --runtime codex` 单独执行待办评审，省略阶段也默认评审。独立评审的任务书隐藏其他评审者的结论，保留自己的返工意见。评审必须给出依据，末行单独写 `VERDICT: PASS` 或 `VERDICT: CHANGES`。
 - `run all` 和 `run reviews` 可加 `--run-checks` 顺序执行已审阅的 `.agency/config.json` 中的 `checks`。必须预先配置命令，分析报告中的建议不会自动执行。加 `--finish` 仅在验收已满足时归档。若要在归档前评分或记录经验，请保留手动 `finish`。
 
 ### 使用宿主的原生子代理
@@ -111,7 +111,7 @@ python3 .agency/agency.pyz record engineering-code-reviewer --by "独立评审�
 | 分工已不合适 | 用 `plan --replace` 重新规划或导入。会清空本图任务结果，使旧验收失效，保留已有代码。 |
 | 全部任务仍为 `done`，但评审团队变化使 `build` 过期 | 核对集成版本和新增要求后，用 `record build --by ... --note ...` 重新登记。需要改代码时先 `reopen`。 |
 
-重记 `build` 后，需要重做独立评审和本轮检查。对示例 Python 项目，确认实际发现测试、结果符合验收要求后再归档。
+重记 `build` 后，需要重做独立评审和本轮检查。直接调用 Python unittest 时，如果未发现测试、结果摘要缺失或全被跳过，检查不会通过。其他命令以退出码为准。归档前请确认测试覆盖验收条件。
 
 ```sh
 python3 .agency/agency.pyz verify --name unit -- python3 -B -m unittest discover -v

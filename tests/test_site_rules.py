@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from repo_agency import planner, project, roles
+from repo_agency import agents, planner, project, roles
 from tools import export_site_rules
 
 
@@ -31,6 +31,7 @@ class SiteRulesTests(unittest.TestCase):
             project.install(root, [])
             config = project.read(root, project.CONFIG)
             catalog = roles.load_catalog(root)
+            writers = agents.writable_roles(root, config)
             backend = planner.automatic(root, "edit", config, {"dependencies": []}, ["source.py"])
 
         expected = []
@@ -43,6 +44,7 @@ class SiteRulesTests(unittest.TestCase):
                     "paths": rule.get("paths", []),
                     "acceptance": rule["acceptance"],
                     "name": catalog[rule["role"]]["name"],
+                    "writable": rule["role"] in writers,
                 }
             )
         self.assertEqual(rules, expected)

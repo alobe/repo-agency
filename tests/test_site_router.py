@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from repo_agency import planner, project, roles
+from repo_agency import agents, planner, project, roles
 
 
 SITE = Path(__file__).resolve().parents[1] / "website"
@@ -21,9 +21,11 @@ for (const name of ["rules.js", "router.js"]) {
   vm.runInContext(fs.readFileSync(name, "utf8"), context, {filename: name});
 }
 const cases = JSON.parse(fs.readFileSync(0, "utf8"));
-const results = cases.map(([request, paths]) => paths.length
-  ? context.previewRoute(request, Object.freeze(paths))
-  : context.previewRoute(request));
+const results = cases.map(([request, paths]) => {
+  const route = context.previewRoute(request, Object.freeze(paths));
+  const suggestions = paths.length ? [] : context.suggestTasks(route.hits);
+  return {route, suggestions};
+});
 process.stdout.write(JSON.stringify(results));
 """
 
@@ -37,6 +39,7 @@ class SiteRouterTests(unittest.TestCase):
         cls.root = Path(temp.name).resolve()
         project.install(cls.root, [])
         cls.config = project.read(cls.root, project.CONFIG)
+        cls.writers = agents.writable_roles(cls.root, cls.config)
 
     def compare(self, cases):
         output = subprocess.run(
@@ -49,10 +52,17 @@ class SiteRouterTests(unittest.TestCase):
         )
         results = json.loads(output.stdout)
         self.assertEqual(len(results), len(cases))
-        for (request, paths), result in zip(cases, results):
+        for (request, paths), response in zip(cases, results):
             with self.subTest(request=request, paths=paths):
+                result = response["route"]
                 self.assertEqual(set(result), {"hits", "tasks"})
                 hits = roles.route(request, paths, self.config["rules"])
+                if not paths:
+                    owners = [hit["role"] for hit in hits if hit["role"] in self.writers]
+                    self.assertEqual(
+                        [task["role"] for task in response["suggestions"]],
+                        owners or [self.config["implementer"]],
+                    )
                 self.assertEqual(len(result["hits"]), len(hits))
                 for actual, expected in zip(result["hits"], hits):
                     self.assertEqual(set(actual), {"id", "role", "term", "path"})
@@ -106,6 +116,11 @@ class SiteRouterTests(unittest.TestCase):
             [
                 ("租户计费与席位", ["access.py", "billing.py", "test_service.py"]),
                 ("invoice 退款 计费", ["billing.tsx", "billing/a.tsx", "billing/b.tsx"]),
+                ("数据导出接口，只允许有权限的用户下载，个人信息必须脱敏", []),
+                ("告警与无障碍、密钥、性能、模型评估、个人信息", []),
+                ("事件重放和幂等", ["src/consumers/order.py", "app.py"]),
+                ("键盘焦点", ["a11y/billing.tsx", "tests/billing.test.tsx", "privacy/user.py"]),
+                ("模型评测与告警", ["evals/check.py", "alerts/limits.json", "llm/ask.ts"]),
                 ("auth API", ["src/api/auth.ts", "src/pages/modal.vue", "src/api/v2/routes.ts"]),
                 ("", ["app/[tenant]/page.tsx", "api/user.py", "docs/guide.md", "test_page.tsx"]),
                 ("", ["a.py", "b.rs", "src/a.go", "a.py", "package.json", ".py", "info.rst"]),

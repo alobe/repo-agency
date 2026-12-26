@@ -84,6 +84,16 @@ def check(page, root):
     expect(page.locator("#dtitle")).to_have_text("停用角色")
     dismiss()
     expect(agent.get_by_role("button", name="停用", exact=True)).to_be_visible()
+    scope = page.locator("#st-scope")
+    scope.select_option("writable")
+    expect(page.locator("#st-count")).to_have_text("17 个角色")
+    page.locator("#st-filter").fill("支付计费工程师")
+    expect(agent.locator("h3")).to_contain_text("支付计费工程师")
+    scope.select_option("readonly")
+    expect(page.locator("#st-count")).to_have_text("0 个角色")
+    page.locator("#st-filter").fill("")
+    expect(page.locator("#st-count")).to_have_text("267 个角色")
+    scope.select_option("all")
 
 
 def main():

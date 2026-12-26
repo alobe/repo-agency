@@ -8,7 +8,11 @@
 
 Coordinate Codex, Claude Code, DeepSeek Harness and other agents in an existing repository. Repo Agency selects specialists using the request, file dependencies and actual changes. Independent tasks run in disposable Git worktrees. Reviews and checks apply to the same candidate, including uncommitted changes. Switch hosts and resume in the same working directory.
 
-**2.3.0** · Python 3.10+ standard library · 284 offline roles · 12 editable risk rules · Local workbench, CLI, project skill and MCP
+**2.4.0** · Python 3.10+ standard library · 284 offline roles · 16 editable risk rules · Local workbench, CLI, project skill and MCP
+
+By default, 17 roles can implement changes and 267 can only review. Acceptance criteria also trigger reviews. Run `python3 .agency/agency.pyz doctor --roles` to inspect effective permissions and missing bindings. After upgrading an existing project, preview the new rules with `sync-rules` and add `--apply` to append them.
+
+[Role inventory](docs/role-inventory.md) · [Six community projects](docs/community-roles.md) · [Four-session billing exercise and migration notes](docs/review-2.4.md) (Chinese)
 
 ![Development, reviews and verification for a multi-tenant seat billing iteration](docs/assets/dashboard.png)
 

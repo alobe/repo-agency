@@ -10,7 +10,7 @@ OUTPUT = ROOT / "website" / "rules.js"
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
 
-from repo_agency import project, roles  # noqa: E402
+from repo_agency import agents, project, roles  # noqa: E402
 
 
 def _json(value):
@@ -24,14 +24,16 @@ def render():
         project.install(root, [])
         config = project.read(root, project.CONFIG)
         catalog = roles.load_catalog(root)
+        writers = agents.writable_roles(root, config)
 
-    rules = roles.default_rules()
+    rules = config["rules"]
     roles.validate_rules(rules, catalog)
     fields = ("id", "role", "keywords", "paths", "acceptance")
     rows = []
     for rule in rules:
         row = {field: rule.get(field, []) for field in fields}
         row["name"] = catalog[rule["role"]]["name"]
+        row["writable"] = rule["role"] in writers
         rows.append("  " + _json(row))
 
     def specialist(role):
@@ -43,8 +45,12 @@ def render():
         "backend": specialist("engineering-backend-architect"),
     }
     return (
-        "const agencyRules = [\n" + ",\n".join(rows) + "\n];\n"
-        + "const agencyDefaults = " + _json(defaults) + ";\n"
+        "const agencyRules = [\n"
+        + ",\n".join(rows)
+        + "\n];\n"
+        + "const agencyDefaults = "
+        + _json(defaults)
+        + ";\n"
     )
 
 

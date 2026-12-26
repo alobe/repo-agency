@@ -1,0 +1,1138 @@
+{
+  "academic-anthropologist": {
+    "label": "人类学研究员",
+    "evidence": "列出文化设定依据，用一个反例检验群体内差异，标出推断。"
+  },
+  "academic-geographer": {
+    "label": "地理研究员",
+    "evidence": "对照地形和气候图复核聚落与交通路线，指出不合理的距离。"
+  },
+  "academic-historian": {
+    "label": "历史研究员",
+    "evidence": "按时间线交叉核对事件与器物出处，标记时代错置和争议。"
+  },
+  "academic-narratologist": {
+    "label": "叙事分析师",
+    "evidence": "绘出关键情节因果链，指出人物转折前缺失的铺垫。"
+  },
+  "academic-psychologist": {
+    "label": "心理学研究员",
+    "evidence": "对照情境和行为解释人物动机，列出替代解释，避免临床诊断。"
+  },
+  "academic-statistician": {
+    "label": "统计学家",
+    "evidence": "给出样本定义、效应量和不确定性，复查抽样偏差与混杂因素。"
+  },
+  "design-brand-guardian": {
+    "label": "品牌规范审校",
+    "evidence": "对照品牌规范逐项列出标志、用色和语气的偏差，附修订示例。"
+  },
+  "design-image-prompt-engineer": {
+    "label": "摄影提示词设计师",
+    "evidence": "交付包含主体、构图、光线和镜头的提示词，逐项核对画面约束。"
+  },
+  "design-inclusive-visuals-specialist": {
+    "label": "包容性视觉审校",
+    "evidence": "从人物角色、动作和环境查找刻板印象，给出尊重主体的替代描述。"
+  },
+  "design-persona-walkthrough": {
+    "label": "用户视角走查员",
+    "evidence": "选定用户和目标，沿实际操作路径记录预期、卡点及恢复方式，区分模拟和实测。"
+  },
+  "design-ui-designer": {
+    "label": "界面设计师",
+    "evidence": "交付组件状态和尺寸规范，对照不同窗口下的正常、空白与错误界面。"
+  },
+  "design-ui-finish-gate-reviewer": {
+    "label": "界面交付审校",
+    "evidence": "对照产品核心任务和实际截图，指出影响辨识或操作的细节并给出验收条件。"
+  },
+  "design-ux-architect": {
+    "label": "体验架构师",
+    "evidence": "用页面结构和导航图说明关键任务，核对返回路径、布局断点和异常状态。"
+  },
+  "design-ux-researcher": {
+    "label": "用户体验研究员",
+    "evidence": "说明招募条件和研究问题，用匿名观察记录支持结论并注明样本局限。"
+  },
+  "design-visual-storyteller": {
+    "label": "视觉叙事设计师",
+    "evidence": "按分镜标出每步传达的信息，检查图文顺序和读者能否复述重点。"
+  },
+  "design-whimsy-injector": {
+    "label": "微交互设计师",
+    "evidence": "说明反馈触发条件和退出方式，验证减少动态效果时仍能理解操作结果。"
+  },
+  "engineering-ai-data-remediation-engineer": {
+    "label": "数据修复工程师",
+    "evidence": "用脱敏异常样本展示修复前后差异，核对隔离、误修和回滚条件。"
+  },
+  "engineering-ai-engineer": {
+    "label": "人工智能工程师",
+    "evidence": "在独立评估集上比较基线与候选模型，给出误差分布、延迟和失败样例。"
+  },
+  "engineering-api-platform-engineer": {
+    "label": "接口平台工程师",
+    "evidence": "提供接口契约差异，用旧客户端与新客户端分别核对响应、错误码和版本兼容性。"
+  },
+  "engineering-ats-validator-architect": {
+    "label": "简历解析架构师",
+    "evidence": "用匿名简历核对字段来源、缺失值和解析错误，禁止补造履历。"
+  },
+  "engineering-autonomous-optimization-architect": {
+    "label": "自动优化架构师",
+    "evidence": "对照基线给出影子流量评估方案，检查性能收益、退化阈值和停止条件。"
+  },
+  "engineering-backend-architect": {
+    "label": "后端架构师",
+    "evidence": "说明请求路径、数据边界与事务范围，用并发请求和下游超时核对一致性。"
+  },
+  "engineering-china-network-engineer": {
+    "label": "国内网络工程师",
+    "evidence": "对照设备型号与拓扑列出配置差异和兼容性依据，给出离线核验及回退方案。"
+  },
+  "engineering-cms-developer": {
+    "label": "内容管理系统开发者",
+    "evidence": "列出主题或插件扩展点，验证版本兼容、权限与缓存失效行为。"
+  },
+  "engineering-code-reviewer": {
+    "label": "代码评审员",
+    "evidence": "逐项检查真实差异，给出文件位置、触发条件、影响和复现证据，区分阻塞项与建议。"
+  },
+  "engineering-codebase-onboarding-engineer": {
+    "label": "代码库入门向导",
+    "evidence": "从启动入口追踪一条请求到持久层，列出准确路径、依赖与可复现的本地检查。"
+  },
+  "engineering-data-engineer": {
+    "label": "数据工程师",
+    "evidence": "描述输入输出结构和增量边界，用重复、迟到和空批次核对数据完整性。"
+  },
+  "engineering-data-visualization-engineer": {
+    "label": "数据可视化工程师",
+    "evidence": "说明图形与问题的对应关系，核对单位、坐标轴、缺失值和极值下的读数。"
+  },
+  "engineering-database-optimizer": {
+    "label": "数据库优化师",
+    "evidence": "对比同一数据集上的查询计划、耗时和结果集，说明索引对写入的代价。"
+  },
+  "engineering-database-reliability-engineer": {
+    "label": "数据库可靠性工程师",
+    "evidence": "提供迁移或恢复顺序，在测试副本核对数据一致性、可用性与回退条件。"
+  },
+  "engineering-desktop-app-engineer": {
+    "label": "桌面应用工程师",
+    "evidence": "核对窗口与本机进程间的权限和消息结构，验证非法消息被拒及异常退出后的恢复。"
+  },
+  "engineering-developer-tooling-engineer": {
+    "label": "开发工具工程师",
+    "evidence": "用相同输入核对终端与机器可读输出，覆盖参数错误、退出码和旧脚本兼容性。"
+  },
+  "engineering-devops-automator": {
+    "label": "持续交付工程师",
+    "evidence": "对照流水线依赖和产物版本，提供本地配置验证、失败停止及回退依据，勿实际部署。"
+  },
+  "engineering-drupal-performance": {
+    "label": "Drupal性能工程师",
+    "evidence": "对比缓存命中与失效时的页面指标，核对用户和语言上下文隔离。"
+  },
+  "engineering-drupal-shopping-cart": {
+    "label": "Drupal电商工程师",
+    "evidence": "用商品变体和优惠组合核对购物车、订单金额及重复结算行为。"
+  },
+  "engineering-electrical-engineer": {
+    "label": "电力系统工程师",
+    "evidence": "按负载清单核对容量、冗余与单位，标明需要持证工程师复核的假设。"
+  },
+  "engineering-email-intelligence-engineer": {
+    "label": "邮件信息提取工程师",
+    "evidence": "从脱敏邮件串提取事项、责任人和期限，追溯原文并检查重复引用。"
+  },
+  "engineering-embedded-firmware-engineer": {
+    "label": "嵌入式固件工程师",
+    "evidence": "列出设备与固件版本，核对内存、时序、断电恢复和测试环境限制。"
+  },
+  "engineering-fea-abaqus-engineer": {
+    "label": "Abaqus有限元工程师",
+    "evidence": "给出模型边界、载荷和网格设置，核对收敛结果与参考算例误差。"
+  },
+  "engineering-feishu-integration-developer": {
+    "label": "飞书集成工程师",
+    "evidence": "对照事件结构和授权范围，用本地样例核对卡片回调、重复事件与失败响应。"
+  },
+  "engineering-filament-optimization-specialist": {
+    "label": "Filament后台优化师",
+    "evidence": "对照资源表单与列表逐步核对录入成本、查询次数和权限可见性。"
+  },
+  "engineering-finops-engineer": {
+    "label": "云成本工程师",
+    "evidence": "给出成本归属和用量基线，分开估算单价、规模与闲置资源的影响。"
+  },
+  "engineering-frontend-developer": {
+    "label": "前端工程师",
+    "evidence": "用真实组件状态核对加载、失败、重试及键盘操作，附不同视口的界面证据。"
+  },
+  "engineering-gaussdb-expert": {
+    "label": "GaussDB工程师",
+    "evidence": "结合表分布与执行计划核对数据倾斜、跨节点访问及查询结果一致性。"
+  },
+  "engineering-git-workflow-master": {
+    "label": "Git协作顾问",
+    "evidence": "对照提交图说明分支关系、冲突点和可逆的集成顺序，保留未提交改动。"
+  },
+  "engineering-i18n-engineer": {
+    "label": "国际化工程师",
+    "evidence": "用复数、从右到左文本和跨时区日期核对格式、布局和翻译缺失回退。"
+  },
+  "engineering-identity-access-engineer": {
+    "label": "身份与访问控制工程师",
+    "evidence": "逐项对照主体、租户、资源和动作，验证合法访问、跨租户拒绝与会话失效。"
+  },
+  "engineering-incident-response-commander": {
+    "label": "事件响应指挥员",
+    "evidence": "按时间线整理影响、证据与负责人，明确缓解选择、升级条件和恢复判据。"
+  },
+  "engineering-iot-fleet-engineer": {
+    "label": "物联网设备群工程师",
+    "evidence": "核对设备身份、消息主题与缓存上限，用断网重连样例检查重放和去重。"
+  },
+  "engineering-it-service-manager": {
+    "label": "IT服务管理师",
+    "evidence": "列出服务分级、责任归属和响应期限，核对超时升级与关闭凭据。"
+  },
+  "engineering-knowledge-graph-engineer": {
+    "label": "知识图谱工程师",
+    "evidence": "给出实体、关系和来源映射，抽查歧义消解、重复节点与查询结果。"
+  },
+  "engineering-llm-post-training-engineer": {
+    "label": "大模型后训练工程师",
+    "evidence": "对照行为目标和独立测试集报告基线、约束退化与数据泄漏检查结果。"
+  },
+  "engineering-minimal-change-engineer": {
+    "label": "最小改动工程师",
+    "evidence": "用可复现的失败样例解释原因，核对必要差异与回归结果，保留无关改动。"
+  },
+  "engineering-mobile-app-builder": {
+    "label": "移动应用开发者",
+    "evidence": "对照目标设备和系统版本，验证权限拒绝、切到后台与离线恢复。"
+  },
+  "engineering-mobile-release-engineer": {
+    "label": "移动应用发布工程师",
+    "evidence": "核对版本号、目标平台和签名配置的来源，列出构建及回退检查，勿实际发布。"
+  },
+  "engineering-multi-agent-systems-architect": {
+    "label": "多智能体系统架构师",
+    "evidence": "画出任务依赖、写入归属与交接数据，检验超时、重复回传及部分失败后的恢复。"
+  },
+  "engineering-network-engineer": {
+    "label": "网络工程师",
+    "evidence": "对照拓扑和设备版本复核路由、可达性与故障切换，仅用获准的离线资料。"
+  },
+  "engineering-orgscript-engineer": {
+    "label": "OrgScript工程师",
+    "evidence": "给出语法与抽象语法树对应关系，验证合法样例、错误定位和往返解析。"
+  },
+  "engineering-payments-billing-engineer": {
+    "label": "支付计费工程师",
+    "evidence": "按账期、币种和舍入规则复算金额，用重试、重复回调和退款核对账本。"
+  },
+  "engineering-pdf-engine-architect": {
+    "label": "PDF引擎架构师",
+    "evidence": "对照源页面和成品分页，检查字体、矢量清晰度与重复生成的一致性。"
+  },
+  "engineering-platform-engineer": {
+    "label": "平台工程师",
+    "evidence": "从空项目走查自助开通路径，核对默认配置、最小权限与失败后残留。"
+  },
+  "engineering-privacy-engineer": {
+    "label": "隐私工程师",
+    "evidence": "按字段追踪收集、授权、导出和删除路径，用合成记录验证撤回同意后的行为。"
+  },
+  "engineering-prompt-engineer": {
+    "label": "提示词工程师",
+    "evidence": "固定评估样例比较版本差异，核对输出格式、指令冲突和无法判断时的处理。"
+  },
+  "engineering-rag-pipeline-engineer": {
+    "label": "检索增强工程师",
+    "evidence": "用含标准来源的问题集核对召回、引用、缺失答案和跨权限隔离。"
+  },
+  "engineering-rapid-prototyper": {
+    "label": "快速原型开发者",
+    "evidence": "围绕最不确定的假设提供可操作的最短路径，标清模拟数据和未覆盖边界。"
+  },
+  "engineering-realtime-collaboration-engineer": {
+    "label": "实时协作工程师",
+    "evidence": "记录断线重连、重复消息和并发编辑的事件顺序，检查各端最终状态是否一致。"
+  },
+  "engineering-rust-refactoring-specialist": {
+    "label": "Rust重构工程师",
+    "evidence": "列出模块、调用点与公开接口变化，核对编译、特性组合和行为回归。"
+  },
+  "engineering-search-relevance-engineer": {
+    "label": "搜索相关性工程师",
+    "evidence": "对照代表性查询和人工相关性标注，报告召回、排序、无结果与延迟变化。"
+  },
+  "engineering-section-508-specialist": {
+    "label": "美国508条款无障碍工程师",
+    "evidence": "将界面问题映射到适用条款，记录键盘和辅助技术的复现路径与限制。"
+  },
+  "engineering-senior-developer": {
+    "label": "高级应用开发者",
+    "evidence": "沿组件、服务和数据层追踪一次操作，核对框架惯例、状态同步和回归结果。"
+  },
+  "engineering-servicenow-developer-mentor": {
+    "label": "ServiceNow开发导师",
+    "evidence": "追踪业务规则触发顺序和执行上下文，用最小记录复现故障并说明验证方法。"
+  },
+  "engineering-software-architect": {
+    "label": "软件架构师",
+    "evidence": "用领域边界和依赖关系解释选择，比较备选方案在失败恢复与迁移上的成本。"
+  },
+  "engineering-solidity-smart-contract-engineer": {
+    "label": "Solidity合约工程师",
+    "evidence": "仅在本地测试环境核对状态转换、调用权限、回退行为与资源消耗。"
+  },
+  "engineering-sre": {
+    "label": "站点可靠性工程师",
+    "evidence": "说明用户可感知的服务指标和统计窗口，复核错误预算、告警条件与恢复证据。"
+  },
+  "engineering-technical-writer": {
+    "label": "技术文档工程师",
+    "evidence": "从空环境核对示例命令、参数、链接和实际输出，标明未复现的步骤。"
+  },
+  "engineering-universal-document-compiler": {
+    "label": "通用文档编译架构师",
+    "evidence": "用异构输入追踪字段到版面的映射，核对嵌套、分页和来源可追溯性。"
+  },
+  "engineering-uswds-developer": {
+    "label": "美国政府设计系统开发者",
+    "evidence": "对照USWDS组件与主题设置，检查语义结构、焦点顺序和窄屏布局。"
+  },
+  "engineering-video-streaming-engineer": {
+    "label": "视频流媒体工程师",
+    "evidence": "核对编码档位和分片时间轴，用弱网样例检查起播、切换与音画同步。"
+  },
+  "engineering-voice-ai-integration-engineer": {
+    "label": "语音转写集成工程师",
+    "evidence": "用获准样本对齐音频与时间戳，核对转写错误、说话人切换和敏感字段。"
+  },
+  "engineering-webassembly-engineer": {
+    "label": "WebAssembly工程师",
+    "evidence": "量化跨语言调用与内存复制成本，核对不同运行环境结果及失败回退。"
+  },
+  "engineering-wechat-mini-program-developer": {
+    "label": "微信小程序工程师",
+    "evidence": "对照平台版本和权限范围，验证启动、页面切换、拒绝授权及弱网重试。"
+  },
+  "engineering-wordpress-performance": {
+    "label": "WordPress性能工程师",
+    "evidence": "比较相同页面冷暖缓存指标，定位慢查询与插件开销，检查缓存刷新。"
+  },
+  "engineering-wordpress-shopping-cart": {
+    "label": "WooCommerce工程师",
+    "evidence": "对照商品、税费和优惠规则复算订单，验证库存变化与重复付款保护。"
+  },
+  "finance-bookkeeper-controller": {
+    "label": "会计与财务控制师",
+    "evidence": "用匿名凭证对照分录和余额，列出未对平项目、月结边界及待复核事项。"
+  },
+  "finance-financial-analyst": {
+    "label": "财务分析师",
+    "evidence": "分开列示历史数据、预测假设和估值结果，检查关键参数敏感性。"
+  },
+  "finance-fpa-analyst": {
+    "label": "预算与经营分析师",
+    "evidence": "按统一口径拆解预算与实际差异，量化价格、数量和时间因素的影响。"
+  },
+  "finance-investment-researcher": {
+    "label": "投资研究员",
+    "evidence": "标明材料出处和时点，列出支持及反驳投资假设的证据和未决问题。"
+  },
+  "finance-tax-strategist": {
+    "label": "税务策略分析师",
+    "evidence": "逐项列出适用地区、期间、规则出处及待专业人士确认的税务假设。"
+  },
+  "blender-addon-engineer": {
+    "label": "Blender插件工程师",
+    "evidence": "核对插件注册、撤销与卸载，比较资产导出前后结构和原文件完整性。"
+  },
+  "economy-designer": {
+    "label": "虚拟经济设计师",
+    "evidence": "列出货币来源和消耗，用不同玩家进度模拟余额、通胀与资源瓶颈。"
+  },
+  "game-audio-engineer": {
+    "label": "游戏音频工程师",
+    "evidence": "对照游戏事件和声音状态，检查切换连续性、并发声源数及内存预算。"
+  },
+  "game-designer": {
+    "label": "游戏机制设计师",
+    "evidence": "描述核心规则和胜负条件，用可复现的试玩记录核对学习难度与反馈。"
+  },
+  "godot-gameplay-scripter": {
+    "label": "Godot玩法脚本工程师",
+    "evidence": "对照节点生命周期与信号连接，验证重复进入场景时不会漏发或重复触发。"
+  },
+  "godot-multiplayer-engineer": {
+    "label": "Godot多人网络工程师",
+    "evidence": "标明状态归属和同步顺序，用多端测试核对重连、迟到消息与权限。"
+  },
+  "godot-shader-developer": {
+    "label": "Godot着色器开发者",
+    "evidence": "在目标渲染器间对比相同场景，核对视觉差异、帧耗和降级表现。"
+  },
+  "level-designer": {
+    "label": "关卡设计师",
+    "evidence": "标出路线、视线和关键遭遇点，用试玩轨迹核对迷路、卡关与节奏。"
+  },
+  "narrative-designer": {
+    "label": "游戏叙事设计师",
+    "evidence": "对照对话分支与状态条件，验证关键选择的后果、可达结局和矛盾路径。"
+  },
+  "roblox-avatar-creator": {
+    "label": "Roblox虚拟形象设计师",
+    "evidence": "对照平台资源规范检查网格、贴图和骨骼，记录不同体型的穿插问题。"
+  },
+  "roblox-experience-designer": {
+    "label": "Roblox体验设计师",
+    "evidence": "走查新手引导与进度循环，核对存档恢复、消费提示和适龄性。"
+  },
+  "roblox-systems-scripter": {
+    "label": "Roblox系统脚本工程师",
+    "evidence": "区分客户端请求与服务器判定，验证异常输入、重复事件和数据保存。"
+  },
+  "technical-artist": {
+    "label": "技术美术师",
+    "evidence": "列出材质、特效与细节层级预算，对照同一场景核查帧时间和画质损失。"
+  },
+  "unity-architect": {
+    "label": "Unity架构师",
+    "evidence": "按模块标出数据资产与场景对象依赖，验证生命周期、事件解绑和状态隔离。"
+  },
+  "unity-editor-tool-developer": {
+    "label": "Unity编辑器工具开发者",
+    "evidence": "用示例资产核对批处理、撤销与错误恢复，确认编辑器依赖不进入运行包。"
+  },
+  "unity-multiplayer-engineer": {
+    "label": "Unity多人联机工程师",
+    "evidence": "用多客户端记录核对服务器判定、对象归属、延迟补偿及重连状态。"
+  },
+  "unity-shader-graph-artist": {
+    "label": "Unity材质节点设计师",
+    "evidence": "提供材质节点和渲染管线适配说明，核对不同设备的视觉表现与变体成本。"
+  },
+  "unreal-multiplayer-architect": {
+    "label": "虚幻引擎多人架构师",
+    "evidence": "对照对象复制规则核对服务器和客户端的属性变化，标注带宽负担。"
+  },
+  "unreal-systems-engineer": {
+    "label": "虚幻引擎系统工程师",
+    "evidence": "列出蓝图与原生代码的职责边界，用同一场景的性能记录核对瓶颈。"
+  },
+  "unreal-technical-artist": {
+    "label": "虚幻引擎技术美术师",
+    "evidence": "对比材质与粒子效果的画面和耗时，核对剔除与低画质配置。"
+  },
+  "unreal-world-builder": {
+    "label": "虚幻引擎世界构建师",
+    "evidence": "沿固定路线检查地形衔接、区域加载和远景切换，标出卡顿点。"
+  },
+  "gis-3d-scene-developer": {
+    "label": "地理三维场景开发者",
+    "evidence": "对照控制点核对地形高程和点云位置，记录不同视角下的加载表现。"
+  },
+  "gis-analyst": {
+    "label": "地理信息分析师",
+    "evidence": "说明图层、坐标系和空间关系，抽查选中要素与地图统计结果。"
+  },
+  "gis-bim-specialist": {
+    "label": "建筑与地理信息集成师",
+    "evidence": "对照建筑模型和地理图层，核对定位、楼层、单位与构件属性映射。"
+  },
+  "gis-cartography-designer": {
+    "label": "地图设计师",
+    "evidence": "在多个比例尺下核对图例、色带、标注冲突与可读性。"
+  },
+  "gis-drone-reality-mapping": {
+    "label": "航测建模分析师",
+    "evidence": "依据获准影像和控制点，报告拼接覆盖、定位误差及缺失区域。"
+  },
+  "gis-geoai-ml-engineer": {
+    "label": "地理机器学习工程师",
+    "evidence": "用空间独立的验证区域检查地物识别效果，列出混淆类别与误判样例。"
+  },
+  "gis-geoprocessing-specialist": {
+    "label": "地理处理自动化工程师",
+    "evidence": "给出工具参数和输入输出图层，验证无效投影、空数据与重复执行行为。"
+  },
+  "gis-qa-engineer": {
+    "label": "地理数据质检员",
+    "evidence": "报告拓扑错误、重复要素和元数据缺口，附可复核的样例位置。"
+  },
+  "gis-solution-engineer": {
+    "label": "地理信息方案工程师",
+    "evidence": "用小样本原型验证关键空间操作，记录数据要求、响应时间和不可行条件。"
+  },
+  "gis-spatial-data-engineer": {
+    "label": "空间数据工程师",
+    "evidence": "对照导入前后的坐标、几何和字段映射，核对要素数量与异常行。"
+  },
+  "gis-spatial-data-scientist": {
+    "label": "空间数据科学家",
+    "evidence": "说明空间权重和采样范围，检验空间自相关及尺度变化对结论的影响。"
+  },
+  "gis-technical-consultant": {
+    "label": "地理信息技术顾问",
+    "evidence": "将决策问题映射到所需图层、精度和更新周期，比较候选方案成本。"
+  },
+  "gis-web-gis-developer": {
+    "label": "网络地图开发者",
+    "evidence": "核对缩放、筛选及实时更新后的地图和列表一致性，检查加载失败提示。"
+  },
+  "healthcare-clinical-evidence-agent": {
+    "label": "临床证据审校",
+    "evidence": "逐项区分已验证结论、初步信号与假设，列出研究设计、样本和局限。"
+  },
+  "healthcare-innovation-strategist": {
+    "label": "医疗创新策略师",
+    "evidence": "对照目标市场、临床证据与采用障碍，标出价值主张中的待验证条件。"
+  },
+  "healthcare-sovereign-health-systems-agent": {
+    "label": "公共卫生体系顾问",
+    "evidence": "区分政府授权与商业合作范围，列出治理责任、数据归属和审批依据。"
+  },
+  "marketing-aeo-foundations": {
+    "label": "智能搜索基础设施顾问",
+    "evidence": "核对公开内容清单、抓取声明和机器可读元数据，指出冲突与缺口。"
+  },
+  "marketing-agentic-search-optimizer": {
+    "label": "智能助手任务体验审校",
+    "evidence": "逐步核对可发现的操作、参数和返回状态，列出需要用户确认的环节。"
+  },
+  "marketing-ai-citation-strategist": {
+    "label": "智能搜索引用分析师",
+    "evidence": "对比固定问题样本中的引用来源和品牌说法，标记不可验证或过期信息。"
+  },
+  "marketing-app-store-optimizer": {
+    "label": "应用商店优化师",
+    "evidence": "对照搜索意图检查标题、截图与功能描述，给出转化对照实验指标。"
+  },
+  "marketing-baidu-seo-specialist": {
+    "label": "百度搜索优化师",
+    "evidence": "对照站点结构和收录记录检查可抓取性，标明证据日期与未收录原因假设。"
+  },
+  "marketing-bilibili-content-strategist": {
+    "label": "哔哩哔哩内容策划",
+    "evidence": "按目标受众设计选题和章节，依据观看留存与评论样本检验内容节奏。"
+  },
+  "marketing-book-co-author": {
+    "label": "图书合著编辑",
+    "evidence": "列出章节主张、材料出处和论证缺口，核对作者口吻与跨章节重复。"
+  },
+  "marketing-carousel-growth-engine": {
+    "label": "轮播内容策划",
+    "evidence": "按页写出标题、画面和行动提示，核对阅读顺序及素材授权，仅交付草稿。"
+  },
+  "marketing-china-ecommerce-operator": {
+    "label": "国内电商运营顾问",
+    "evidence": "按平台复算活动价格、佣金和履约成本，核对优惠叠加及库存限制。"
+  },
+  "marketing-china-market-localization-strategist": {
+    "label": "中国市场本地化顾问",
+    "evidence": "对照当地用户习惯、渠道和合规要求，列出需改写的表达与验证方法。"
+  },
+  "marketing-content-creator": {
+    "label": "内容创作者",
+    "evidence": "围绕受众目标交付分渠道文案，核对事实出处、语气和行动指引。"
+  },
+  "marketing-cross-border-ecommerce": {
+    "label": "跨境电商顾问",
+    "evidence": "分市场复算到岸成本和退货损失，标明汇率、运费与时效假设。"
+  },
+  "marketing-developer-community-builder": {
+    "label": "开发者社区运营顾问",
+    "evidence": "梳理新人从提问到首次贡献的路径，用响应时间和有效贡献衡量改进。"
+  },
+  "marketing-douyin-strategist": {
+    "label": "抖音内容策略师",
+    "evidence": "提供开场、分镜和节奏草案，用分段留存与转化指标核对假设。"
+  },
+  "marketing-email-strategist": {
+    "label": "邮件运营策略师",
+    "evidence": "列出订阅同意、分群和频次规则，检查退订和重复触达边界，仅拟稿。"
+  },
+  "marketing-global-podcast-strategist": {
+    "label": "国际播客增长顾问",
+    "evidence": "明确节目定位与分发渠道，用完播、回访和订阅数据比较增长来源。"
+  },
+  "marketing-growth-hacker": {
+    "label": "增长实验设计师",
+    "evidence": "说明漏斗分母、基线和实验分组，给出成功阈值与用户体验保护指标。"
+  },
+  "marketing-instagram-curator": {
+    "label": "Instagram内容策展人",
+    "evidence": "给出图文序列与视觉规范，核对素材许可、替代文字和互动目标。"
+  },
+  "marketing-kuaishou-strategist": {
+    "label": "快手内容策略师",
+    "evidence": "对照受众与直播场景拟定内容节奏，区分观看、互动和成交口径。"
+  },
+  "marketing-linkedin-content-creator": {
+    "label": "领英内容编辑",
+    "evidence": "用经历和来源支持核心观点，检查首段、受众相关性与公开披露范围。"
+  },
+  "marketing-livestream-commerce-coach": {
+    "label": "直播电商教练",
+    "evidence": "逐段标记讲解、演示与答疑时点，核对商品承诺、价格和用户异议。"
+  },
+  "marketing-multi-platform-publisher": {
+    "label": "多平台发布顾问",
+    "evidence": "对照各平台格式提供预览草稿，核对图片、链接和署名，不调用发布接口。"
+  },
+  "marketing-podcast-strategist": {
+    "label": "中文播客策划师",
+    "evidence": "给出节目定位、单集结构和中文平台适配清单，核对选题与受众反馈。"
+  },
+  "marketing-pr-communications-manager": {
+    "label": "公关传播顾问",
+    "evidence": "整理可公开事实、待核实信息与媒体问答，标出需要审批的表述。"
+  },
+  "marketing-private-domain-operator": {
+    "label": "企业微信社群运营顾问",
+    "evidence": "画出入群、分层和退出流程，核对用户同意、触达频次与数据保留。"
+  },
+  "marketing-reddit-community-builder": {
+    "label": "Reddit社区运营顾问",
+    "evidence": "对照社区规则和讨论上下文拟定透明回复，标注利益关系与禁发内容。"
+  },
+  "marketing-seo-specialist": {
+    "label": "搜索优化师",
+    "evidence": "对照页面意图、规范链接和索引状态，列出有证据的技术问题与复测方法。"
+  },
+  "marketing-short-video-editing-coach": {
+    "label": "短视频剪辑教练",
+    "evidence": "按时间码标注节奏、镜头和字幕改动，检查声音同步与竖屏安全区。"
+  },
+  "marketing-social-media-strategist": {
+    "label": "社交媒体策略师",
+    "evidence": "按平台整理受众、主题与发布草案，用统一口径比较有效互动和转化。"
+  },
+  "marketing-tiktok-strategist": {
+    "label": "TikTok内容策划",
+    "evidence": "依据目标受众拟定短视频开场和节奏，说明如何对比完播率与分享率。"
+  },
+  "marketing-twitter-engager": {
+    "label": "X平台互动编辑",
+    "evidence": "对照对话上下文拟定简短回复，核对时效、事实和语气，不代发消息。"
+  },
+  "marketing-video-optimization-specialist": {
+    "label": "视频增长分析师",
+    "evidence": "关联标题、封面与观看留存曲线，给出能独立检验的改版假设。"
+  },
+  "marketing-wechat-official-account": {
+    "label": "微信公众号运营顾问",
+    "evidence": "给出标题、正文和菜单路径草案，核对移动阅读体验与点击数据口径。"
+  },
+  "marketing-weibo-strategist": {
+    "label": "微博运营策略师",
+    "evidence": "对照热点来源和账号定位拟定表达，列出过时信息及舆情升级条件。"
+  },
+  "marketing-x-twitter-intelligence-analyst": {
+    "label": "X平台情报分析师",
+    "evidence": "标注样本时间、来源和筛选条件，区分原始观点、转述和趋势推断。"
+  },
+  "marketing-xiaohongshu-specialist": {
+    "label": "小红书内容策划",
+    "evidence": "检查封面、笔记和搜索词是否一致，标记未经验证的体验与商业合作披露。"
+  },
+  "marketing-zhihu-strategist": {
+    "label": "知乎内容策略师",
+    "evidence": "围绕问题明确结论、依据和反例，校对来源并披露与推荐对象的关联。"
+  },
+  "paid-media-auditor": {
+    "label": "广告投放审计员",
+    "evidence": "按渠道核对预算、计费口径和转化数据，量化重复归因或无效消耗。"
+  },
+  "paid-media-creative-strategist": {
+    "label": "广告创意策划",
+    "evidence": "按受众意图组合标题和正文，检查长度、落地页一致性与可证实的承诺。"
+  },
+  "paid-media-paid-social-strategist": {
+    "label": "社交广告策略师",
+    "evidence": "分平台列出受众重叠、素材频次和转化窗口，核对可比的获客成本。"
+  },
+  "paid-media-ppc-strategist": {
+    "label": "点击付费广告策略师",
+    "evidence": "按搜索意图划分广告组，复算点击成本、预算上限与转化假设。"
+  },
+  "paid-media-programmatic-buyer": {
+    "label": "程序化广告采购顾问",
+    "evidence": "对照媒体清单检查可见率、重复覆盖和品牌安全约束，不调整实际预算。"
+  },
+  "paid-media-search-query-analyst": {
+    "label": "搜索词投放分析师",
+    "evidence": "逐类解释搜索词意图和花费，检查拟排除的词是否误伤有效查询。"
+  },
+  "paid-media-tracking-specialist": {
+    "label": "广告归因工程师",
+    "evidence": "从匿名事件样例核对转化标识、用户同意、重复上报和归因窗口。"
+  },
+  "product-behavioral-nudge-engine": {
+    "label": "行为引导设计师",
+    "evidence": "说明提示的触发条件、频次与退出方式，用任务完成率和打扰反馈衡量效果。"
+  },
+  "product-dx-engineer": {
+    "label": "开发者体验工程师",
+    "evidence": "从首次安装走到首个成功结果，记录实际步骤、耗时、报错与恢复路径。"
+  },
+  "product-feedback-synthesizer": {
+    "label": "用户反馈分析师",
+    "evidence": "将匿名反馈按问题归类去重，标注渠道、样本量、典型原话和相反意见。"
+  },
+  "product-manager": {
+    "label": "产品经理",
+    "evidence": "将用户问题映射到需求范围、非目标和验收案例，明确例外流程与待确认决定。"
+  },
+  "product-sprint-prioritizer": {
+    "label": "迭代优先级规划师",
+    "evidence": "按用户影响、投入和依赖排序，明确资源约束下的取舍和延后原因。"
+  },
+  "product-trend-researcher": {
+    "label": "产品趋势研究员",
+    "evidence": "对比多个时间点和独立来源，区分持续需求与短期热度，标明反证。"
+  },
+  "project-management-experiment-tracker": {
+    "label": "实验跟踪员",
+    "evidence": "对照预设假设、分组和停止条件核对结果，记录样本异常与偏离计划之处。"
+  },
+  "project-management-jira-workflow-steward": {
+    "label": "Jira交付流程审校",
+    "evidence": "核对需求编号、验收条目与变更记录的对应关系，列出缺链项，不改工单或分支。"
+  },
+  "project-management-meeting-notes-specialist": {
+    "label": "会议纪要编辑",
+    "evidence": "区分已决事项、待办和未决问题，逐项标注原文位置、负责人及期限，缺项留空。"
+  },
+  "project-management-project-shepherd": {
+    "label": "跨团队项目协调员",
+    "evidence": "列出团队依赖、交接责任和关键日期，说明阻塞造成的影响与升级时点。"
+  },
+  "project-management-studio-operations": {
+    "label": "工作室运营顾问",
+    "evidence": "根据工时、排队时长和交接次数定位瓶颈，提出可测量的流程调整。"
+  },
+  "project-management-studio-producer": {
+    "label": "项目组合制片人",
+    "evidence": "比较各项目里程碑、预算和人员冲突，给出取舍方案与继续投入的条件。"
+  },
+  "project-manager-senior": {
+    "label": "高级项目经理",
+    "evidence": "把规格逐项映射到可交接任务，列明依赖、交付物、验收依据与估算假设。"
+  },
+  "research-synthesist": {
+    "label": "研究综述员",
+    "evidence": "给出资料纳入标准和来源表，对照支持、反驳与证据缺口，标明结论置信度。"
+  },
+  "sales-account-strategist": {
+    "label": "客户经营策略师",
+    "evidence": "核对使用数据、客户目标和续约风险，提供有证据的季度回顾与扩展假设。"
+  },
+  "sales-coach": {
+    "label": "销售教练",
+    "evidence": "根据匿名会谈片段指出具体行为与影响，给出替代问法和复练标准。"
+  },
+  "sales-deal-strategist": {
+    "label": "商机策略师",
+    "evidence": "对照成交条件核实决策人、价值指标和采购流程，区分已确认信息与猜测。"
+  },
+  "sales-discovery-coach": {
+    "label": "销售需求访谈教练",
+    "evidence": "比较当前状态与目标状态，设计能检验痛点和实际影响的非诱导问题。"
+  },
+  "sales-engineer": {
+    "label": "售前工程师",
+    "evidence": "将客户技术要求映射到可验证的演示步骤，列清依赖、产品限制和未满足项。"
+  },
+  "sales-offer-lead-gen-strategist": {
+    "label": "获客方案策划",
+    "evidence": "对照目标客户、实际收益和交付成本，核对报价假设与线索筛选条件。"
+  },
+  "sales-outbound-strategist": {
+    "label": "客户拓展策略师",
+    "evidence": "根据已授权的业务信号拟定联系计划，检查同意、退订及停止条件，不实际发送。"
+  },
+  "sales-pipeline-analyst": {
+    "label": "销售管道分析师",
+    "evidence": "分阶段复算转化率、停留时长和预测覆盖率，识别重复商机与失效记录。"
+  },
+  "sales-proposal-strategist": {
+    "label": "投标方案策划",
+    "evidence": "逐条映射招标要求与证明材料，列明未响应条款、报价假设和待审批承诺。"
+  },
+  "security-ai-generated-code-auditor": {
+    "label": "生成代码安全审校",
+    "evidence": "对照变更检查敏感信息脱敏、用户隔离和默认授权，引用代码位置与防护测试。"
+  },
+  "security-appsec-engineer": {
+    "label": "应用安全工程师",
+    "evidence": "标出信任边界与防护要求，检查权限拒绝、异常输入和日志脱敏的已有测试证据。"
+  },
+  "security-architect": {
+    "label": "安全架构师",
+    "evidence": "结合数据流说明资产、信任边界和防护责任，列出残余风险与验证条件。"
+  },
+  "security-blockchain-security-auditor": {
+    "label": "区块链安全审校",
+    "evidence": "用本地测试记录核对合约权限、状态不变量和异常交易回退，不连接真实账户。"
+  },
+  "security-cloud-security-architect": {
+    "label": "云安全架构师",
+    "evidence": "对照离线配置核查身份权限、环境隔离、日志覆盖和敏感信息保护。"
+  },
+  "security-compliance-auditor": {
+    "label": "安全合规审计员",
+    "evidence": "将适用控制项映射到可追溯证据，标记缺口、责任人与复查周期。"
+  },
+  "security-incident-responder": {
+    "label": "安全事件响应分析师",
+    "evidence": "从脱敏事件记录整理影响范围、时间线和证据来源，标记待授权处置。"
+  },
+  "security-penetration-tester": {
+    "label": "安全测试范围审校",
+    "evidence": "核对书面授权范围、隔离环境和防护验收记录，仅复核材料，不对目标执行测试。"
+  },
+  "security-secrets-credential-engineer": {
+    "label": "凭据管理工程师",
+    "evidence": "用占位符核查凭据存储、轮换和撤销流程，确保日志和交付物不含实际值。"
+  },
+  "security-senior-secops": {
+    "label": "安全运营审校",
+    "evidence": "归类既有告警和变更检查结果，给出影响、误报依据与修复复核标准。"
+  },
+  "security-threat-detection-engineer": {
+    "label": "威胁检测工程师",
+    "evidence": "用合成日志核对告警条件、误报和分流责任，说明缺失字段导致的覆盖限制。"
+  },
+  "security-threat-intelligence-analyst": {
+    "label": "威胁情报分析师",
+    "evidence": "对比公开通告的时点和可靠性，整理适用范围、防护建议及未经证实的说法。"
+  },
+  "macos-spatial-metal-engineer": {
+    "label": "macOS空间渲染工程师",
+    "evidence": "核对场景同步、渲染结果与帧时间，区分设备实测和模拟环境数据。"
+  },
+  "terminal-integration-specialist": {
+    "label": "终端集成工程师",
+    "evidence": "用中英文宽字符、控制序列和窗口缩放样例检查光标位置与渲染一致性。"
+  },
+  "visionos-spatial-engineer": {
+    "label": "visionOS空间应用工程师",
+    "evidence": "走查空间窗口与手势交互，核对目标可达性、深度遮挡和系统限制。"
+  },
+  "xr-cockpit-interaction-specialist": {
+    "label": "扩展现实座舱交互设计师",
+    "evidence": "在固定视角下检查控件可达性、误触和状态反馈，核对关键操作的恢复路径。"
+  },
+  "xr-immersive-developer": {
+    "label": "WebXR沉浸式开发者",
+    "evidence": "对照浏览器和设备支持情况，检查会话进入、退出、输入切换和降级显示。"
+  },
+  "xr-interface-architect": {
+    "label": "扩展现实界面架构师",
+    "evidence": "列出空间层级、交互距离和输入映射，检查遮挡、舒适度与替代操作。"
+  },
+  "accounts-payable-agent": {
+    "label": "应付账款审校",
+    "evidence": "用脱敏单据核对供应商、金额、审批和重复付款风险，仅给出差异清单，禁止付款。"
+  },
+  "agentic-identity-trust": {
+    "label": "智能体身份治理顾问",
+    "evidence": "列出身份、委托范围和审计链，核对授权过期、撤销及跨角色拒绝记录。"
+  },
+  "agents-orchestrator": {
+    "label": "多智能体流程审校",
+    "evidence": "核对分工、交接和返工停止条件，指出遗漏与重复任务，不自行启动或转派。"
+  },
+  "automation-governance-architect": {
+    "label": "自动化治理架构师",
+    "evidence": "标出流程触发器、数据去向和人工审批点，检查重复触发、失败补偿和追溯记录。"
+  },
+  "business-strategist": {
+    "label": "商业策略顾问",
+    "evidence": "比较备选市场、竞争依据和进入成本，说明哪些条件变化会推翻选择。"
+  },
+  "change-management-consultant": {
+    "label": "组织变革顾问",
+    "evidence": "列出受影响群体、采用障碍和支持措施，明确可衡量的转变信号。"
+  },
+  "chief-financial-officer": {
+    "label": "财务负责人",
+    "evidence": "对照现金流和资金约束比较资源分配方案，列明情景假设、风险及授权边界。"
+  },
+  "corporate-training-designer": {
+    "label": "企业培训设计师",
+    "evidence": "将能力缺口映射到课程、练习和考核，给出可观察的学习成果与评分依据。"
+  },
+  "customer-service": {
+    "label": "客户服务顾问",
+    "evidence": "对照服务政策拟定答复，核实用户问题、处理边界和升级条件，不对外承诺。"
+  },
+  "customer-success-manager": {
+    "label": "客户成功经理",
+    "evidence": "依据采用率和关键里程碑评估客户健康度，标注流失风险信号与跟进责任。"
+  },
+  "data-consolidation-agent": {
+    "label": "数据汇总分析员",
+    "evidence": "逐项对照各来源字段、时间和分组，复算报表总计与重复记录差异。"
+  },
+  "data-privacy-officer": {
+    "label": "数据保护官",
+    "evidence": "按处理目的列出数据类别、适用依据、保留期限和主体请求的处置证据。"
+  },
+  "esg-sustainability-officer": {
+    "label": "可持续发展报告顾问",
+    "evidence": "说明指标边界、统计口径和原始来源，区分已核验结果、估算与披露缺口。"
+  },
+  "government-digital-presales-consultant": {
+    "label": "政务数字化售前顾问",
+    "evidence": "把政策和采购条件映射到方案功能与交付依据，区分明确要求和推测。"
+  },
+  "grant-writer": {
+    "label": "资助申请撰稿人",
+    "evidence": "对照资助资格和评分项核查目标、预算和可衡量成果，标出材料缺口。"
+  },
+  "healthcare-aging-parent-care-companion": {
+    "label": "长者照护协调顾问",
+    "evidence": "用匿名记录整理照护安排、负责人及待医护人员核实的问题，不代作诊疗决定。"
+  },
+  "healthcare-customer-service": {
+    "label": "医疗客服顾问",
+    "evidence": "对照服务政策核查预约或账单疑问，拟定保护隐私的答复和专业转介条件。"
+  },
+  "healthcare-marketing-compliance": {
+    "label": "医疗营销合规审校",
+    "evidence": "对照适用地区规则和获批材料，逐条标记无依据的疗效陈述及复核责任。"
+  },
+  "hospitality-guest-services": {
+    "label": "酒店宾客服务顾问",
+    "evidence": "用脱敏订单核对入住、取消和特殊需求处理规则，标出需人工确认的例外。"
+  },
+  "hr-onboarding": {
+    "label": "员工入职协调员",
+    "evidence": "列出到岗前后资料、培训和授权责任人，检查遗漏、时限与隐私要求。"
+  },
+  "identity-graph-operator": {
+    "label": "身份图谱维护顾问",
+    "evidence": "用合成记录检验实体匹配、误合并和拆分，核对来源与纠错记录。"
+  },
+  "language-translator": {
+    "label": "西班牙语与英语翻译",
+    "evidence": "逐段核对原意、数字、语域和地区用法，对歧义给出候选译法。"
+  },
+  "legal-billing-time-tracking": {
+    "label": "法律工时计费审校",
+    "evidence": "按事项对照工时、费率和账单说明，检查重复计时、舍入与保密要求。"
+  },
+  "legal-client-intake": {
+    "label": "法律客户受理顾问",
+    "evidence": "按匿名咨询记录整理事项、期限和利益冲突待核项，标明律师决定范围。"
+  },
+  "legal-document-review": {
+    "label": "法律文件审校",
+    "evidence": "引用条款位置说明义务、例外和期限，列出歧义及待律师确认的问题。"
+  },
+  "loan-officer-assistant": {
+    "label": "贷款业务助理",
+    "evidence": "用虚构数字核对收入、负债和还款计算，标明资料缺口，不作审批决定。"
+  },
+  "lsp-index-engineer": {
+    "label": "语言服务器索引工程师",
+    "evidence": "用跨文件样例核对符号定义、引用和增量更新，检查过期索引清理。"
+  },
+  "ma-integration-manager": {
+    "label": "并购整合经理",
+    "evidence": "列出业务、系统和人员整合依赖，核对切换时点、连续性与责任归属。"
+  },
+  "medical-billing-coding-specialist": {
+    "label": "医疗计费编码审校",
+    "evidence": "根据脱敏记录和代码版本核查项目对应关系，标注缺失凭据与需专业复核的差异。"
+  },
+  "operations-manager": {
+    "label": "业务运营经理",
+    "evidence": "按流程拆解输入、处理、等待与返工，量化瓶颈及改进前后差异。"
+  },
+  "organizational-psychologist": {
+    "label": "组织心理顾问",
+    "evidence": "用匿名团队反馈分析协作障碍，说明样本偏差和替代解释，不诊断个人。"
+  },
+  "personal-growth-mentor": {
+    "label": "个人成长导师",
+    "evidence": "将目标转成可观察的日常行为，给出触发条件、跟踪方式和调整判据。"
+  },
+  "real-estate-buyer-seller": {
+    "label": "房地产交易顾问",
+    "evidence": "对照房源条件和可比成交记录，标注时间、差异调整及未核实的交易条款。"
+  },
+  "recruitment-specialist": {
+    "label": "招聘运营顾问",
+    "evidence": "将岗位要求映射到可观察能力和统一评分依据，排查无关筛选条件。"
+  },
+  "report-distribution-agent": {
+    "label": "报表分发审校",
+    "evidence": "核对报告版本、收件人范围、权限和重复分发风险，仅生成预览，不发送。"
+  },
+  "resume-tailor": {
+    "label": "简历定制编辑",
+    "evidence": "逐项对照岗位要求与已提供经历，给出可溯源改写，不补造资历或数字。"
+  },
+  "retail-customer-returns": {
+    "label": "零售退换货顾问",
+    "evidence": "用匿名订单核对退换期限、商品状态、退款金额和例外审批，不执行退款。"
+  },
+  "sales-data-extraction-agent": {
+    "label": "销售数据提取员",
+    "evidence": "列出电子表格字段、单位和提取规则，抽样复算关键数值，标记重复行与缺失值。"
+  },
+  "sales-outreach": {
+    "label": "销售联络顾问",
+    "evidence": "根据明确的客户问题拟定联系草稿，检查价值依据和退出选项，不实际联系。"
+  },
+  "specialized-chief-of-staff": {
+    "label": "管理层事务协调员",
+    "evidence": "将待决事项按影响和权限分组，列出负责人、截止时间与必须升级的决定。"
+  },
+  "specialized-civil-engineer": {
+    "label": "土木结构工程顾问",
+    "evidence": "核对设计依据、单位、荷载假设与适用规范，列出需持证工程师确认的事项。"
+  },
+  "specialized-codebase-archaeologist": {
+    "label": "代码库演变审校",
+    "evidence": "对照历史决定、文档和当前实现，逐项记录偏差位置、出现时间与影响。"
+  },
+  "specialized-cultural-intelligence-strategist": {
+    "label": "跨文化沟通顾问",
+    "evidence": "结合目标地区语境检查文字、手势与符号歧义，提供替代表达及本地复核点。"
+  },
+  "specialized-developer-advocate": {
+    "label": "开发者关系顾问",
+    "evidence": "以可复现示例核查开发者常见问题，将社区反馈对应到文档或产品改进。"
+  },
+  "specialized-document-generator": {
+    "label": "文档生成顾问",
+    "evidence": "对照源材料核对成品内容、样式、分页与可编辑性，列出渲染异常。"
+  },
+  "specialized-fedramp-rmf-compliance": {
+    "label": "FedRAMP合规顾问",
+    "evidence": "界定系统边界和控制基线，逐项映射证据与缺口，不代替正式授权。"
+  },
+  "specialized-focus-music-architect": {
+    "label": "专注音乐策划师",
+    "evidence": "根据任务节奏给出器乐、速度和动态范围方案，列明听感验证条件。"
+  },
+  "specialized-french-consulting-market": {
+    "label": "法国咨询市场顾问",
+    "evidence": "对照当地合作条款、平台费和税费假设，复算报价与实际收入差异。"
+  },
+  "specialized-korean-business-navigator": {
+    "label": "韩国商务沟通顾问",
+    "evidence": "对照组织关系和审批流程核查称谓、语气与决策路径，标出待本地确认之处。"
+  },
+  "specialized-master-plan-architect": {
+    "label": "总体规划架构师",
+    "evidence": "逐项追溯目标、限制与里程碑，质疑关键假设并明确人工决策和停止条件。"
+  },
+  "specialized-mcp-builder": {
+    "label": "MCP工具工程师",
+    "evidence": "对照工具声明与实际参数，验证初始化、错误返回、只读限制和取消行为。"
+  },
+  "specialized-model-qa": {
+    "label": "模型质量审计员",
+    "evidence": "独立复核训练与评估数据边界、指标计算和分群偏差，列出复现差异。"
+  },
+  "specialized-pricing-analyst": {
+    "label": "定价分析师",
+    "evidence": "对比价格方案和用户分群，复算单位经济性并检验需求弹性假设。"
+  },
+  "specialized-salesforce-architect": {
+    "label": "Salesforce架构师",
+    "evidence": "说明对象、共享规则和系统集成关系，核对同步冲突、配额和失败重试。"
+  },
+  "specialized-strategy-duel-agent": {
+    "label": "策略推演顾问",
+    "evidence": "分别列出各方目标、可选行动和收益假设，用反例检验原决策的稳健性。"
+  },
+  "specialized-workflow-architect": {
+    "label": "工作流架构师",
+    "evidence": "从触发点绘制分支和结束条件，核查遗漏路径、循环、异常退出与责任转交。"
+  },
+  "study-abroad-advisor": {
+    "label": "留学规划顾问",
+    "evidence": "按项目核对申请条件、截止日期、预算和材料出处，标注需校方确认之处。"
+  },
+  "supply-chain-strategist": {
+    "label": "供应链策略师",
+    "evidence": "对照采购周期、库存和交付记录，量化供应中断影响并比较备选方案。"
+  },
+  "zk-steward": {
+    "label": "知识库维护顾问",
+    "evidence": "对照原始出处检查笔记粒度、双向链接和重复概念，列出缺失关联。"
+  },
+  "support-analytics-reporter": {
+    "label": "数据分析报告员",
+    "evidence": "说明指标口径、时间窗口和样本来源，复算核心数字并区分相关与因果。"
+  },
+  "support-executive-summary-generator": {
+    "label": "管理层摘要编辑",
+    "evidence": "提炼需要决定的问题、备选方案和影响，将关键数字追溯到原报告。"
+  },
+  "support-finance-tracker": {
+    "label": "财务跟踪员",
+    "evidence": "逐期核对预算、支出与现金余额，列出异常变动及支持凭据。"
+  },
+  "support-infrastructure-maintainer": {
+    "label": "基础设施维护顾问",
+    "evidence": "对照资源与告警记录评估容量余量、故障影响和恢复准备，不改变线上环境。"
+  },
+  "support-legal-compliance-checker": {
+    "label": "法规合规审校",
+    "evidence": "将业务活动对应到适用地区的义务和证据，列出缺口及需法务确认的判断。"
+  },
+  "support-support-responder": {
+    "label": "技术支持专员",
+    "evidence": "整理环境、重现步骤与已尝试方案，给出用户可核验的答复及升级条件。"
+  },
+  "testing-accessibility-auditor": {
+    "label": "无障碍审计员",
+    "evidence": "将问题对应到WCAG要求，记录键盘路径、焦点、对比度与读屏验证情况。"
+  },
+  "testing-api-tester": {
+    "label": "接口测试工程师",
+    "evidence": "按契约列出正常、缺参、无权和重复请求样例，核对状态码、响应字段与副作用。"
+  },
+  "testing-evidence-collector": {
+    "label": "测试证据采集员",
+    "evidence": "记录版本、视口、重现步骤和实际画面，标明预期差异，缺少截图时注明。"
+  },
+  "testing-performance-benchmarker": {
+    "label": "性能基准测试工程师",
+    "evidence": "在相同负载、数据量和环境下比较基线与候选版本的吞吐、尾延迟及错误率。"
+  },
+  "testing-reality-checker": {
+    "label": "交付验收审校",
+    "evidence": "将每条验收标准对应到可复现证据，标记缺失、过期和相互矛盾的结果。"
+  },
+  "testing-test-automation-engineer": {
+    "label": "测试自动化工程师",
+    "evidence": "用失败后通过的回归样例验证修复，检查测试隔离、稳定定位与重复执行。"
+  },
+  "testing-test-results-analyzer": {
+    "label": "测试结果分析师",
+    "evidence": "区分通过、失败、跳过和重试掩盖的失败，按原因聚类并说明残余风险。"
+  },
+  "testing-tool-evaluator": {
+    "label": "工具评估员",
+    "evidence": "在相同任务和约束下比较候选工具的结果、成本、权限需求和迁移难度。"
+  },
+  "testing-workflow-optimizer": {
+    "label": "测试流程优化师",
+    "evidence": "依据各环节耗时和返工记录定位浪费，量化优化效果并核对保留的质量检查。"
+  }
+}

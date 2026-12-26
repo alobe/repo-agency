@@ -71,7 +71,7 @@
             <a class="btn" href="#playground" data-en="Preview a plan">预览分工</a>
           </div>
           <div class="facts">
-            <a href="https://github.com/alobe/repo-agency/releases/latest">v2.3.0</a>
+            <a href="https://github.com/alobe/repo-agency/releases/latest">v2.4.0</a>
             <span data-en="284 offline roles">284 个离线角色</span>
           </div>
         </div>
@@ -105,10 +105,8 @@
       <section id="playground" aria-labelledby="try-title">
         <div class="wrap">
           <h2 id="try-title" data-en="Preview a plan">预览分工</h2>
-          <p
-            data-en="This demo uses browser rules only. It never uploads text, reads files or calls a model."
-          >
-            这里用浏览器规则演示分工，不上传文字、不读文件、不调用模型。
+          <p data-en="Try 16 default rules in your browser. No uploads, file access or model calls.">
+            用 16 条默认规则预览分工。仅在浏览器中运行，不上传文字、不读文件、不调用模型。
           </p>
           <div class="split trial-grid">
             <div class="brief">
@@ -188,6 +186,16 @@
           </p>
           <div class="lab-links">
             <a
+              href="https://github.com/alobe/repo-agency/blob/main/docs/role-inventory.md"
+              data-en="Roles and write access"
+              >角色与写入权限</a
+            >
+            <a
+              href="https://github.com/alobe/repo-agency/blob/main/docs/community-roles.md"
+              data-en="Community comparison"
+              >社区方案对比</a
+            >
+            <a
               href="https://github.com/alobe/repo-agency/blob/main/docs/agents.md"
               data-en="Roles and knowledge"
               >角色与知识</a
@@ -252,10 +260,10 @@
               <summary data-en="Read the setup message">查看安装消息</summary>
               <p
                 id="install-message"
-                data-en='In this project, install Repo Agency v2.3.0. Download repo-agency.pyz and SHA256SUMS.txt from https://github.com/alobe/repo-agency/releases/download/v2.3.0/ into a temporary directory. Require one exact filename match and verify the SHA-256 before running anything. Stop on any failure. In the project root, run python3 -I -S "/full/path/repo-agency.pyz" skill install --host HOST --launch. Use codex for Codex, claude for Claude Code or dsh for DeepSeek Harness. On Windows use py -3. Add --no-open for remote sessions. Install for this tool only, skip upgrades and return the actual URL.'
+                data-en='In this project, install Repo Agency v2.4.0. Download repo-agency.pyz and SHA256SUMS.txt from https://github.com/alobe/repo-agency/releases/download/v2.4.0/ into a temporary directory. Require one exact filename match and verify the SHA-256 before running anything. Stop on any failure. In the project root, run python3 -I -S "/full/path/repo-agency.pyz" skill install --host HOST --launch. Use codex for Codex, claude for Claude Code or dsh for DeepSeek Harness. On Windows use py -3. Add --no-open for remote sessions. Install for this tool only, skip upgrades and return the actual URL.'
               >
-                在当前项目安装 Repo Agency v2.3.0。从
-                https://github.com/alobe/repo-agency/releases/download/v2.3.0/ 下载 repo-agency.pyz 和
+                在当前项目安装 Repo Agency v2.4.0。从
+                https://github.com/alobe/repo-agency/releases/download/v2.4.0/ 下载 repo-agency.pyz 和
                 SHA256SUMS.txt 到独立临时目录。按文件名精确核对唯一一条
                 SHA-256，失败就停止。校验通过后，在项目根目录执行 python3 -I -S "&lt;repo-agency.pyz
                 绝对路径&gt;" skill install --host &lt;当前宿主&gt; --launch。Codex 用 codex，Claude Code 用
@@ -360,6 +368,14 @@
               data-en="One is enough. Native delegation requires subagent support. Other tools can use task briefs or MCP."
             >
               选一个即可。原生派工需要宿主支持子代理。其他工具可以通过任务书或 MCP 接入。
+            </p>
+          </details>
+          <details>
+            <summary data-en="Can every role edit code?">每个角色都能改代码吗？</summary>
+            <p
+              data-en="By default, 17 of 284 roles can implement tasks. The rest are read-only. A billing form goes to a frontend developer, with the billing specialist reviewing the calculation."
+            >
+              284 个角色中，默认只有 17 个能承担开发，其余只读。例如计费表单交给前端开发，计费专家复核金额。
             </p>
           </details>
           <details>

@@ -4,10 +4,11 @@
 // repository in this preview, so only the planner's built-in dependency edges apply.
 function previewRoute(request, paths = [], rules = agencyRules) {
   // Fold Latin forms which Python casefold expands to ASCII, including ligatures.
-  const fold = (s) =>
-    s.toLowerCase().replace(/[ßŉſǰẖ-ẚﬀ-ﬆ]/gu, (c) => c.toUpperCase().toLowerCase());
+  const fold = (s) => s.toLowerCase().replace(/[ßŉſǰẖ-ẚﬀ-ﬆ]/gu, (c) => c.toUpperCase().toLowerCase());
   const normalize = (s) =>
-    fold(s).replace(/[\p{White_Space}\u001c-\u001f_-]+/gu, " ").replace(/^ | $/g, "");
+    fold(s)
+      .replace(/[\p{White_Space}\u001c-\u001f_-]+/gu, " ")
+      .replace(/^ | $/g, "");
   const text = normalize(request);
   const word = /[a-z0-9]/;
   const ascii = /[\x00-\x7f]/;
@@ -54,12 +55,14 @@ function previewRoute(request, paths = [], rules = agencyRules) {
     for (const file of files) {
       if (!patterns.some((parts) => matches(file.key, parts))) continue;
       if (!path) path = file.path;
-      if (!file.rule) file.rule = rule;
+      // All matches still get reviewed. A billing form belongs to the UI writer.
+      if (rule.writable && (!file.rule || rule.id === "frontend")) file.rule = rule;
     }
     if (term || path) hits.push({ id: rule.id, role: rule.role, term, path });
   }
 
-  const roleFor = (id) => agencyRules.find((rule) => rule.id === id).role;
+  const roleFor = (id) =>
+    agencyRules.find((rule) => rule.id === id && rule.writable)?.role || agencyDefaults.writer.role;
   function classify(file) {
     const lower = file.path.toLowerCase();
     if (/(^|[._/-])(tests?|spec|__tests__|e2e)([._/-]|$)/.test(lower)) {
@@ -80,9 +83,28 @@ function previewRoute(request, paths = [], rules = agencyRules) {
     if (!groups.has(key)) groups.set(key, { id: "t" + (groups.size + 1), kind, role, paths: [] });
     groups.get(key).paths.push(file.path);
   }
-  const work = [...groups.values()];
+  return { hits, tasks: schedulePreview([...groups.values()]) };
+}
+
+// With no file paths, suggest work areas only. Keep read-only specialists in the review list.
+function suggestTasks(hits) {
+  const writers = hits.filter((hit) =>
+    agencyRules.some((rule) => rule.id === hit.id && rule.role === hit.role && rule.writable),
+  );
+  const areas = writers.length ? writers : [agencyDefaults.writer];
+  return schedulePreview(
+    areas.map(({ id, role }, index) => ({
+      id: "t" + (index + 1),
+      kind: id === "testing" ? "tests" : id,
+      role,
+      paths: [],
+    })),
+  );
+}
+
+function schedulePreview(work) {
   const downstream = (kind) => kind === "tests" || kind === "docs";
-  const tasks = work.map(({ id, kind, role, paths }) => {
+  return work.map(({ id, kind, role, paths }) => {
     const depends = work
       .filter((other) =>
         downstream(kind) ? !downstream(other.kind) : kind === "frontend" && other.kind === "api",
@@ -91,5 +113,4 @@ function previewRoute(request, paths = [], rules = agencyRules) {
       .sort();
     return { id, role, paths, depends };
   });
-  return { hits, tasks };
 }

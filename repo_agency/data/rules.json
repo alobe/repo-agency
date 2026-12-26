@@ -82,5 +82,33 @@
     "keywords": ["更新文档", "使用指南", "安装说明", "文档说明", "documentation", "readme", "user guide"],
     "paths": ["docs/*", "**/README.md"],
     "acceptance": "核对所改说明、链接和示例与当前实现一致，注明未实际执行的示例。"
+  },
+  {
+    "id": "accessibility",
+    "role": "testing-accessibility-auditor",
+    "keywords": ["无障碍", "可访问性", "键盘焦点", "焦点顺序", "读屏", "屏幕阅读器", "键盘导航", "wcag", "aria", "a11y", "accessibility", "screen reader", "keyboard navigation", "focus order"],
+    "paths": ["**/a11y/*", "**/accessibility/*", "**/axe.config.*"],
+    "acceptance": "仅用键盘完成主流程，核对焦点顺序、可访问名称及错误反馈，列出未做的辅助技术检查。"
+  },
+  {
+    "id": "reliability",
+    "role": "engineering-sre",
+    "keywords": ["可观测性", "告警", "链路追踪", "错误预算", "故障恢复", "observability", "slo", "sli", "error budget", "alerting", "distributed tracing", "opentelemetry"],
+    "paths": ["**/alerts/*", "**/observability/*", "**/prometheus/*", "**/grafana/*", "**/otel.*"],
+    "acceptance": "用合成失败和恢复事件验证指标、告警阈值及恢复信号，注明监测盲区。"
+  },
+  {
+    "id": "idempotency",
+    "role": "engineering-backend-architect",
+    "keywords": ["幂等", "并发写入", "并发更新", "消息重放", "消息重复", "重复投递", "重复回调", "乱序事件", "事件重放", "webhook 重放", "回调重放", "webhook replay", "重复发货", "死信队列", "idempotent", "idempotency", "event replay", "duplicate delivery", "dead letter", "concurrent writes", "out of order events"],
+    "paths": ["**/idempotency/*", "**/idempotency.*", "**/outbox/*", "**/outbox.*", "**/consumers/*"],
+    "acceptance": "重放同一请求或事件，覆盖并发、乱序和中断重试。核对最终状态、去重键和副作用次数。"
+  },
+  {
+    "id": "model-quality",
+    "role": "specialized-model-qa",
+    "keywords": ["模型评测", "模型评估", "模型幻觉", "检索增强", "大语言模型", "大模型", "向量检索", "生成式 AI", "提示词", "rag", "llm", "llms", "model evaluation", "model eval", "retrieval augmented generation", "generative ai", "hallucination"],
+    "paths": ["**/evals/*", "**/prompts/*", "**/rag/*", "**/llm/*"],
+    "acceptance": "用固定的脱敏样例集比较基线与新结果，包含无答案、错误引用和越权数据的反例，记录失败样本。"
   }
 ]

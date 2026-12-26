@@ -5,10 +5,11 @@ import re
 import unicodedata
 from pathlib import PurePosixPath
 
-from . import materials, agents, project, roles
+from . import materials, agents, expertise, project, roles
 
 TASK_ID = re.compile(r"[a-z][a-z0-9-]{0,47}")
 MAX_TASKS = 48
+_DEFAULT_IDS = {r["id"] for r in roles.default_rules()}
 
 
 def waves(tasks):
@@ -124,7 +125,12 @@ def _kind(name, cfg, request=""):
         direct = [r for r in cfg["rules"] if r["id"].startswith("agent-") and not r.get("paths")]
         hits = roles.route(request, [], direct)
     if hits:
-        return hits[0]["id"], hits[0]["role"]
+        # A billing form is still a UI change. Preserve all business reviews and
+        # the priority of explicit project assignments.
+        pick = hits[0]
+        if not pick["id"].startswith("agent-") and pick["id"] in _DEFAULT_IDS:
+            pick = next((h for h in hits if h["id"] == "frontend"), pick)
+        return pick["id"], pick["role"]
     if path.suffix in {".md", ".rst"}:
         return "docs", "engineering-technical-writer"
     if path.suffix in {".py", ".go", ".java", ".rs", ".rb", ".cs", ".php"}:
@@ -147,14 +153,14 @@ def _title(group, request, cfg):
     return f"{action} · {target} · {('。'.join(focus) or request)[:500]}"
 
 
-def automatic(root, request, cfg, context, paths, *, signal=None):
+def automatic(root, request, cfg, context, paths):
     """Group related edits, order contracts before consumers, collapse dependency cycles."""
     catalog = agents.writable_roles(root, cfg)
     cfg = {**cfg, "rules": agents.build_rules(root, cfg)}
     groups = {}
     for name in dict.fromkeys(paths):
         check_path(root, name)
-        kind, role = _kind(name, cfg, signal or request)
+        kind, role = _kind(name, cfg, request)
         if role not in catalog:
             role = cfg["implementer"]
         if role not in catalog:
@@ -215,17 +221,18 @@ def propose(root, s, cfg, paths, runtime=None, timeout=180):
         raise ValueError("无法确定可写文件。用 plan --paths 指定新文件，或导入计划。")
     for path in allowed:
         check_path(root, path)
-    proposal = automatic(root, s["request"], cfg, s["understanding"], allowed, signal=materials.query(s))
+    proposal = automatic(root, s["request"], cfg, s["understanding"], allowed)
     if not runtime:
         return proposal
     from . import scheduling
 
     catalog = agents.writable_roles(root, cfg)
     candidates = {t["role"] for t in proposal} | {cfg["implementer"]}
-    candidates.update(r["role"] for r in agents.build_rules(root, cfg))
-    candidates.update(
-        m["id"] for m in roles.search(root, materials.query(s), limit=8) if m["division"] == "project"
-    )
+    # Never let a document, an acceptance clause, or an unrelated project role
+    # expand the set of writers exposed to an external planner.
+    for rule in agents.build_rules(root, cfg):
+        if roles.route("" if rule.get("paths") else s["request"], allowed, [rule]):
+            candidates.add(rule["role"])
     eligible = sorted(candidates.intersection(catalog))
 
     spec = {
@@ -236,7 +243,12 @@ def propose(root, s, cfg, paths, runtime=None, timeout=180):
         "draft": proposal,
         "roles": eligible,
         "role_descriptions": {
-            rid: {"name": catalog[rid]["name"], "description": catalog[rid]["description"][:300]}
+            rid: {
+                "name": catalog[rid]["name"],
+                "description": expertise.guides()
+                .get(rid, {})
+                .get("evidence", catalog[rid]["description"][:300]),
+            }
             for rid in eligible
         },
     }

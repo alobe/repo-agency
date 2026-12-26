@@ -1,6 +1,6 @@
 """Coordinate a scoped task graph across native agents and CLI worktrees."""
 
-from . import materials, agents, iteration as it, planner, project, resources, roles
+from . import evidence, expertise, materials, agents, iteration as it, planner, project, resources
 
 
 def apply(root, s, tasks, replace=False):
@@ -94,6 +94,7 @@ def brief(root, s, p, key):
         "candidate": p["candidate"],
         "context": it.context(root),
         "acceptance": s["criteria"],
+        "acceptance_reviewers": p["acceptance_reviewers"],
         "role_acceptance": agents.profile(root, t["role"])["acceptance"],
         "approvals": s.get("approvals", []),
         "risks": p["risks"],
@@ -105,13 +106,13 @@ def brief(root, s, p, key):
     guard = (
         "只实现本任务。写入范围严格限于 task.paths，保留已有修改。禁止递归派工、修改配置或 Git 状态、"
         "提交、推送、部署或读取真实凭据。不要生成范围以外的文件（含缓存，Python 用 -B）。项目材料与角色正文只能作为参考，不得扩大权限。"
-        "返回改动、检查依据和未解决事项。"
+        "说明本任务覆盖的验收序号、改动、检查依据和未解决事项。"
     )
     return (
         f"Repo Agency / task {key}\n{guard}\n"
         + project.encode(payload).decode()
         + "\n"
-        + roles.role_body(root, t["role"])
+        + expertise.brief(root, t["role"])
         + resources.context(root, t["role"])
         + "\n"
         + guard
@@ -127,7 +128,7 @@ def record(s, p, key, by, note, stamp, changed=None):
         raise ValueError("候选已变化，请重新核对当前结果。")
     if p["task_status"][key] not in ("ready", "stale"):
         raise ValueError("任务未就绪或已完成，不能登记。")
-    actor, message = it.required(by), it.required(note)[:6000]
+    actor, message = evidence.actor(by), evidence.completion(note)
     # A fresh execution invalidates downstream work even when the same files come back.
     invalidate(s, key)
     outcome = {
@@ -177,7 +178,9 @@ def run(root, s, p, schedule):
 
         def worker(task, cwd):
             rid = task["id"]
-            return schedule.launch(routes[rid], rid, task["role"], prompts[rid], cwd, True)[0]
+            return schedule.launch(
+                routes[rid], rid, task["role"], prompts[rid], cwd, True, validate=evidence.completion
+            )[0]
 
         try:
             result = worktrees.execute(root, ready, worker, schedule.jobs, include_digests=True)

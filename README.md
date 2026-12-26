@@ -8,7 +8,11 @@
 
 在现有代码仓库里，让 Codex、Claude Code、DeepSeek Harness 或其他宿主协作交付一项需求。Repo Agency 根据需求、文件依赖和实际改动选择专家，把可并行的开发任务分到独立 Git 工作树。评审和测试都对应同一份候选代码，换工具时可在原目录接续。
 
-**2.3.0** · Python 3.10+ 标准库 · 284 个离线角色 · 12 类可编辑风险规则 · 本机工作台、CLI、项目技能和 MCP
+**2.4.0** · Python 3.10+ 标准库 · 284 个离线角色 · 16 类可编辑风险规则 · 本机工作台、CLI、项目技能和 MCP
+
+默认 17 个角色可接开发任务，267 个只读。验收条件也参与选角。运行 `python3 .agency/agency.pyz doctor --roles` 可查当前项目的实际权限和缺失绑定。旧项目升级后用 `sync-rules` 预览新增规则，确认后加 `--apply`。
+
+[逐项核对 284 个角色](docs/role-inventory.md) · [六个社区项目对照](docs/community-roles.md) · [四个独立会话的计费实测与升级说明](docs/review-2.4.md)
 
 ![工作台展示多租户席位需求的开发任务、评审和验收进度](docs/assets/dashboard.png)
 

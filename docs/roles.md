@@ -8,9 +8,20 @@ python3 .agency/agency.pyz roles "subscription billing"
 python3 .agency/agency.pyz role engineering-identity-access-engineer
 ```
 
-`roles` 检索 ID、名称、部门和简介，优先精确匹配，并为常见中文开发词提供提示。内置简介以英文为主，中文搜不到时可改用英文。省略查询词并传入 `--limit 500` 可浏览全部角色。`role` 按 ID 读取单份正文。两条命令都不会启动代理。
+`roles` 检索 ID、名称、部门和简介，优先精确匹配。每个内置角色都有可检索的中文名称。工作台的角色中心还能按“可开发”“仅评审”和核查内容筛选。省略查询词并传入 `--limit 500` 可浏览全部角色。`role` 按 ID 读取单份正文。两条命令都不会启动代理。
 
-2.0 工作台的[角色中心](agents.md)可以导入项目角色、绑定资料和回滚版本。手写 Markdown 仍可使用。
+工作台的[角色中心](agents.md)可以导入项目角色、绑定资料和回滚版本。手写 Markdown 仍可使用。
+
+## 查看实际权限
+
+默认 17 个内置角色可承担开发任务，267 个仅评审。详见[逐项清单](role-inventory.md)。内置任务书使用本地编写的专业核查方法，原文仅供查阅。项目自定义正文仍作为参考进入任务书。角色的工具声明不会给宿主增加权限。
+
+```sh
+python3 .agency/agency.pyz doctor --roles
+python3 .agency/agency.pyz sync-rules
+```
+
+第一条检查启用的角色、工作流、绑定和当前分工，失败返回非零退出码。第二条只预览。需要补入旧项目时执行 `python3 .agency/agency.pyz sync-rules --apply`，只追加缺失的四类新规则，保留已有同名项和用户删掉的旧规则。详见[升级注意事项](review-2.4.md#升级已有项目)。
 
 ## 确定本轮需要的评审
 
@@ -27,9 +38,9 @@ python3 .agency/agency.pyz status
 | 租户 | `engineering-identity-access-engineer` | 本租户管理员查询成功，另一租户管理员查询被拒绝 |
 | 席位 | `engineering-payments-billing-engineer` | 同一人出现在两个项目的样例与实际计数 |
 
-`status` 的 `risks` 记录命中原因和验收要求，`reviews` 显示待评审项。常规代码评审由配置的 `reviewer` 承担。同一个专家匹配两条规则时，保留两项验收要求。若改动后来涉及 `db/migrations/001.sql`，重新查看状态会增加数据库迁移评审。迭代中见过的风险路径会保留，包括开始时已有的未提交修改。
+`status` 的 `risks` 记录命中原因和验收要求，`reviews` 显示待评审项。`acceptance_reviewers` 与验收条件逐条对应。每条都有常规评审员，条件直接命中的专家也列在该条下。仅由文件路径或其他上下文触发的专家保留各自的风险检查。分工清单不能证明验收已经通过。常规代码评审由配置的 `reviewer` 承担。同一个专家匹配两条规则时，保留两项验收要求。若改动后来涉及 `db/migrations/001.sql`，重新查看状态会增加数据库迁移评审。迭代中见过的风险路径会保留，包括开始时已有的未提交修改。
 
-固定专家可在创建迭代时通过 `--role <id>` 追加。需要其他专业时，先检索再显式追加。例如，无障碍评审可指定 `--role testing-accessibility-auditor`。默认规则覆盖 12 类常见变化。相关历史迭代还可带入至多一位高分评审者，见[历史经验](orchestration.md#评审人员和历史经验)。像“无需改动支付”这样的否定句仍会匹配“支付”。请结合任务检查选角依据。
+固定专家可在创建迭代时通过 `--role <id>` 追加。需要其他专业时，先检索再显式追加。例如，无障碍评审可指定 `--role testing-accessibility-auditor`。默认规则覆盖 16 类常见变化，包含无障碍、运行可靠性、事件幂等和模型质量。目标、逐条验收条件、获准共享的资料摘录与路径分别匹配。相关历史迭代还可带入至多一位高分评审者，见[历史经验](orchestration.md#评审人员和历史经验)。像“无需改动支付”这样的否定句仍会匹配“支付”。请结合任务检查选角依据。
 
 ## 添加项目角色和规则
 
@@ -57,7 +68,7 @@ python3 .agency/agency.pyz status
 }
 ```
 
-用 `python3 .agency/agency.pyz doctor` 检查配置。调整生效规则或所选角色正文后，重新核对当前候选版本的评审状态。
+用 `python3 .agency/agency.pyz doctor --roles` 检查配置。调整生效规则或所选角色正文后，重新核对当前候选版本的评审状态。
 
 - `review_only` 设为 `true` 时，禁止把对应角色分给开发任务。旧规则省略此项时按角色自身权限选择。
 - `id` 在规则中唯一。`role` 必须指向已有角色。`acceptance` 为非空验收说明。

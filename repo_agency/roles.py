@@ -120,9 +120,7 @@ def validate_rules(rules: list[dict], catalog: dict | None) -> None:
             raise ValueError(f"规则 {key} 缺少有效的 acceptance")
         for field in ("keywords", "paths"):
             values = rule.get(field, [])
-            if not isinstance(values, list) or any(
-                not isinstance(v, str) or not v.strip() for v in values
-            ):
+            if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
                 raise ValueError(f"规则 {key} 的 {field} 须为非空字符串组成的数组。")
         if not (rule.get("keywords") or rule.get("paths")):
             raise ValueError(f"规则 {key} 至少需要一个关键词或路径模式。")
@@ -150,17 +148,30 @@ def _path_matches(path: str, glob: str) -> bool:
     return fnmatchcase(value, pattern) or (pattern.startswith("**/") and fnmatchcase(value, pattern[3:]))
 
 
-def route(request: str, paths: list[str], rules: list[dict]) -> list[dict]:
+def route(request: str, paths: list[str], rules: list[dict], *, criteria=(), excerpts=()) -> list[dict]:
     """Match in order, once per rule. The project validates role membership."""
     validate_rules(rules, None)
-    text = _normalize(request)
+    inputs = [("", _normalize(request), None)]
+    inputs.extend((f"验收 {i} · ", _normalize(c), i) for i, c in enumerate(criteria, 1))
+    # Keep sources separate. "API" at the end of one and "key" at the
+    # beginning of another do not together make an "API key".
+    inputs.extend(("资料 · ", _normalize(c), None) for c in excerpts)
     hits = []
     for rule in rules:
-        term = next((k for k in rule.get("keywords", []) if _matches(text, k)), None)
+        match = ""
+        indices = []
+        for prefix, text, index in inputs:
+            if not text or (match and index is None):
+                continue
+            term = next((k for k in rule.get("keywords", []) if _matches(text, k)), None)
+            if term:
+                match = match or prefix + f"关键词「{term}」"
+                if index is not None:
+                    indices.append(index)
         path = next((p for p in paths if any(_path_matches(p, g) for g in rule.get("paths", []))), None)
         reasons = []
-        if term:
-            reasons.append(f"关键词「{term}」")
+        if match:
+            reasons.append(match)
         if path:
             reasons.append(f"路径「{path}」")
         if reasons:
@@ -170,6 +181,7 @@ def route(request: str, paths: list[str], rules: list[dict]) -> list[dict]:
                     "role": rule["role"],
                     "acceptance": rule["acceptance"],
                     "reason": "，".join(reasons),
+                    **({"criteria": indices} if indices else {}),
                 }
             )
     return hits
@@ -193,7 +205,7 @@ def search(root: Path, query: str, limit: int = 10) -> list[dict]:
         raise ValueError("limit 必须是正整数。")
     text = _normalize(query)
     terms = set(text.split())
-    from . import agents
+    from . import agents, expertise
 
     suggested = agents.suggestions(root, query)
     related = {role for role, words in _SEARCH_HINTS.items() if any(w in text for w in words)}
@@ -201,10 +213,11 @@ def search(root: Path, query: str, limit: int = 10) -> list[dict]:
     for role_id, meta in load_catalog(root).items():
         name = _normalize(meta["name"])
         identifier = _normalize(role_id)
-        title = f"{identifier} {name}"
+        label = _normalize(expertise.guides().get(role_id, {}).get("label", ""))
+        title = f"{identifier} {name} {label}"
         info = _normalize(f"{meta['division']} {meta['description']}")
         score = (
-            text in (identifier, name),
+            text in (identifier, name, label),
             role_id in suggested,
             role_id in related,
             _matches(title, text),
@@ -212,6 +225,7 @@ def search(root: Path, query: str, limit: int = 10) -> list[dict]:
             sum(_matches(info, word) for word in terms),
         )
         if not text or any(score):
-            ranked.append((score, {"id": role_id, **meta}))
+            guide = expertise.guides().get(role_id, {})
+            ranked.append((score, {"id": role_id, **meta, **guide}))
     ranked.sort(key=lambda item: item[0], reverse=True)
     return [item for _, item in ranked[:limit]]

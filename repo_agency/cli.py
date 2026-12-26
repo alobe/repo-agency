@@ -92,7 +92,10 @@ def parser():
     dashboard = add("dashboard", help="导出离线工作台，或在本机启动管理界面")
     dashboard.add_argument("--serve", action="store_true", help="仅监听本机")
     dashboard.add_argument("--port", type=int, default=0)
-    add("doctor", help="本地检查配置和可用 CLI，不发送请求")
+    check = add("doctor", help="本地检查配置和可用 CLI，不发送请求")
+    check.add_argument("--roles", action="store_true", help="检查全部角色、绑定资源、权限和工作流")
+    upgrade = add("sync-rules", help="预览 2.4 新增的评审规则，保留现有项目规则")
+    upgrade.add_argument("--apply", action="store_true", help="将缺少的规则追加到项目配置")
     search = add("roles", help="在离线角色目录中检索")
     search.add_argument("query", nargs="?", default="")
     search.add_argument("--limit", type=positive, default=10)
@@ -238,6 +241,10 @@ def perform(args):
     if cmd == "uninstall" and args.dry_run:
         return project.uninstall(root, True)
     if cmd == "doctor":
+        if args.roles:
+            from . import role_health
+
+            return role_health.audit(root)
         cfg = it.config(root)
         data = project.read(root, project.MANIFEST)
         return {
@@ -249,6 +256,11 @@ def perform(args):
             "head": snapshot.capture(root)["head"],
             "cli_found": runtimes.available(),
         }
+    if cmd == "sync-rules":
+        from . import role_health
+
+        with project.lock(root) if args.apply else nullcontext():
+            return role_health.sync(root, args.apply)
     if cmd == "roles":
         return roles.search(root, args.query, args.limit)
     if cmd == "role":
@@ -410,6 +422,8 @@ def main(argv=None):
         if args.cmd in ("mcp", "ui") or (args.cmd == "dashboard" and args.serve):
             return result
         print(result if isinstance(result, str) else json.dumps(result, indent=2, ensure_ascii=False))
+        if args.cmd == "doctor" and args.roles and not result["ok"]:
+            return 1
         if args.cmd == "verify" and result["outcome"] != "pass":
             return 1
         return 0

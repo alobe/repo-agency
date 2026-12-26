@@ -9,7 +9,7 @@ from functools import lru_cache
 import json
 import re
 
-from . import project, roles
+from . import expertise, project, roles
 
 STORE = ".agency/agents.json"
 HISTORY = ".agency/local/agent-history"
@@ -224,6 +224,11 @@ def _source(root, rid):
     return "project"
 
 
+def default_mode(rid):
+    """Only reviewed implementation profiles have an implicit write capability."""
+    return "both" if rid in expertise.WRITERS else "review"
+
+
 def _get(root, rid, data):
     _id(rid)
     row = data["profiles"].get(rid)
@@ -234,7 +239,7 @@ def _get(root, rid, data):
         return row
     if source == "project":
         raise ValueError(f"未知角色 {rid}")
-    return {"id": rid, "source": source, "time": "", "version": 0, **_bindings({}, "both")}
+    return {"id": rid, "source": source, "time": "", "version": 0, **_bindings({}, default_mode(rid))}
 
 
 def profile(root, rid):
@@ -309,7 +314,22 @@ def writable_roles(root, cfg=None):
 
 def can_build(data, rid, banned):
     row = data["profiles"].get(rid, {})
-    return rid not in banned and row.get("enabled", True) and row.get("mode") != "review"
+    return rid not in banned and row.get("enabled", True) and row.get("mode", default_mode(rid)) != "review"
+
+
+def directory(root):
+    """Expose only public descriptions and effective permissions, never bound resources."""
+    data = _store(root)
+    banned = review_only(root)
+    result = {}
+    for rid, meta in _catalog(root, data).items():
+        mode = data["profiles"].get(rid, {}).get("mode", default_mode(rid))
+        result[rid] = {
+            **meta,
+            **expertise.guides().get(rid, {}),
+            "mode": "review" if rid in banned else mode,
+        }
+    return result
 
 
 def model(root):
@@ -319,12 +339,26 @@ def model(root):
     data = _store(root)
     catalog = _catalog(root, data, include_disabled=True)
     items = []
+    banned = review_only(root)
     for rid, meta in catalog.items():
         row = data["profiles"].get(rid)
         if row is None:
             source = "builtin" if rid in roles._bundled() else "markdown"
-            row = {"id": rid, "source": source, "version": 0, "time": "", **_bindings({}, "both")}
-        items.append({**meta, **deepcopy(row)})
+            row = {
+                "id": rid,
+                "source": source,
+                "version": 0,
+                "time": "",
+                **_bindings({}, default_mode(rid)),
+            }
+        items.append(
+            {
+                **meta,
+                **deepcopy(row),
+                **expertise.guides().get(rid, {}),
+                "effective_mode": "review" if rid in banned else row["mode"],
+            }
+        )
     return {
         "revision": signature(root),
         "roles": items,
@@ -391,7 +425,7 @@ def _in_use(root, cfg):
     paths.update(snap["dirty"])
     from . import materials
 
-    hits = roles.route(materials.query(current), sorted(paths), routes(root, cfg)["rules"])
+    hits = materials.risks(current, sorted(paths), routes(root, cfg)["rules"])
     reviewers.update(hit["role"] for hit in hits)
     return writers, reviewers
 

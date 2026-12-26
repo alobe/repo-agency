@@ -2,19 +2,12 @@
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from . import iteration as it, scheduling, team
+from . import evidence, iteration as it, scheduling, team
 from . import runtimes as runtimes  # Re-export the shared 1.x worker interface.
 
 
 def verdict(answer):
-    lines = answer.strip().splitlines()
-    if (
-        len(lines) < 2
-        or lines[-1].strip() not in ("VERDICT: PASS", "VERDICT: CHANGES")
-        or any("VERDICT:" in line.upper() for line in lines[:-1])
-    ):
-        raise ValueError("评审结果缺少依据或最终结论，未登记通过。")
-    return "\n".join(lines[:-1]), lines[-1].strip() == "VERDICT: CHANGES"
+    return evidence.review(answer, automatic=True)
 
 
 def execute(root, s, p, args):
@@ -35,7 +28,9 @@ def execute(root, s, p, args):
             else:
                 prompt = it.brief(root, s, p, "build")
                 route = schedule.resolve("build", p["writer"], True)
-                result, actor = schedule.launch(route, "build", p["writer"], prompt, root, True)
+                result, actor = schedule.launch(
+                    route, "build", p["writer"], prompt, root, True, validate=evidence.completion
+                )
                 before = p
                 p = it.plan(root, s)
                 if p["policy"] != before["policy"]:
@@ -58,9 +53,7 @@ def execute(root, s, p, args):
     errors = []
     with ThreadPoolExecutor(max_workers=schedule.jobs) as pool:
         futures = {
-            pool.submit(
-                schedule.launch, routes[rid], rid, rid, msg, root, False, validate=verdict
-            ): rid
+            pool.submit(schedule.launch, routes[rid], rid, rid, msg, root, False, validate=verdict): rid
             for rid, msg in prompts.items()
         }
         for f in as_completed(futures):

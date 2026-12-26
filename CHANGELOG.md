@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.4.0] — 角色权限与验收证据 / Role permissions and acceptance evidence
+
+[角色审计和实测](https://github.com/alobe/repo-agency/blob/v2.4.0/docs/review-2.4.md) · [284 个角色明细](https://github.com/alobe/repo-agency/blob/v2.4.0/docs/role-inventory.md) · [六个社区项目对照](https://github.com/alobe/repo-agency/blob/v2.4.0/docs/community-roles.md) · [下载程序](https://github.com/alobe/repo-agency/releases/download/v2.4.0/repo-agency.pyz)
+
+- 默认 17 个角色可开发，267 个只读。中文名、核查依据和实际权限可以在角色中心检索。内置任务书只引用本地整理的专业要求。
+- 每条验收标明谁来查。验收条件和授权摘录也能触发专审。新项目默认启用 16 类规则，新增无障碍、可靠性、事件幂等和模型质量。
+- 独立评审看不到同事的结论。修复手工录入返工结论被记为通过、空报告或全跳过的 unittest 误判通过等问题。
+- 四个独立 Codex 会话在临时计费项目完成两项开发、两项评审和一次集成检查。角色清单逐项测试不等同于模型专业能力认证。
+
+**升级提醒**　暂停派工，停止工作台。下载并核对校验和后，在项目根目录执行以下命令。已有配置、显式角色权限和历史保留。未设置权限的旧版 Markdown 角色默认只读，已分配此类角色的任务需要重新核对，旧验收须重做。
+
+```sh
+python3 -I -S ~/Downloads/repo-agency.pyz init --upgrade --host none --dry-run
+python3 -I -S ~/Downloads/repo-agency.pyz init --upgrade --host none
+python3 .agency/agency.pyz doctor --roles
+python3 .agency/agency.pyz sync-rules
+```
+
+最后一条只预览。确认采纳后执行 `python3 .agency/agency.pyz sync-rules --apply`，只补缺失的新规则。
+
+### English
+
+17 built-in roles can implement changes by default and 267 are review-only. Acceptance criteria route to named reviewers. New projects add accessibility, reliability, idempotency and model quality checks. Review briefs omit peer verdicts. Explicit rejections, empty evidence and all-skipped direct unittest runs can no longer count as successful checks.
+
+Upgrades preserve configuration and explicit role assignments. Unconfigured legacy Markdown roles now default to review-only. Recheck active plans and repeat acceptance checks. Use `doctor --roles` to inspect effective permissions and `sync-rules` to preview missing rules. Add `--apply` to append them.
+
 ## [2.3.0] — 需求资料与聊天启动 / Requirement files and chat launch
 
 [从聊天开始](https://repo-agency.wang-2014.chatgpt.site/#start) · [工作台图解](https://github.com/alobe/repo-agency/blob/v2.3.0/docs/materials.md) · [需求示例](https://github.com/alobe/repo-agency/tree/v2.3.0/examples/requirements) · [下载单文件程序](https://github.com/alobe/repo-agency/releases/download/v2.3.0/repo-agency.pyz)
@@ -125,6 +151,7 @@ Run `python3 /path/to/repo-agency.pyz ui` at the project root. For upgrades, sto
 
 Run `python3 repo-agency.pyz init /path/to/project --upgrade` with the new archive. Project configuration, custom roles and history are preserved. Existing rules are not overwritten. Recheck active work because the updated policy version invalidates previous acceptance.
 
+[2.4.0]: https://github.com/alobe/repo-agency/releases/tag/v2.4.0
 [2.3.0]: https://github.com/alobe/repo-agency/releases/tag/v2.3.0
 [2.2.0]: https://github.com/alobe/repo-agency/releases/tag/v2.2.0
 [2.1.0]: https://github.com/alobe/repo-agency/releases/tag/v2.1.0
