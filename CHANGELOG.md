@@ -5,6 +5,7 @@
 - 增加[项目自身的迭代验收](docs/iteration-harness.md)。同一输入分别运行基准包与候选包，核对升级、测试、浏览器、便携包与最终交付文件。
 - 调整计费条件、关键问题和手动决议的处理。保留不同日期的金额与额外要求，升级后恢复进行中需求的明确金额要求。
 - 客户页面绑定检查回执，换页不能复用人工复核结果。待签单改派前须撤回。指派、交接和用量记录按实际成员区分。
+- 修复连续验收时点下一项没有响应的问题。保存后刷新中断可以只读取结果，避免重复提交。
 - 增加独立的订阅试用入口。需要 Git，固定本机脚本不调用模型。运行真实业务项目仍需另外授权。
 - Adds side-by-side iteration checks, active-order upgrade verification, measured previews, member-level usage, ticket withdrawal and an offline subscription trial.
 

@@ -148,11 +148,34 @@ const fileData = async (file) => {
   });
   return { name: file.webkitRelativePath || file.name, data };
 };
+dialog.addEventListener("cancel", (event) => {
+  if (dialog.getAttribute("aria-busy") === "true") event.preventDefault();
+});
 async function commit(op, data = {}, message = "已保存") {
-  await api(op, data);
-  if (dialog.open) dialog.close();
-  await sync(true);
-  notice(message);
+  const surface = dialog.open ? dialog : page;
+  const enabled = surface.querySelectorAll("button:enabled, input:enabled, textarea:enabled, select:enabled");
+  surface.setAttribute("aria-busy", "true");
+  for (const control of enabled) control.disabled = true;
+  try {
+    // A rejected write leaves the editor intact. After a successful write, never
+    // expose stale actions while the next view is still being fetched.
+    await api(op, data);
+    try {
+      await sync(true);
+      notice(message);
+    } catch (error) {
+      if (!sid) throw error; // Access was revoked. Keep the sign-in screen.
+      last = "";
+      room = null;
+      $("#notice").hidden = true;
+      page.innerHTML = panel("已保存", empty("暂时无法读取最新结果，请刷新。"), button("refresh", "刷新"));
+    } finally {
+      if (dialog.open) dialog.close();
+    }
+  } finally {
+    surface.removeAttribute("aria-busy");
+    for (const control of enabled) control.disabled = false;
+  }
 }
 async function enter() {
   const code = new URLSearchParams(location.hash.slice(1)).get("join");

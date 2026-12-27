@@ -142,6 +142,22 @@ class GateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             comparison.verify_observations(preserved, old, good, cases)
 
+    def test_delayed_refresh_keeps_the_original_failure_and_both_live_user_paths(self):
+        prior = gate.read(gate.ROOT / "quality/evidence/f838db9.json")
+        observed = prior["observations"]["N08"]
+        self.assertEqual(
+            prior["application"], "4fae66764b07d2477a2e5c7ecd5f4e6b3d3ca885a1f7b6ad390c45bce2de942b"
+        )
+        self.assertEqual(gate.difference(self.cases["N08"], observed["actual"]), observed["failures"])
+        self.assertIn("deny.waiting_for_view", observed["failures"])
+        self.assertIn("recover.saved_explained", observed["failures"])
+        self.assertTrue(observed["actual"]["allow"]["saved_once"])
+        self.assertTrue(observed["actual"]["deny"]["input_retained"])
+        self.assertEqual(
+            set(outcomes.matrix()["N08"]), {"probe:N08", "tools/check_hub.py", "tools/portable.py"}
+        )
+        self.assertLessEqual({"verify_refresh", "verify_archive"}, outcomes.UI_PATHS["check_hub"])
+
     def test_protected_evidence_and_release_scope_cannot_be_substituted(self):
         from tools import comparison
 
