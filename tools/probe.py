@@ -220,7 +220,7 @@ def n03(rng, inputs):
                     == hashlib.sha256((t.root / "index.html").read_bytes()).hexdigest(),
                 )
 
-            def send_wrong():
+            def send_wrong(amounts=amounts):
                 t.act(t.owner, "preview", source=decoy)
                 _offer(t, amounts)
 
@@ -598,7 +598,7 @@ def n02m(rng, inputs):
 
     resolved, record = decide(lines)
     allow = dict(shorthand=[s["value"] for s in record["specs"]], old_charge_remains=lines[0] in resolved)
-    stopped = [attempt(lambda: decide([c, lines[1]]), {"分行": "split"}) for c in bundled]
+    stopped = [attempt(lambda c=c: decide([c, lines[1]]), {"分行": "split"}) for c in bundled]
     with room() as t:
         data = dict(request="订阅升级", criteria=[bundled[0], lines[1]], decisions=reply, files=t.upload())
 

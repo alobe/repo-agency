@@ -535,9 +535,12 @@ def verify(report, *, core=False, all_tests=False, artifact=None, base=None):
             continue
         if item["state"] != "passed":
             raise ValueError("Some required checks were not run")
-        if name.startswith("tools/") and Path(name).stem in UI_PATHS:
-            if item.get("workflows") != sorted(UI_PATHS[Path(name).stem]):
-                raise ValueError("Missing browser workflows")
+        if (
+            name.startswith("tools/")
+            and Path(name).stem in UI_PATHS
+            and item.get("workflows") != sorted(UI_PATHS[Path(name).stem])
+        ):
+            raise ValueError("Missing browser workflows")
         if name == "tools/portable.py":
             if iteration.encoded(item.get("trial")) != iteration.encoded(TRIAL_RESULT):
                 raise ValueError("Missing desktop trial observations")
@@ -609,6 +612,8 @@ def execute(report, args):
 
 def write_summary(report):
     """Keep partial runs visibly separate from a complete test run."""
+    from tools import review
+
     earlier = report.get("comparison")
     source = report.get("source", {})
     automatic = (
@@ -668,6 +673,7 @@ def write_summary(report):
         )
     summary.extend(["", "### 实测范围", ""] + ["- " + label for label in report["limits"]])
     REPORT.with_suffix(".md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+    REPORT.with_suffix(".html").write_text(review.render(report, automatic), encoding="utf-8")
 
 
 def main():

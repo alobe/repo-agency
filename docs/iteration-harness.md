@@ -35,9 +35,12 @@ python3 -B tools/iteration.py status --base "$BASE"
 | `build/replay.json` | 某一条如何复现，或给定旧包的哪些结果不符 |
 | `build/iteration.json` | 当前工作区运行全组观察时有什么差距 |
 | `build/comparison.json` | 新增样例的基准、当前输入和差异，适合开发时定位 |
+| `build/outcomes.html` | 离线对照页。按角色和待核对项筛选，展开整行查看输入、旧版、当前与应有的结果 |
 | `build/outcomes.md` | 本次覆盖的目标、失败项和环境限制，CI 同步到工作流摘要 |
 | `build/outcomes.json` | 两个程序的摘要、各分支实测、升级结果、测试身份、便携包实测和版本信息 |
 | `dist/repo-agency.pyz` | 与验收时运行的程序逐字节核对的交付文件 |
+
+本地直接打开 `build/outcomes.html`。在 GitHub 的 Actions 运行页面下载 `delivery-outcomes`，发布检查使用 `release-outcomes`。解压后打开同名 HTML 即可，不需要启动服务。页面仅展示报告。需要确认报告仍能代表手中的文件时，回到对应的干净提交重新运行 `status`。报告中的差异数量按观察字段计算，不能当作缺陷总数。
 
 ## 约定格式
 

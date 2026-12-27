@@ -207,7 +207,9 @@ def run(app, *, seed=DEFAULT_SEED, only=None, selected=None):
             with tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp) / "observation.json"
                 command = [sys.executable, "-I", "-B", str(PROBE), str(app), key, str(seed), str(path)]
-                p = subprocess.run(command, capture_output=True, text=True, cwd=ROOT, timeout=150)
+                p = subprocess.run(
+                    command, check=False, capture_output=True, text=True, cwd=ROOT, timeout=150
+                )
                 if p.returncode:
                     print(p.stderr[-1500:], file=sys.stderr)
                     raise ValueError(f"{key} 运行中止")
@@ -300,7 +302,7 @@ def main():
         cache = ["--portable-cache", str(args.portable_cache.resolve())] if args.portable_cache else []
         subprocess.run(cmd + cache, cwd=ROOT, check=True)
         subprocess.run(cmd + ["--verify-report", "--artifact", "dist/repo-agency.pyz"], cwd=ROOT, check=True)
-        print("已核对交付物。详见 build/outcomes.md 与 build/outcomes.json。")
+        print("已核对交付物。打开 build/outcomes.html 查看逐项对照。原始记录在 build/outcomes.json。")
         return 0
     if args.action == "status":
         if not outcomes.REPORT.is_file():

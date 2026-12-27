@@ -55,7 +55,7 @@ python3 -B tools/iteration.py finish --base "$BASE"
 python3 -B tools/iteration.py status --base "$BASE"
 ```
 
-完整流程在干净的候选提交上运行。PR 使用目标分支的提交，发布草稿使用上一版本标签。流程对照基准、实际升级已有项目，调用 `tools/outcomes.py --all-tests` 运行全量单测、本机交接和浏览器验证。Linux 便携包还要在没有系统 Python 的 PATH 下从桌面按钮走到试算和归档。CI 和发布工作流使用 Python 3.12。两者都保留 `build/outcomes.md` 和 `build/outcomes.json`，且任一测试失败、跳过、缺失或出现预期失败都不能放行。其他操作系统的运行结果需另外查阅 `Build offline desktop kits` 的原生验证，不能用 Linux 的通过状态代替。
+完整流程在干净的候选提交上运行。PR 使用目标分支的提交，发布草稿使用上一版本标签。流程对照基准、实际升级已有项目，调用 `tools/outcomes.py --all-tests` 运行全量单测、本机交接和浏览器验证。Linux 便携包还要在没有系统 Python 的 PATH 下从桌面按钮走到试算和归档。CI 和发布工作流使用 Python 3.12。两者都保留 `build/outcomes.html`、`build/outcomes.md` 和 `build/outcomes.json`，且任一测试失败、跳过、缺失或出现预期失败都不能放行。其他操作系统的运行结果需另外查阅 `Build offline desktop kits` 的原生验证，不能用 Linux 的通过状态代替。
 
 ## 读报告与维护基线
 

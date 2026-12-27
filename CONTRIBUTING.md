@@ -10,7 +10,7 @@
 
 ## 保留目标与反例
 
-请先读 [执行约定](AGENTS.md) 和 [目标与验收基线](docs/outcomes.md)。改动决议、执行器、交付流程或 UI 时，给出能暴露回归的反例。按[迭代验收说明](docs/iteration-harness.md)新增承诺和观测，用 `python3 -B tools/iteration.py compare --base "$BASE"` 对比改动前后。CI 和发布工作流会在干净提交运行 `python3 -B tools/iteration.py finish --base "$BASE"`，包括 `outcomes.py --all-tests`、实际升级和成品核对。准备 Linux、Git、Chromium、Playwright 与 Xvfb，首次打包需要下载已锁定的运行时。
+请先读 [执行约定](AGENTS.md) 和 [目标与验收基线](docs/outcomes.md)。改动决议、执行器、交付流程或 UI 时，给出能暴露回归的反例。按[迭代验收说明](docs/iteration-harness.md)新增承诺和观测，用 `python3 -B tools/iteration.py compare --base "$BASE"` 对比改动前后。CI 和发布工作流会在干净提交运行 `python3 -B tools/iteration.py finish --base "$BASE"`，包括 `outcomes.py --all-tests`、实际升级和成品核对。准备 Linux、Git、Chromium、Playwright 与 Xvfb，首次打包需要下载已锁定的运行时。完成后打开 `build/outcomes.html`，按涉及的角色查看同一输入在新旧程序中的结果。
 
 ## 本地开发与验证
 

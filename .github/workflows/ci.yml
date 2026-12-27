@@ -72,6 +72,7 @@ jobs:
           path: |
             build/outcomes.json
             build/outcomes.md
+            build/outcomes.html
           if-no-files-found: error
           retention-days: 7
 
