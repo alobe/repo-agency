@@ -34,6 +34,8 @@
 
 ## 运行验收
 
+维护本项目优先使用[迭代验收](iteration-harness.md)。新增承诺、用户操作、可观察的拒绝及恢复记录保存在 [quality/iterations](../quality/iterations)，每轮复核采用同一份输入对照旧版和新程序。以下十四行和既有证据继续保留。
+
 从源码根目录运行。核心验证需要 Python 3.10 或更高版本、Git 和 Node.js。它使用真实子进程、隔离的 Git 工作树和本机测试执行器。测试不使用付费模型，不给真实客户发送消息。
 
 ```sh
@@ -41,18 +43,19 @@ python3 -B tools/outcomes.py --core
 python3 -B tools/outcomes.py --core --verify-report
 ```
 
-核心验证只跑清单中指定的单元测试和 `tools/check_harness.py`。报告保留每个未跑的脚本及受影响的目标。`partial` 表示证据不全。交付或发布需要完成完整验证。
+核心验证会运行全部已登记的程序包观测、指定单元测试和 `tools/check_harness.py`。报告保留每个未跑的脚本及受影响的目标。`partial` 表示证据不全。交付或发布需要完成完整验证。
 
 完整验证在 Linux x64 运行。另需 Chromium、Python Playwright 和图形会话。没有图形会话时，工具会启动系统的 Xvfb。构建[便携包](portable.md)需要下载固定摘要的 Python 运行时和许可文件。可用 `--portable-cache 目录` 指向已缓存的原件。
 
 ```sh
 python3 -m pip install playwright==1.62.0
 python3 -m playwright install --with-deps chromium
-python3 -B tools/outcomes.py
-python3 -B tools/outcomes.py --verify-report
+BASE=$(git merge-base HEAD origin/main)
+python3 -B tools/iteration.py finish --base "$BASE"
+python3 -B tools/iteration.py status --base "$BASE"
 ```
 
-默认运行指定单元测试、真实本机交接、六个独立浏览器脚本和 Linux 便携包启动验证。CI 和发布工作流在 Python 3.12 上给最后两条命令都加 `--all-tests`，同一轮发现并运行仓库全部单元测试。两者都保留 `build/outcomes.json`，且任一测试失败、跳过、缺失或出现预期失败都不能放行。其他操作系统的运行结果需另外查阅 `Build offline desktop kits` 的原生验证，不能用 Linux 的通过状态代替。
+完整流程在干净的候选提交上运行。PR 使用目标分支的提交，发布草稿使用上一版本标签。流程对照基准、实际升级已有项目，调用 `tools/outcomes.py --all-tests` 运行全量单测、本机交接和浏览器验证。Linux 便携包还要在没有系统 Python 的 PATH 下从桌面按钮走到试算和归档。CI 和发布工作流使用 Python 3.12。两者都保留 `build/outcomes.md` 和 `build/outcomes.json`，且任一测试失败、跳过、缺失或出现预期失败都不能放行。其他操作系统的运行结果需另外查阅 `Build offline desktop kits` 的原生验证，不能用 Linux 的通过状态代替。
 
 ## 读报告与维护基线
 

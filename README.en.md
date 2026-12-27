@@ -10,6 +10,12 @@ Take a feature from a customer request to a verified release in an existing repo
 
 [Write a brief](https://repo-agency.wang-2014.chatgpt.site/#intake) · [Portable downloads](docs/portable.md) · [Team guide](docs/hub.md) · [Delivery walkthrough](docs/delivery.md)
 
+## Try a complete iteration
+
+This checkout is the **3.1.0 candidate**. GitHub Releases lists published builds. From this checkout run `python3 -B -m repo_agency trial` or use **Try example** in a desktop kit built from this source. Git is required. The trial creates its own copy and uses deterministic local workers without model calls.
+
+Resolve the conflicting brief and quote, approve the tasks, then review the files and run. Try June 21 and June 30. Check the measured amounts and archive the result. [Walkthrough](examples/subscription/README.md) · [How this project verifies changes](docs/iteration-harness.md)
+
 ## Work on one request together
 
 Choose a project or a copy of the included `examples/subscription` folder. Select **Team** (团队协作), then invite each participant under 成员. The default address works on one computer. Use [HTTPS](docs/hub.md) for other devices. Internal members can see project materials. Clients receive only the selected delivery and preview. The team UI is in Chinese.
@@ -34,7 +40,7 @@ Use the [subscription example](examples/subscription) to compare two billing dat
 
 Repo Agency selects specialists using the request, criteria, file dependencies and actual changes. Independent tasks run in disposable Git worktrees. Reviews and checks apply to the same candidate, including uncommitted changes. Switch hosts and resume in the same working directory.
 
-**3.0.0** · Python 3.10+ standard library · 284 offline roles · 16 editable risk rules · Local workbench, CLI, project skill and MCP
+**3.1.0** · Python 3.10+ standard library · 284 offline roles · 16 editable risk rules · Local workbench, CLI, project skill and MCP
 
 By default, 17 roles can implement changes and 267 can only review. Acceptance criteria also trigger reviews. Run `python3 .agency/agency.pyz doctor --roles` to inspect effective permissions and missing bindings. After upgrading an existing project, preview the new rules with `sync-rules` and add `--apply` to append them.
 

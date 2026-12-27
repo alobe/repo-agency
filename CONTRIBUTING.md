@@ -10,7 +10,7 @@
 
 ## 保留目标与反例
 
-请先读 [执行约定](AGENTS.md) 和 [目标与验收基线](docs/outcomes.md)。改动决议、执行器、交付流程或 UI 时，给出能暴露回归的反例。CI 和发布工作流都会执行 `python3 -B tools/outcomes.py --all-tests`，并核验报告。准备 Linux、Git、Chromium、Playwright 与 Xvfb，首次打包需要下载已锁定的运行时。
+请先读 [执行约定](AGENTS.md) 和 [目标与验收基线](docs/outcomes.md)。改动决议、执行器、交付流程或 UI 时，给出能暴露回归的反例。按[迭代验收说明](docs/iteration-harness.md)新增承诺和观测，用 `python3 -B tools/iteration.py compare --base "$BASE"` 对比改动前后。CI 和发布工作流会在干净提交运行 `python3 -B tools/iteration.py finish --base "$BASE"`，包括 `outcomes.py --all-tests`、实际升级和成品核对。准备 Linux、Git、Chromium、Playwright 与 Xvfb，首次打包需要下载已锁定的运行时。
 
 ## 本地开发与验证
 
@@ -26,7 +26,7 @@ git diff --check
 
 修改派工、工作树或验收逻辑时，建议构建后再运行[离线演示](examples/README.md)。`python3 examples/parallel.py` 需要 Git，`python3 examples/demo.py` 需要 POSIX 环境。两者在临时项目中模拟代理，无需模型账户。请核对跳过的测试，区分模拟验证和真实宿主验证。
 
-修改工作台时，可选运行浏览器回归测试。测试在临时目录里创建项目，检查窄屏和桌面上的整行点击、弹窗、筛选、同步和键盘焦点。需要在开发环境安装 Python 的 `playwright` 包和 Chromium。运行时不需要这两项依赖。
+修改工作台时，可先单独运行浏览器回归测试。完整验收还会运行其余浏览器路径。测试在临时目录里创建项目，检查窄屏和桌面上的整行点击、弹窗、筛选、同步和键盘焦点。需要在开发环境安装 Python 的 `playwright` 包和 Chromium。运行时不需要这两项依赖。
 
 ```sh
 python3 -B tools/check_workbench.py
