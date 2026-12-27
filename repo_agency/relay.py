@@ -74,7 +74,7 @@ def _current(root):
     }
 
 
-def send(root, receiver, candidate, revision):
+def send(root, receiver, candidate, revision, *, actor=None):
     """Called under the project lock. An offer alone cannot start execution."""
     with project.lock(root, LOCK):
         slot = waiting(root)
@@ -87,6 +87,8 @@ def send(root, receiver, candidate, revision):
             raise ValueError("授权版本已变化，请重新核对执行范围。")
         nonce = secrets.token_hex(16)
         offer = {**slot, "ticket": ticket, "nonce": nonce}
+        if actor and slot["mode"] == "execute":
+            offer["actor"] = actor
         project.write(root, SLOT, project.encode(offer))
         # The recipient does not acquire the sender's project lock. It confirms
         # the exact offer on its own channel and waits for the commit below.
@@ -137,6 +139,7 @@ def receive(root, host, timeout, *, execution=None):
                             return {
                                 **ticket,
                                 "received": True,
+                                **({"actor": current["actor"]} if execution and "actor" in current else {}),
                                 "hint": "先核对 progress、handoff 和 graph，沿用原会话的授权。",
                             }
                         time.sleep(0.04)

@@ -69,8 +69,20 @@ const dollars = (u) =>
   !u?.calls
     ? "暂无调用"
     : u.cost_usd === null
-      ? `${u.calls} 次调用 · 费用未配置`
+      ? `${u.calls} 次调用 · 费用不全`
       : `${u.calls} 次调用 · ${u.estimated_cost_calls ? "约 " : ""}$${Number(u.cost_usd.toFixed(6))}`;
+function usagePanel(usage) {
+  if (!usage) return "";
+  const rows = usage.by_member.map((row) => {
+    const who = row.id ? room.members.find((m) => m.id === row.id)?.name || "已移除的成员" : "未归属";
+    const known = row.unknown_cost_calls
+      ? row.unknown_cost_calls + " 次未知" + (row.known_cost_usd ? " · 已知 $" + row.known_cost_usd : "")
+      : "";
+    return line(who, known, dollars(row));
+  });
+  return panel("本轮用量", pad(esc(dollars(usage))) + rows.join("") +
+    (rows.length ? info("按发起执行的成员汇总。") : ""));
+}
 const date = (s) =>
   new Date(s).toLocaleString("zh-CN", {
     month: "2-digit",
@@ -233,14 +245,16 @@ function list() {
     );
 }
 const rights = (...r) => r.includes(room.role);
+const canHandle = (lane) =>
+  rights(lane, "lead") && (!room.board.assigned[lane] || room.board.assigned[lane].id === room.me);
 function projectView() {
   const { info: i, board: b, role } = room,
     live = i.iteration && !["finished", "abandoned"].includes(i.phase);
   $("#bread").textContent = " / " + room.name;
   const lead = rights("lead"),
-    product = rights("lead", "product"),
-    dev = rights("lead", "dev");
-  const owner = b.assigned[room.lane]?.name || roles[room.lane];
+    product = canHandle("product"),
+    dev = canHandle("dev");
+  const owner = (room.lane === "client" && room.signer) || b.assigned[room.lane]?.name || roles[room.lane];
   const head = `<div class="title"><div><h1>${esc(room.name)}</h1><small>${esc([phase(i.phase), owner ? "下一步 · " + owner : "", i.candidate ? "版本 " + i.candidate.slice(0, 9) : ""].filter(Boolean).join("　"))}</small></div><div class="actions">${button("refresh", "刷新", "quiet")}${product ? button("new", "提交需求", "major") : ""}</div></div>`;
   const alerts = b.events.filter((e) => e.to === room.me && !e.seen);
   let nav = `<nav class="tabs">${Object.entries(tabs)
@@ -261,7 +275,11 @@ function projectView() {
     .map((e) => line(e.body, e.by + " · " + date(e.time), e.to === room.me && !e.seen ? "未读" : ""));
   const rolesList = Object.entries(roles)
     .filter(([k]) => k !== "lead")
-    .map(([k, r]) => line(r, b.assigned[k]?.name || "未指派", lead ? "指派" : "", lead ? "assign" : "", k))
+    .map(([k, r]) =>
+      k === "client" && room.signer
+        ? line(r, room.signer, "当前签收人")
+        : line(r, b.assigned[k]?.name || "未指派", lead ? "指派" : "", lead ? "assign" : "", k),
+    )
     .join("");
   if (tab === "work") {
     let active = "";
@@ -346,11 +364,11 @@ function projectView() {
         .join("") || empty("暂无待办需求。"),
     );
     const risks = (i.risks || []).map((x) => line(x.acceptance, x.role)).join("");
-    content = `<div class="grid"><div>${active}${draftPanel}${risks ? panel("风险与核查", risks) : ""}</div><div>${room.usage ? panel("本轮用量", pad(esc(dollars(room.usage)))) : ""}${panel("分工", rolesList)}${panel("最近动态", events.slice(0, 4).join("") || empty("暂无动态"), button("comment", "留言", "quiet"))}</div></div>`;
+    content = `<div class="grid"><div>${active}${draftPanel}${risks ? panel("风险与核查", risks) : ""}</div><div>${usagePanel(room.usage)}${panel("分工", rolesList)}${panel("最近动态", events.slice(0, 4).join("") || empty("暂无动态"), button("comment", "留言", "quiet"))}</div></div>`;
   } else if (tab === "review") {
     content = !d
       ? empty("开始需求后，在这里核对结果。")
-      : (room.rerun.length && rights("lead", "qa")
+      : (room.rerun.length && canHandle("qa")
           ? panel(
               "项目检查",
               room.rerun.map((k) => line(k, phase(i.checks[k]), "重新检查", "rerun", k)).join(""),
@@ -373,6 +391,7 @@ function projectView() {
         panel(
           d.require_customer ? "客户签回 · " + phase(d.customer_status) : "客户反馈",
           pad(
+            room.pending_signatures.map((p) => line(p.name, "待签回", "撤回", "withdraw", p.id)).join("") +
             `<div class="actions">${live && lead ? button("preview", "绑定体验版本") : ""}${live && lead && d.can_share ? button("publish", "交给客户", "major") : ""}${live && lead && i.phase === "ready" ? button("finish", "确认归档", "major") : ""}</div>` +
               info(
                 d.same_version_rejected && d.require_customer
@@ -415,7 +434,7 @@ function projectView() {
             ),
           )
           .join("") || empty("暂无标注。"),
-        live && rights("design", "lead") ? button("design", "对照截图", "major") : "",
+        live && canHandle("design") ? button("design", "对照截图", "major") : "",
       ) + (room.preview ? play(room.preview) : "");
   } else if (tab === "team") {
     content = `<div class="grid"><div>${panel("项目成员", room.members.map((x) => line(x.name, roles[x.role], room.me === "owner" && x.id !== "owner" ? "管理" : "", room.me === "owner" && x.id !== "owner" ? "manage" : "", x.id)).join(""), room.me === "owner" ? button("invite", "邀请成员", "major") : "")}</div><div>${panel("责任人", rolesList)}</div></div>`;
@@ -487,7 +506,7 @@ const documents = (files) =>
     .join("");
 function compose(x = {}) {
   editor = { ...x, files: x.files || [] };
-  const can = rights("product", "lead");
+  const can = canHandle("product");
   show(
     "整理需求",
     field("这次要解决什么", "request", x.request, "写下目标，或从文档中提取", 2) +
@@ -505,7 +524,8 @@ function compose(x = {}) {
       : "",
   );
   $("#folder")?.setAttribute("webkitdirectory", "");
-  Requirements.mount($("#questions"), x.suggestions, x.decisions, x.criteria);
+  const inherited = (x.inherited || []).map((q) => ({ ...q, required: true, inherited: true }));
+  Requirements.mount($("#questions"), [...(x.suggestions || []), ...inherited], x.decisions, x.criteria);
 }
 async function fields() {
   const files = [...($("#uploads")?.files || []), ...($("#folder")?.files || [])];
@@ -528,7 +548,7 @@ function displayPlan(x) {
     line(x.request, x.approved ? "产品决议 · " + x.approved : "等待产品确认") +
       (x.resolved || x.criteria).map((c, n) => line(n + 1 + ". " + c)).join("") +
       field("可修改的项目文件，每行一个", "paths", "", "留空按项目分析推荐", 3),
-    (rights("product", "lead") ? button("edit", "重新核对规则", "quiet") : "") +
+    (canHandle("product") ? button("edit", "重新核对规则", "quiet") : "") +
       (x.approved ? button("plan", "预览分工", "major") : ""),
   );
 }
@@ -536,7 +556,7 @@ const money = (m) => (m ? m.value + " " + (m.unit === "CNY" ? "元" : m.unit) : 
 function inspect(x) {
   const d = room.info.delivery,
     m = x.measurement;
-  const can = d.can_record && rights("lead", "qa");
+  const can = d.can_record && canHandle("qa");
   show(
     "验收第 " + x.index + " 条",
     `<h3>${esc(x.expected)}</h3>` +
@@ -665,7 +685,7 @@ async function action(act, id) {
       break;
     case "draft": {
       const x = room.board.drafts.find((r) => r.id === id);
-      if (x.approved || !rights("product", "lead")) displayPlan(x);
+      if (x.approved || !canHandle("product")) displayPlan(x);
       else compose({ ...x, documents: (await api("materials", { id })).files });
       break;
     }
@@ -697,7 +717,7 @@ async function action(act, id) {
           r.criteria.map((t, n) => line("验收 " + (n + 1), t)).join("") +
           info((r.require_customer ? "归档前需客户确认。" : "") + "建立任务后，须另行授权执行。"),
         button("backPlan", "返回修改") +
-          (rights("lead", "dev") ? button("start", "建立开发任务", "major") : ""),
+          (canHandle("dev") ? button("start", "建立开发任务", "major") : ""),
       );
       break;
     }
@@ -879,7 +899,7 @@ async function action(act, id) {
     case "images": {
       const x = room.design.find((r) => r.id === id),
         res = await api("images", { id });
-      const can = rights("design", "lead") && !["finished", "abandoned"].includes(i.phase);
+      const can = canHandle("design") && !["finished", "abandoned"].includes(i.phase);
       point = x.point;
       show(
         "设计标注",
@@ -894,6 +914,13 @@ async function action(act, id) {
     }
     case "resolve":
       await commit("resolve", { id, body: value("body") });
+      break;
+    case "withdraw":
+      show("撤回待签单", info("原收件人将无法查看或签回此单。已保存的内容不会被删除。"),
+        button("withdrawNow", "确认撤回", "major", id));
+      break;
+    case "withdrawNow":
+      await commit("withdraw", { id }, "已撤回，可重新指派客户");
       break;
     case "preview":
       show(

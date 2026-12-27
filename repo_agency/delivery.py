@@ -52,6 +52,7 @@ def summary(s, candidate, verified, *, snapshot=None):
         if reply["outcome"] == "pass":
             current = (
                 current
+                and not ticket.get("revoked")
                 and ticket["version"] == len(records)
                 and ticket.get("require_customer", False) == required
             )
@@ -102,7 +103,8 @@ def summary(s, candidate, verified, *, snapshot=None):
             "time": ticket["time"],
             "indices": [row["index"] for row in ticket["packet"]["items"]],
             "replied": key in received,
-            "current": ticket["binding"] == binding
+            "current": not ticket.get("revoked")
+            and ticket["binding"] == binding
             and ticket["version"] == len(records)
             and ticket.get("require_customer", False) == required,
         }
@@ -266,7 +268,7 @@ def _feedback(s, candidate, reply, *, recipient=None):
     ticket = ledger.get("shares", {}).get(reply["share_id"])
     if not ticket or any(reply[k] != ticket["packet"][k] for k in ("iteration", "candidate", "at")):
         raise ValueError("找不到对应的客户验收单，请核对需求和版本。")
-    if ticket.get("recipient") != recipient:
+    if ticket.get("revoked") or ticket.get("recipient") != recipient:
         raise ValueError("验收单收件人不匹配。在线验收单只能由指定客户在团队工作台回复。")
     if any(item["share_id"] == reply["share_id"] for item in ledger.get("feedback", [])):
         raise ValueError("此单的客户反馈已导入。")

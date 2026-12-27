@@ -4,6 +4,7 @@ SharedDelivery supplies synthetic identities and, except for N07, implementation
 and review registrations. Project checks, authorization and persistence are real.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, redirect_stdout
 import hashlib
 import importlib.util
@@ -374,6 +375,40 @@ def n05c(rng, inputs):
             sum_calls=sum(r["calls"] for r in grouped.values()),
         )
         return observations(allow, deny, recover)
+
+
+def n05r(rng, inputs):
+    from repo_agency import relay
+    from tests.test_harness import until
+
+    inputs.update(sender="dev", forged_actor="owner", wrong_role="qa", tasks="one read-only review")
+    with room() as t, ThreadPoolExecutor(max_workers=1) as pool:
+        cfg = project.read(t.root, project.CONFIG)
+        cfg.update(rules=[], checks={"source":[sys.executable, "-B", "-c","from billing import charge;assert charge(21)==27"]})
+        project.write(t.root, project.CONFIG, project.encode(cfg))
+        subprocess.check_call([sys.executable,"-B","set_policy.py","next_day"],cwd=t.root)
+        state = it.start(t.root, "Check a single file", [], [], ["显示试算"], acceptance=True)
+        plan = it.plan(t.root, state)
+        it.record(state, plan, "build", "fixture-dev", "准备本机页面")
+        it.save(t.root, state)
+        sender = t.who(t.dev)
+        scope = harness.inspect_plan(t.root)
+        args = dict(runtime="adapter", adapter=str(ROOT / "tools/trial_worker.py"), run_checks=True)
+        future = pool.submit(harness.run_plan,t.root,scope["at"],**args,wait=15,timeout=20)
+        slot = until(lambda: relay.waiting(t.root))
+        forbidden = attempt(lambda: t.act(t.qa, "notify", receiver=slot["id"]))
+        t.act(t.dev, "notify", receiver=slot["id"], actor="owner")
+        result = future.result(timeout=30)
+        rows = scheduling.model(t.root)["recent"]
+        grouped = _home(t,t.owner)["usage"].get("by_member",[])
+        allow = dict(acknowledged=result["state"]=="completed",reviewed=t.info()["phase"]=="acceptance",
+                     assigned_to_sender=bool(rows) and all(r.get("actor")==sender for r in rows))
+        deny = dict(other_role=forbidden,claimed_owner_charged=any(r.get("actor")=="owner" for r in rows),
+                    member_can_read_cost=bool(_home(t,t.dev).get("usage")))
+        recover = dict(receiver_closed=relay.waiting(t.root) is None,
+                       same_scope_accepted_twice=attempt(lambda: harness.run_plan(t.root,scope["at"],**args))=="allowed",
+                       attributed_calls=sum(r["calls"] for r in grouped if r["id"]==sender))
+        return observations(allow,deny,recover)
 
 
 def n06(rng, inputs):

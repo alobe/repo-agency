@@ -113,7 +113,8 @@ class Hub:
                 if m["id"] != "owner" and not (m["id"] == mid and op == "revoke")
             ]
             if op == "revoke":
-                with project.lock(root, ".agency/local/team.lock"):
+                with project.lock(root, ".agency/local/team.lock"), project.lock(root):
+                    collaboration.revoke_tickets(root, mid)
                     b = collaboration.board(root)
                     b["assigned"] = {k: v for k, v in b["assigned"].items() if v["id"] != mid}
                     collaboration._log(b, self.people["owner"], "移除成员 · " + self.people[mid]["name"])
@@ -153,7 +154,7 @@ class Hub:
             if op == "home":
                 return {
                     "me": actor,
-                    "projects": [collaboration.summary(self.roots[k], k, actor) for k in actor["projects"]],
+                    "projects": [collaboration.summary(self.roots[k], k, actor, self._members(k)) for k in actor["projects"]],
                     "version": __version__,
                 }
             pid = data.get("project")

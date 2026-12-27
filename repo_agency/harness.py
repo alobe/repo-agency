@@ -217,6 +217,7 @@ def run_plan(
     review_runtime=None,
     adapter=None,
     wait=None,
+    actor=None,
 ):
     """One synchronous run. Only trusted local arguments can grant capabilities.
 
@@ -240,6 +241,7 @@ def run_plan(
     elif adapter is not None:
         raise ValueError("未选择 adapter，不能指定程序。")
     args = SimpleNamespace(
+        actor=actor,
         runtime=runtime,
         review_runtime=review_runtime,
         adapter=adapter,
@@ -270,6 +272,7 @@ def run_plan(
             if wait:
                 grant = {**flags, "candidate": scope["candidate"], "revision": scope["revision"]}
                 response = relay.receive(root, "agent", wait, execution=grant)
+                args.actor = response.get("actor")
                 if not response["received"]:
                     return _persist(root, data, "expired", "wait", "等待超时，未派工。")
             with _coordinator(root):

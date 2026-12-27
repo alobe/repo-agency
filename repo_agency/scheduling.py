@@ -207,6 +207,18 @@ def _read(root, rel):
     return rows
 
 
+def _by_member(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        # Identity is supplied by an authenticated hub session. Historical
+        # commands and standalone CLI calls have no authenticated principal.
+        uid = row.get("actor")
+        if not isinstance(uid, str) or not re.fullmatch("owner|[0-9a-f]{24}", uid):
+            uid = None
+        groups[uid].append(row)
+    return [{"id": uid, **_summary(entries)} for uid, entries in groups.items()]
+
+
 def model(root):
     """Summarize recorded CLI attempts. Transport success is not a quality score."""
     from . import iteration as it
@@ -262,7 +274,7 @@ def model(root):
     return {
         "budget": cfg,
         "restricted": restricted,
-        "usage": {"iteration": current, **_summary(rows)},
+        "usage": {"iteration": current, "by_member": _by_member(rows), **_summary(rows)},
         "recent": list(reversed(rows[-50:])),
         "performance": performance,
         "recommendations": [value for _, value in best.values()],
@@ -270,7 +282,8 @@ def model(root):
 
 
 class _Ledger:
-    def __init__(self, root, iteration):
+    def __init__(self, root, iteration, actor=None):
+        self.actor = actor
         self.root = root
         self.iteration = iteration
         self.cfg = _budget(root)
@@ -338,6 +351,8 @@ class _Ledger:
                 "cost_usd": _price(estimate, self.cfg["usd_per_million"]),
                 "cost_estimated": bool(self.cfg["usd_per_million"]),
             }
+            if self.actor:
+                row["actor"] = self.actor
             self.rows.append(row)
             project.write(self.root, self.path, project.encode(self.rows))
             self.running += 1
@@ -406,7 +421,7 @@ class Schedule:
 
     def __init__(self, root, s, p, args):
         self.root, self.s, self.timeout = root, s, args.timeout
-        self.ledger = _Ledger(root, s["id"])
+        self.ledger = _Ledger(root, s["id"], getattr(args, "actor", None))
         self.jobs = min(args.jobs, self.ledger.cfg["max_jobs"])
         self.adapter = getattr(args, "adapter", None)
         if self.adapter:
