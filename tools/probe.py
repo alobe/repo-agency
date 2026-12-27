@@ -644,6 +644,64 @@ def u01(rng, inputs):
         return observations(dict(upgrade_from=version, needs_stop=bool(stop)), deny, recover)
 
 
+def u02(rng, inputs):
+    label = "使用微信或支付宝支付，6 月 21 日升级应收 30 元"
+    inputs.update(legacy_schema=2, original=label, manual="实收 30 元")
+
+    def legacy(t):
+        state = it.start(t.root, "核对升级费用", [], [], [label], acceptance=True)
+        state.pop("requirements", None)
+        state["schema"] = 2
+        project.write(t.root, it.ACTIVE, project.encode(state))
+
+    def rebuild(t):
+        state = it.load(t.root)
+        plan = it.plan(t.root, state)
+        it.record(state, plan, "build", "fixture-dev", "升级后的计费函数")
+        for role in plan["reviews"]:
+            it.record(state, plan, role, "fixture-reviewer", "核对函数输入", plan["candidate"])
+        return state
+
+    with room() as t:
+        legacy(t)
+        disk = t.root / it.ACTIVE
+        old_bytes = disk.read_bytes()
+        spec = t.info()["delivery"]["rows"][0].get("spec") or {}
+        allow = dict(
+            unit=spec.get("unit"), expected=spec.get("value"), read_only=old_bytes == disk.read_bytes()
+        )
+        state = rebuild(t)
+        it.verify(t.root, state, "smoke", [sys.executable, "-B", "-c", "print('ok')"], 20)
+        manual = attempt(lambda: _accept(t, 30), {"缺少匹配": "missing"})
+        deny = dict(typed_only=manual, early_archive=attempt(lambda: t.act(t.owner, "finish")) == "allowed")
+    with room() as t:
+        legacy(t)
+        state = rebuild(t)
+        check = (
+            "import json,os,pathlib;from billing import charge;"
+            "p=os.environ.get('REPO_AGENCY_RESULTS');"
+            "p and pathlib.Path(p).write_text(json.dumps([dict(index=1,value=charge(21),unit='CNY')]))"
+        )
+        it.verify(t.root, state, "billing", [sys.executable, "-B", "-c", check], 20)
+        _accept(t, 30)
+        t.act(t.owner, "finish")
+        row = t.info()["delivery"]["rows"][0]
+        measure = (row.get("measurement") or {}).get("value")
+        archived = it.load(t.root)
+        history = t.root / ".agency/local/history" / (archived["id"] + ".json")
+        original = history.read_bytes()
+        archived.pop("requirements", None)
+        archived["schema"] = 2
+        project.write(t.root, it.ACTIVE, project.encode(archived))
+        closed = it.load(t.root)
+        recover = dict(
+            measured=measure,
+            phase=closed["closed"],
+            closed_untouched=closed == archived and history.read_bytes() == original,
+        )
+    return observations(allow, deny, recover)
+
+
 if __name__ == "__main__":
     if not __debug__ or not str(it.__file__).startswith(str(APP) + "/"):
         raise ValueError("Expected a zipapp in an unoptimized interpreter")

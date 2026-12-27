@@ -1,0 +1,46 @@
+{
+  "commit": "152b459dda7fa206601ab5542e8ff2fb34ce1f57",
+  "contracts": [
+    "0005-in-flight.json"
+  ],
+  "cases": [
+    "U02"
+  ],
+  "before": {
+    "contract": "0b8052028ba134f43224686375ffbf9e7a5032563a75598ec5dcadf3cc23d401",
+    "application": "c5b5b492acf850b2cbc4e6be9cfd99fa0292fc5e12e2a940e6db7954dcfde3ea",
+    "seed": 92731,
+    "observations": {
+      "U02": {
+        "input": {
+          "legacy_schema": 2,
+          "original": "使用微信或支付宝支付，6 月 21 日升级应收 30 元",
+          "manual": "实收 30 元"
+        },
+        "actual": {
+          "allow": {
+            "unit": null,
+            "expected": null,
+            "read_only": true
+          },
+          "deny": {
+            "typed_only": "allowed",
+            "early_archive": true
+          },
+          "recover": {
+            "measured": null,
+            "phase": "finished",
+            "closed_untouched": true
+          }
+        },
+        "failures": [
+          "allow.unit",
+          "allow.expected",
+          "deny.typed_only",
+          "deny.early_archive",
+          "recover.measured"
+        ]
+      }
+    }
+  }
+}
