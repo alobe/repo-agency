@@ -20,7 +20,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools import iteration  # noqa: E402
+from tools import comparison, iteration  # noqa: E402
 
 REPORT = ROOT / "build/outcomes.json"
 SCHEMA = 3
@@ -155,9 +155,7 @@ def digest(value):
 
 
 def baseline():
-    rows = re.findall(
-        r"(?m)^\| ([GF]\d+) \| (.*)$", (ROOT / "docs/outcomes.md").read_text(encoding="utf-8")
-    )
+    rows = re.findall(r"(?m)^\| ([GF]\d+) \| (.*)$", (ROOT / "docs/outcomes.md").read_text(encoding="utf-8"))
     if len(rows) != len(IDS) or set(dict(rows)) != IDS or set(MATRIX) != IDS:
         raise ValueError("Missing, duplicated or unexpected delivery goal or counterexample")
     return digest([dict(rows), MATRIX, sorted(FULL_ONLY), MINIMUM_CHECKS])
@@ -174,6 +172,7 @@ def matrix():
         result[key] = sorted({"tests.test_" + v if "." in v else "tools/" + v + ".py" for v in expanded})
     # Preserve the original G/F obligations. Each finding also gates its affected journeys.
     probes = iteration.catalog(iteration.contracts())
+    iteration.witnesses(probes)
     for key, case in probes.items():
         evidence = "probe:" + key
         result[key] = [evidence]
@@ -187,7 +186,21 @@ def matrix():
 
 def source():
     paths = [ROOT / "AGENTS.md", ROOT / "docs/outcomes.md", ROOT / "pyproject.toml"]
-    for directory in ["repo_agency", "tests", "tools", "website", "examples", "quality", ".github/workflows"]:
+    paths.extend(
+        p
+        for p in (ROOT / "CLAUDE.md", ROOT / "docs/iteration-harness.md", ROOT / "CONTRIBUTING.md")
+        if p.exists()
+    )
+    for directory in [
+        "repo_agency",
+        "tests",
+        "tools",
+        "website",
+        "examples",
+        "quality",
+        ".github/workflows",
+        ".agents/skills",
+    ]:
         paths.extend(
             x
             for x in (ROOT / directory).rglob("*")
@@ -195,9 +208,7 @@ def source():
         )
     tree = {str(p.relative_to(ROOT).as_posix()): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
     version = re.search(r'(?m)^__version__ = "([^"]+)"', (ROOT / "repo_agency/__init__.py").read_text())[1]
-    if not re.search(
-        r'(?m)^version = "' + re.escape(version) + '"$', (ROOT / "pyproject.toml").read_text()
-    ):
+    if not re.search(r'(?m)^version = "' + re.escape(version) + '"$', (ROOT / "pyproject.toml").read_text()):
         raise ValueError("Project and package versions differ")
     info = {"version": version, "tree_sha256": digest(tree), "commit": None, "dirty": None}
     if (ROOT / ".git").exists():
@@ -258,19 +269,28 @@ def validate_cases(required):
             raise ValueError("Required case is missing or has no assertions " + ident)
 
 
+def discovered():
+    return unittest.TestLoader().discover(str(ROOT / "tests"), top_level_dir=str(ROOT))
+
+
+def identities(suite):
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            yield from identities(item)
+        else:
+            yield item.id()
+
+
 def run_tests(required, all_tests):
     validate_cases(required)
     loader = unittest.TestLoader()
-    suite = (
-        loader.discover(str(ROOT / "tests"), top_level_dir=str(ROOT))
-        if all_tests
-        else loader.loadTestsFromNames(required)
-    )
+    suite = discovered() if all_tests else loader.loadTestsFromNames(required)
     result = unittest.TextTestRunner(resultclass=StrictResult, verbosity=1).run(suite)
     passed = result.passed
     tests = {
         "total": result.testsRun,
         "passed": len(passed),
+        "passed_ids": sorted(passed),
         "all_tests": all_tests,
         "skipped": [t.id() for t, _ in result.skipped],
         "expected_failures": [t.id() for t, _ in result.expectedFailures],
@@ -374,7 +394,11 @@ def run_script(name, cache):
             trial = json.loads(subprocess.check_output(command, env=env, cwd=ROOT, timeout=200))
             if iteration.encoded(trial) != iteration.encoded(TRIAL_RESULT):
                 raise ValueError("Unexpected desktop trial measurements")
-            return {"platform": "linux-x64", "sha256": hashlib.sha256(package.read_bytes()).hexdigest(), "trial": trial}
+            return {
+                "platform": "linux-x64",
+                "sha256": hashlib.sha256(package.read_bytes()).hexdigest(),
+                "trial": trial,
+            }
     program = "from tools.outcomes import exercise; exercise(" + repr(name) + ")"
     out = subprocess.check_output([sys.executable, "-B", "-c", program], cwd=ROOT, text=True, timeout=360)
     match = re.search(r"(?m)^OUTCOME_CHECKS (\d+)$", out)
@@ -406,15 +430,15 @@ def summarize(mapping, results):
     return summary
 
 
-def verify(report, *, core=False, all_tests=False, artifact=None):
+def verify(report, *, core=False, all_tests=False, artifact=None, base=None):
     mapping = matrix()
     if (
         report.get("schema") != SCHEMA
         or report.get("baseline") != LOCK
-        or not report.get("ok")
+        or report.get("ok") is not True
         or report.get("source") != source()
-        or not report["tests"]["ok"]
-        or (all_tests and not report["tests"]["all_tests"])
+        or report["tests"]["ok"] is not True
+        or (all_tests and report["tests"]["all_tests"] is not True)
         or (not core and report.get("mode") != "full")
     ):
         raise ValueError("Report failed, incomplete or out of date")
@@ -422,9 +446,31 @@ def verify(report, *, core=False, all_tests=False, artifact=None):
     if artifact and app != artifact.read_bytes():
         raise ValueError("Requested build differs from the tested application")
     iteration.verify(report["challenge"], app)
+    if artifact and (
+        not report.get("comparison")
+        or report["source"]["dirty"] is not False
+        or not report["source"]["commit"]
+        or core
+        or not all_tests
+    ):
+        raise ValueError("Artifact approval requires a clean commit, scoped comparison and full test run")
+    if report.get("comparison") or base:
+        if not report.get("comparison"):
+            raise ValueError("Missing comparison for the requested base")
+        against = base or report["comparison"]["commit"]
+        comparison.verify(report["comparison"], report["challenge"], against)
+        if artifact and report["source"]["commit"] == report["comparison"]["commit"]:
+            raise ValueError("A release cannot be compared to itself")
     required = set().union(*mapping.values())
     unit_count = sum(n.startswith("tests.") for n in required)
     tests = report["tests"]
+    expected_ids = (
+        sorted(identities(discovered()))
+        if tests["all_tests"]
+        else sorted(n for n in required if n.startswith("tests."))
+    )
+    if tests["passed_ids"] != expected_ids or tests["total"] != len(set(expected_ids)):
+        raise ValueError("Passed test identities differ from the actual suite")
     if (
         set(report["results"]) != required
         or tests["total"] != tests["passed"]
@@ -451,13 +497,10 @@ def verify(report, *, core=False, all_tests=False, artifact=None):
             ):
                 raise ValueError("Missing portable smoke result")
         elif (
-            name.startswith("tools/")
-            and item.get("assertions_reached", 0) < MINIMUM_CHECKS[Path(name).stem]
+            name.startswith("tools/") and item.get("assertions_reached", 0) < MINIMUM_CHECKS[Path(name).stem]
         ):
             raise ValueError("Missing script assertions")
-    if any(
-        row["state"] == "failed" or (not core and row["state"] != "passed") for row in outcomes.values()
-    ):
+    if any(row["state"] == "failed" or (not core and row["state"] != "passed") for row in outcomes.values()):
         raise ValueError("Missing outcome evidence")
 
 
@@ -468,6 +511,10 @@ def execute(report, args):
     required = [n for n in names if n.startswith("tests.")]
     report.update(results={name: {"state": "missing"} for name in names})
     report["outcomes"] = summarize(mapping, report["results"])
+    if args.base:
+        report["comparison"] = comparison.observe(args.base)
+        save(report)
+    print("当前程序 · 所有历史场景和新增场景", flush=True)
     # Run independently against the distributable before discovery can import the product.
     with tempfile.TemporaryDirectory() as tmp:
         app = Path(tmp) / "repo-agency.pyz"
@@ -497,15 +544,25 @@ def execute(report, args):
         results[name]["seconds"] = round(time.monotonic() - begin, 2)
     report["outcomes"] = summarize(mapping, results)
     report["ok"] = tests["ok"] and not any(row["state"] == "failed" for row in results.values())
-    verify(report, core=args.core, all_tests=args.all_tests)
+    verify(report, core=args.core, all_tests=args.all_tests, base=args.base)
 
 
 def write_summary(report):
     """Keep partial runs visibly separate from a complete test run."""
-    automatic = report.get("ok") and report.get("mode") == "full" and report["tests"]["all_tests"]
+    earlier = report.get("comparison")
+    source = report.get("source", {})
+    automatic = (
+        report.get("ok")
+        and report.get("mode") == "full"
+        and report["tests"]["all_tests"]
+        and earlier
+        and source.get("dirty") is False
+        and source["commit"] != earlier["commit"]
+    )
     title = "全量自动检查通过" if automatic else "未取得完整交付证据"
     summary = [
-        "## " + title, "",
+        "## " + title,
+        "",
         "提交 `" + str(report.get("source", {}).get("commit")) + "`",
         "程序 `" + str(report.get("challenge", {}).get("application", "未运行")) + "`",
         "",
@@ -516,15 +573,36 @@ def write_summary(report):
         unavailable = [n for n in item["evidence"] if report["results"].get(n, {}).get("state") != "passed"]
         details = report.get("challenge", {}).get("observations", {}).get(key, {}).get("failures")
         summary.append(f"|{key}|{item['state']}|{', '.join(details or unavailable) or '—'}|")
+    if earlier and earlier["cases"]:
+        summary.extend(
+            [
+                "",
+                "### 同输入对照",
+                "",
+                "基准提交 `" + earlier["commit"] + "`",
+                "",
+                "|编号|用户可以完成的操作|基准差异|当前差异|",
+                "|---|---|---|---|",
+            ]
+        )
+        catalog = iteration.catalog(iteration.contracts())
+        for key, before in earlier["before"]["observations"].items():
+            now = report.get("challenge", {}).get("observations", {}).get(key, {})
+            old = "、".join(before["failures"]) or "符合"
+            new = "、".join(now.get("failures", ["未运行"])) or "符合"
+            goal = catalog[key]["goal"].replace("|", " / ").replace("\n", " ")
+            if catalog[key].get("preserve"):
+                goal = "保持原行为 · " + goal
+            summary.append(f"|{key}|{goal}|{old}|{new}|")
     summary.extend(["", "### 实测范围", ""] + ["- " + label for label in report["limits"]])
     REPORT.with_suffix(".md").write_text("\n".join(summary) + "\n", encoding="utf-8")
-
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--core", action="store_true", help="Run mapped unit cases and native harness only")
     parser.add_argument("--all-tests", action="store_true", help="Discover the entire unittest suite once")
+    parser.add_argument("--base", help="Replay new cases on a trusted ancestor SHA using identical inputs")
     parser.add_argument("--portable-cache", type=Path, help="Directory of SHA-256 pinned runtime downloads")
     parser.add_argument(
         "--verify-report", action="store_true", help="Check build/outcomes.json against this checkout"
@@ -537,8 +615,14 @@ def main():
         parser.error("Optimized Python would omit assertions")
     if args.verify_report:
         try:
-            verify(iteration.read(REPORT), core=args.core, all_tests=args.all_tests, artifact=args.artifact)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            verify(
+                iteration.read(REPORT),
+                core=args.core,
+                all_tests=args.all_tests,
+                artifact=args.artifact,
+                base=args.base,
+            )
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
             print("Invalid delivery report.", exc, file=sys.stderr)
             return 1
         print("Verified", REPORT)
@@ -570,9 +654,7 @@ def main():
         save(report)
         write_summary(report)
     print(" ".join(f"{k}={row['state']}" for k, row in report.get("outcomes", {}).items()))
-    print(
-        ("Core checks" if args.core else "Delivery checks"), "passed" if report["ok"] else "failed", REPORT
-    )
+    print(("Core checks" if args.core else "Delivery checks"), "passed" if report["ok"] else "failed", REPORT)
     return 0 if report["ok"] else 1
 
 

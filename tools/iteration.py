@@ -1,6 +1,7 @@
 """Repo Agency's own iteration harness. No model, user repository or service is required."""
 
 import argparse
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -18,7 +19,7 @@ DEFAULT_SEED = 92731
 PROBE = ROOT / "tools/probe.py"
 TRIAL = ROOT / "build/iteration.json"
 # The first iteration protects all seven audiences, even in a source export without Git.
-REQUIRED = {"N01", "N02", "N03", "N04", "N05", "N05C", "N06", "N07"}
+REQUIRED = {"N01", "N02", "N03", "N04", "N05", "N05C", "N05R", "N06", "N07", "N07T"}
 PROTECTED = {f"G{i:02d}" for i in range(1, 8)}
 IDS = PROTECTED | {f"F{i:02d}" for i in range(1, 8)}
 
@@ -54,10 +55,16 @@ def catalog(documents):
         if not all(isinstance(doc.get(k), str) and doc[k].strip() for k in ("intent", "source")):
             raise ValueError(f"{name} 缺少原始目标或来源")
         for key, row in doc["cases"].items():
-            if key in cases or not re.fullmatch(r"[A-Z]+\d+[A-Z]?", key):
+            if key in cases or key in IDS or not re.fullmatch(r"[A-Z]+\d+[A-Z]?", key):
                 raise ValueError(f"重复或无效的反例 {key}")
             if not all(isinstance(row.get(k), str) and row[k].strip() for k in ("actor", "goal")):
                 raise ValueError(f"{key} 缺少角色或完成条件")
+            if set(row) - {"actor", "goal", "priority", "protects", "paths", "expect", "preserve"}:
+                raise ValueError(f"{key} 有无法执行的字段")
+            if "preserve" in row and (not isinstance(row["preserve"], str) or not row["preserve"].strip()):
+                raise ValueError(f"{key} 需说明为何保持行为和复核依据")
+            if not isinstance(row["protects"], list) or not isinstance(row["paths"], list):
+                raise ValueError(f"{key} 需要目标清单和文件清单")
             links = set(row["protects"])
             if not links <= IDS or not links & PROTECTED or row["priority"] not in ("P0", "P1", "P2"):
                 raise ValueError(f"{key} 须指向用户目标并声明优先级")
@@ -65,6 +72,8 @@ def catalog(documents):
                 not isinstance(p, str)
                 or not p
                 or p.startswith("/")
+                or Path(p).as_posix() != p
+                or "\\" in p
                 or ".." in Path(p).parts
                 or any(c in p for c in "*?[]")
                 for p in row["paths"]
@@ -73,10 +82,22 @@ def catalog(documents):
             oracle = row["expect"]
             if set(oracle) != set(BRANCHES) or not all(isinstance(v, dict) and v for v in oracle.values()):
                 raise ValueError(f"{key} 须分别核对正常路径、拒绝及恢复后的可观察结果")
+            if any(not any(x is not None for x in branch.values()) for branch in oracle.values()):
+                raise ValueError(f"{key} 每个分支需要可验证的结果")
             cases[key] = row
     if not REQUIRED <= cases.keys() or not PROTECTED <= {g for c in cases.values() for g in c["protects"]}:
         raise ValueError("丢失历史反例或用户目标")
     return cases
+
+
+def witnesses(cases):
+    """A planning document cannot stand in for a runnable observation."""
+    tree = ast.parse(PROBE.read_text(encoding="utf-8"))
+    funcs = {f.name: f for f in tree.body if isinstance(f, ast.FunctionDef)}
+    for key in cases:
+        fn = funcs.get(key.lower())
+        if not fn or not any(isinstance(node, ast.Return) and node.value for node in ast.walk(fn)):
+            raise ValueError(f"{key} 缺少 tools/probe.py 中可执行的观测")
 
 
 def git(*args):
@@ -91,17 +112,34 @@ def check_diff(current, previous, changed):
             raise ValueError(f"历史目标被删除或改写 {name}，保留原件并单列决策差异")
     new = {k: v for k, v in current.items() if k not in previous}
     covered = {path for doc in new.values() for c in doc["cases"].values() for path in c["paths"]}
-    product = {p for p in changed if p.startswith(("repo_agency/", "website/", "examples/subscription/"))}
+    product = {
+        p
+        for p in changed
+        if p.startswith(("repo_agency/", "website/", "examples/subscription/"))
+        or p in {"tools/portable.py", "tools/build_desktop.py", "tools/build.py", "pyproject.toml"}
+    }
     missing = sorted(product - covered)
     if missing:
         raise ValueError("改动没有本轮用户结果与反例 " + ", ".join(missing))
     return sorted(new)
 
 
-def changes(documents, base):
+def revision(base):
     if not re.fullmatch(r"[0-9a-f]{7,40}", base):
         raise ValueError("需要基准提交 SHA")
     sha = git("rev-parse", "--verify", base + "^{commit}").strip()
+    git("merge-base", "--is-ancestor", sha, "HEAD")
+    return sha
+
+
+def changes(documents, base):
+    sha = revision(base)
+    from tools import outcomes
+
+    baseline = git("show", f"{sha}:tools/outcomes.py")
+    locked = re.search(r'^LOCK = "([a-f0-9]{64})"$', baseline, re.M)
+    if not locked or locked[1] != outcomes.LOCK or outcomes.baseline() != outcomes.LOCK:
+        raise ValueError("七类目标、历史反例或原有证据发生变化，请先核对用户决策")
     old = git("ls-tree", "-rz", "--name-only", sha, "--", DIRECTORY).split("\0")
     previous = {
         Path(p).name: json.loads(git("show", f"{sha}:{p}"), object_pairs_hook=unique)
@@ -110,6 +148,9 @@ def changes(documents, base):
     }
     changed = set(git("diff", "--name-only", "--no-renames", "-z", sha, "--").split("\0"))
     changed.update(git("ls-files", "--others", "--exclude-standard", "-z").split("\0"))
+    historical = set(git("ls-tree", "-rz", "--name-only", sha, "--", "quality/evidence").split("\0")) - {""}
+    if historical & changed:
+        raise ValueError("请保留原始复核证据，新增另一份报告")
     return check_diff(documents, previous, changed)
 
 
@@ -135,7 +176,7 @@ def save(path, data):
     Path(stream.name).replace(path)
 
 
-def run(app, *, seed=DEFAULT_SEED, only=None):
+def run(app, *, seed=DEFAULT_SEED, only=None, selected=None):
     documents = contracts()
     cases = catalog(documents)
     if only and only not in cases:
@@ -143,7 +184,7 @@ def run(app, *, seed=DEFAULT_SEED, only=None):
     stamp = digest(app.read_bytes())
     report = {"contract": digest(encoded(documents)), "application": stamp, "seed": seed, "observations": {}}
     for key, case in cases.items():
-        if only and key != only:
+        if (only and key != only) or (selected is not None and key not in selected):
             continue
         try:
             with tempfile.TemporaryDirectory() as tmp:
@@ -201,19 +242,24 @@ def bundle():
 
 
 def main():
-    from tools import outcomes
+    from tools import comparison, outcomes
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("plan", "check", "status"))
+    parser.add_argument("action", choices=("plan", "check", "compare", "finish", "status"))
     parser.add_argument(
         "--base", help="Require a new immutable iteration contract covering changed product files"
     )
     parser.add_argument("--app", type=Path, help="Replay against a trusted historical zipapp instead")
     parser.add_argument("--case", help="Focus on one case during development, never release evidence")
     parser.add_argument("--seed", default=DEFAULT_SEED, type=int)
+    parser.add_argument("--portable-cache", type=Path, help="Runtime cache for finish")
     args = parser.parse_args()
     if sys.flags.optimize:
         parser.error("不可使用优化模式")
+    if args.action in ("compare", "finish") and not args.base:
+        parser.error("compare 和 finish 需要 --base 指向可信的基准提交")
+    if args.portable_cache and args.action != "finish":
+        parser.error("--portable-cache 仅用于 finish")
     if args.action != "check" and (args.app or args.case or args.seed != DEFAULT_SEED):
         parser.error("复现参数仅用于 check")
     outcomes.matrix()
@@ -227,15 +273,43 @@ def main():
             for k, c in doc["cases"].items():
                 print(k, c["priority"], "/".join(c["protects"]), c["actor"], c["goal"])
         print(
-            f"既有 {len(IDS)} 项验收与反例，新增观测共 {len(cases)} 组。先跑 check，完整交付须运行 outcomes.py --all-tests。"
+            f"既有 {len(IDS)} 项验收与反例，新增观测共 {len(cases)} 组。先跑 check，在干净提交上用 finish --base <SHA> 核对交付。"
         )
         return 0
+    if args.action == "finish":
+        if git("status", "--porcelain").strip() or revision(args.base) == git("rev-parse", "HEAD").strip():
+            raise ValueError("需在干净的候选提交上与改动前版本对照。工作区开发时请使用 compare。")
+        cmd = [sys.executable, "-B", "tools/outcomes.py", "--all-tests", "--base", args.base]
+        cache = ["--portable-cache", str(args.portable_cache.resolve())] if args.portable_cache else []
+        subprocess.run(cmd + cache, cwd=ROOT, check=True)
+        subprocess.run([sys.executable, "-B", "tools/build.py"], cwd=ROOT, check=True)
+        subprocess.run(cmd + ["--verify-report", "--artifact", "dist/repo-agency.pyz"], cwd=ROOT, check=True)
+        print("已核对交付物。详见 build/outcomes.md 与 build/outcomes.json。")
+        return 0
     if args.action == "status":
+        if not outcomes.REPORT.is_file():
+            print("缺少完整验收。先执行 python3 -B tools/iteration.py finish --base <提交 SHA>。")
+            return 1
         data = read(outcomes.REPORT)
-        outcomes.verify(data, all_tests=True)
+        failed = [k for k, v in data.get("outcomes", {}).items() if v.get("state") != "passed"]
+        if failed:
+            print("尚未通过", "、".join(failed))
+        outcomes.verify(data, all_tests=True, base=args.base, artifact=ROOT / "dist/repo-agency.pyz")
         print("当前提交的全量自动验证通过，限已记录的环境和样例。")
         for limit in data["limits"]:
             print("-", limit)
+        return 0
+    if args.action == "compare":
+        earlier = comparison.observe(args.base)
+        print("当前程序 · 所有历史场景和新增场景", flush=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp) / "after.pyz"
+            app.write_bytes(bundle())
+            latest = run(app)
+            save(TRIAL.with_name("comparison.json"), {"comparison": earlier, "challenge": latest})
+            verify(latest, app.read_bytes())
+        comparison.verify(earlier, latest, args.base)
+        print("新旧实测对照通过。仍须完整验收。")
         return 0
     # Diagnostic replays never write the release report or replace a previous candidate run.
     path = TRIAL if not args.app and not args.case else TRIAL.with_name("replay.json")

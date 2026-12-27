@@ -28,7 +28,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       TAG: ${{ inputs.tag }}
     outputs:
@@ -40,6 +40,7 @@ jobs:
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -49,6 +50,10 @@ jobs:
           version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
           test "v$version" = "$TAG"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^)
+          baseline=$(git rev-parse --verify "$previous^{commit}")
+          echo "BASE_SHA=$baseline" >> "$GITHUB_ENV"
+          python -B tools/iteration.py plan --base "$baseline"
       - name: Install delivery test dependencies
         run: |
           python -m pip install playwright==1.62.0
@@ -67,9 +72,7 @@ jobs:
           echo "$RUNNER_TEMP/outcome-browser" >> "$GITHUB_PATH"
 
       - name: Verify the delivery journeys, counterexamples and complete test suite
-        run: |
-          python -B tools/outcomes.py --all-tests
-          python -B tools/outcomes.py --all-tests --verify-report
+        run: python -B tools/iteration.py finish --base "$BASE_SHA"
 
       - name: Summarize verified scope and counterexamples
         if: always() && hashFiles('build/outcomes.md') != ''
@@ -103,17 +106,17 @@ jobs:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.kits_run }}
           pattern: repo-agency-*
-          path: native-kits
+          path: ${{ runner.temp }}/native-kits
       - name: Build assets from the verified commit
         run: |
           python -B tools/build.py
-          python -B tools/outcomes.py --all-tests --verify-report --artifact dist/repo-agency.pyz
+          python -B tools/iteration.py status --base "$BASE_SHA"
           python -B tools/build_desktop.py
           test "$(python -I -S -B dist/repo-agency.pyz --version)" = "${TAG#v}"
           export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
           python -m pip wheel . --no-deps --wheel-dir dist
           git archive --format=zip --prefix="repo-agency-${TAG#v}/" HEAD -o "dist/repo-agency-${TAG#v}-source.zip"
-          python -B tools/check_kits.py native-kits dist
+          python -B tools/check_kits.py "$RUNNER_TEMP/native-kits" dist
           cd dist
           sha256sum repo-agency.pyz repo-agency-{desktop,windows-x64,linux-x64,macos-arm64,macos-x64}.zip repo_agency-*.whl repo-agency-*-source.zip > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt

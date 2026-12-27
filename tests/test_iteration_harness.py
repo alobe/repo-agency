@@ -98,3 +98,150 @@ class GateTests(unittest.TestCase):
             result = gate.run(pyz, only="N02")
             self.assertEqual(gate.failed_cases(result), ["N02"])
             self.assertIn("error", result["observations"]["N02"])
+
+    def test_old_release_actually_failed_the_recorded_branches(self):
+        from tools import comparison
+
+        original = gate.read(gate.ROOT / "quality/evidence/v3.0.0.json")
+        frozen = {
+            k: self.documents[k] for k in ("0001-delivery.json", "0002-handoff.json", "0003-trial.json")
+        }
+        self.assertEqual(original["contract"], gate.digest(gate.encoded(frozen)))
+        self.assertEqual(
+            original["application"], "ad8d9017673a431f5673f545e492f5e0c78469ebc836204982b785a802a80e52"
+        )
+        old = original["observations"]
+        cases = gate.catalog(frozen)
+        self.assertEqual(set(old), set(cases))
+        for key, row in old.items():
+            self.assertNotIn("error", row)
+            self.assertTrue(row["failures"], key)
+            self.assertEqual(gate.difference(cases[key], row["actual"]), row["failures"])
+        # The reference must expose the original failures, not just missing support or an exception.
+        self.assertTrue(old["N01"]["actual"]["deny"]["archive"])
+        self.assertTrue(old["N02"]["actual"]["deny"]["active"])
+        self.assertEqual(old["N03"]["actual"]["deny"]["wrong_tickets"], 2)
+        self.assertEqual(old["N05R"]["actual"]["recover"]["attributed_calls"], 0)
+        good = {k: dict(input=v["input"], actual=cases[k]["expect"], failures=[]) for k, v in old.items()}
+        comparison.verify_observations(cases, old, good, cases)
+        for change in (
+            lambda d: d.pop("N01"),
+            lambda d: d["N02"].update(input={"question_number": 1}),
+            lambda d: d["N03"].update(error="crash"),
+            lambda d: d["N04"].update(failures=["artificial failure"]),
+            lambda d: d.update(N05=good["N05"]),
+            lambda d: d["N06"]["actual"].pop("recover"),
+            lambda d: d["N07"].update(actual={}, failures=["missing observations"]),
+        ):
+            altered = deepcopy(old)
+            change(altered)
+            with self.assertRaises(ValueError):
+                comparison.verify_observations(cases, altered, good, cases)
+        preserved = {k: dict(v, preserve="原有流程，保留同一判据") for k, v in cases.items()}
+        comparison.verify_observations(preserved, good, good, cases)
+        with self.assertRaises(ValueError):
+            comparison.verify_observations(preserved, old, good, cases)
+
+    def test_protected_evidence_and_release_scope_cannot_be_substituted(self):
+        from tools import comparison
+
+        for path in ("pyproject.toml", "tools/build_desktop.py", "tools/portable.py", "tools/build.py"):
+            with self.assertRaises(ValueError):
+                gate.check_diff(self.documents, self.documents, [path])
+        scope = {"commit": "a" * 40, "contracts": ["0001-delivery.json"], "cases": ["N01"]}
+        before = gate.read(gate.ROOT / "quality/evidence/v3.0.0.json")
+        before["observations"] = {"N01": before["observations"]["N01"]}
+        before["application"] = gate.digest(b"old")
+        after = deepcopy(before)
+        after["observations"]["N01"].update(actual=self.first["N01"]["expect"], failures=[])
+        tested = {**scope, "before": before}
+        with (
+            patch.object(comparison, "scope", return_value=scope),
+            patch.object(comparison, "base_program", return_value=b"old"),
+        ):
+            comparison.verify(tested, after, scope["commit"])
+            for mutate in (
+                lambda d: d.update(commit="b" * 40),
+                lambda d: d.update(cases=[]),
+                lambda d: d["before"].update(seed=1),
+                lambda d: d["before"].update(application=gate.digest(b"replaced")),
+                lambda d: d["before"].update(contract="unrelated"),
+            ):
+                bad = deepcopy(tested)
+                mutate(bad)
+                with self.assertRaises(ValueError):
+                    comparison.verify(bad, after, scope["commit"])
+
+    def test_missing_required_probe_and_invalid_preservation_declaration_are_rejected(self):
+        for key in ("N05R", "N07T"):
+            copy = deepcopy(self.documents)
+            for doc in copy.values():
+                doc["cases"].pop(key, None)
+            with self.assertRaises(ValueError):
+                gate.catalog(copy)
+        for override in (dict(preserve=True), dict(preserve=" "), dict(goal=""), dict(passed=True)):
+            copy = deepcopy(self.documents)
+            copy["0001-delivery.json"]["cases"]["N01"].update(override)
+            with self.assertRaises(ValueError):
+                gate.catalog(copy)
+
+    def test_changed_program_unscoped_report_and_missing_desktop_proof_cannot_release(self):
+        required = set().union(*outcomes.matrix().values())
+        ids = sorted(k for k in required if k.startswith("tests."))
+        results = {k: {"state": "passed", "assertions_reached": 1000} for k in required}
+        results["tools/portable.py"].update(
+            platform="linux-x64", sha256="c" * 64, trial=outcomes.TRIAL_RESULT
+        )
+        source = {"dirty": False, "commit": "c" * 40}
+        receipt = dict(
+            schema=outcomes.SCHEMA,
+            baseline=outcomes.LOCK,
+            ok=True,
+            mode="full",
+            source=source,
+            tests=dict(
+                ok=True,
+                all_tests=True,
+                passed=len(ids),
+                total=len(ids),
+                passed_ids=ids,
+                skipped=[],
+                failed=[],
+                expected_failures=[],
+                missing_or_not_passed=[],
+            ),
+            comparison={"commit": "a" * 40},
+            challenge={},
+            results=results,
+            outcomes=outcomes.summarize(outcomes.matrix(), results),
+        )
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(outcomes, "source", return_value=source),
+            patch.object(gate, "bundle", return_value=b"measured"),
+            patch.object(gate, "verify"),
+            patch.object(outcomes.comparison, "verify"),
+            patch.object(outcomes, "discovered", return_value=[]),
+            patch.object(outcomes, "identities", return_value=ids),
+        ):
+            artifact = Path(folder) / "candidate.pyz"
+            artifact.write_bytes(b"measured")
+            outcomes.verify(receipt, all_tests=True, artifact=artifact)
+            for change in (
+                lambda d: d.pop("comparison"),
+                lambda d: d["comparison"].update(commit=source["commit"]),
+                lambda d: d["source"].update(dirty=True),
+                lambda d: d["tests"]["passed_ids"].pop(),
+                lambda d: d["tests"].update(all_tests=False),
+                lambda d: d["results"]["tools/portable.py"].pop("trial"),
+                lambda d: d["results"]["tools/portable.py"]["trial"].update(preview=[30, 3]),
+                lambda d: d["results"]["tools/portable.py"]["trial"].update(unapproved_run=0),
+                lambda d: d["results"]["probe:N03"].update(state="not_run"),
+            ):
+                bad = deepcopy(receipt)
+                change(bad)
+                with self.assertRaises(ValueError):
+                    outcomes.verify(bad, all_tests=True, artifact=artifact)
+            artifact.write_bytes(b"different build")
+            with self.assertRaises(ValueError):
+                outcomes.verify(receipt, all_tests=True, artifact=artifact)
