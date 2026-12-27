@@ -194,9 +194,9 @@ def exercise(base):
             deadline = time.monotonic() + 90
             while True:
                 state = http("/state")
+                assert time.monotonic() < deadline and proc.poll() is None, proc.communicate(timeout=5)
                 if state.get("receiver"):
                     break
-                assert time.monotonic() < deadline and proc.poll() is None, proc.communicate(timeout=5)
                 time.sleep(0.1)
             slot = state["receiver"]
             assert slot["mode"] == "execute" and slot["revision"] == state["current"]["ticket"]
