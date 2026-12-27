@@ -20,8 +20,10 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from tools import iteration  # noqa: E402
+
 REPORT = ROOT / "build/outcomes.json"
-SCHEMA = 1
+SCHEMA = 2
 # Test identities, never counts or a wildcard. A new test cannot replace a deleted case.
 MATRIX = {
     "F01": [
@@ -169,12 +171,19 @@ def matrix():
         if not expanded or any(v in IDS for v in expanded):
             raise ValueError("Empty or recursive mapping " + key)
         result[key] = sorted({"tests.test_" + v if "." in v else "tools/" + v + ".py" for v in expanded})
+    # Preserve the original G/F obligations. Each finding also gates its affected journeys.
+    probes = iteration.catalog(iteration.contracts())
+    for key, case in probes.items():
+        evidence = "probe:" + key
+        result[key] = [evidence]
+        for target in case["protects"]:
+            result[target].append(evidence)
     return result
 
 
 def source():
     paths = [ROOT / "AGENTS.md", ROOT / "docs/outcomes.md", ROOT / "pyproject.toml"]
-    for directory in ["repo_agency", "tests", "tools", "website", "examples", ".github/workflows"]:
+    for directory in ["repo_agency", "tests", "tools", "website", "examples", "quality", ".github/workflows"]:
         paths.extend(
             x
             for x in (ROOT / directory).rglob("*")
@@ -389,7 +398,7 @@ def summarize(mapping, results):
     return summary
 
 
-def verify(report, *, core=False, all_tests=False):
+def verify(report, *, core=False, all_tests=False, artifact=None):
     mapping = matrix()
     if (
         report.get("schema") != SCHEMA
@@ -401,6 +410,10 @@ def verify(report, *, core=False, all_tests=False):
         or (not core and report.get("mode") != "full")
     ):
         raise ValueError("Report failed, incomplete or out of date")
+    app = iteration.bundle()
+    if artifact and app != artifact.read_bytes():
+        raise ValueError("Requested build differs from the tested application")
+    iteration.verify(report["challenge"], app)
     required = set().union(*mapping.values())
     unit_count = sum(n.startswith("tests.") for n in required)
     tests = report["tests"]
@@ -445,8 +458,21 @@ def execute(report, args):
     required = [n for n in names if n.startswith("tests.")]
     report.update(results={name: {"state": "missing"} for name in names})
     report["outcomes"] = summarize(mapping, report["results"])
+    # Run independently against the distributable before discovery can import the product.
+    with tempfile.TemporaryDirectory() as tmp:
+        app = Path(tmp) / "repo-agency.pyz"
+        app.write_bytes(iteration.bundle())
+        report["challenge"] = iteration.run(app)
+    probes = {
+        "probe:" + k: {"state": "failed" if v["failures"] else "passed"}
+        for k, v in report["challenge"]["observations"].items()
+    }
+    report["results"].update(probes)
+    report["outcomes"] = summarize(mapping, report["results"])
+    save(report)
     tests, passed = run_tests(required, args.all_tests)
     results = {name: {"state": "passed" if name in passed else "failed"} for name in required}
+    results.update(probes)
     report.update(tests=tests, results=results)
     for name in (n for n in names if n.startswith("tools/")):
         if args.core and Path(name).stem in FULL_ONLY:
@@ -464,6 +490,27 @@ def execute(report, args):
     verify(report, core=args.core, all_tests=args.all_tests)
 
 
+def write_summary(report):
+    """Keep partial runs visibly separate from a complete test run."""
+    automatic = report.get("ok") and report.get("mode") == "full" and report["tests"]["all_tests"]
+    title = "全量自动检查通过" if automatic else "未取得完整交付证据"
+    summary = [
+        "## " + title, "",
+        "提交 `" + str(report.get("source", {}).get("commit")) + "`",
+        "程序 `" + str(report.get("challenge", {}).get("application", "未运行")) + "`",
+        "",
+        "|目标或反例|样例检查|未通过的检查|",
+        "|---|---|---|",
+    ]
+    for key, item in sorted(report.get("outcomes", {}).items()):
+        unavailable = [n for n in item["evidence"] if report["results"].get(n, {}).get("state") != "passed"]
+        details = report.get("challenge", {}).get("observations", {}).get(key, {}).get("failures")
+        summary.append(f"|{key}|{item['state']}|{', '.join(details or unavailable) or '—'}|")
+    summary.extend(["", "### 实测范围", ""] + ["- " + label for label in report["limits"]])
+    REPORT.with_suffix(".md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--core", action="store_true", help="Run mapped unit cases and native harness only")
@@ -472,12 +519,15 @@ def main():
     parser.add_argument(
         "--verify-report", action="store_true", help="Check build/outcomes.json against this checkout"
     )
+    parser.add_argument("--artifact", type=Path, help="Verify a built zipapp against the evidence")
     args = parser.parse_args()
+    if args.artifact and (not args.verify_report or args.core or not args.all_tests):
+        parser.error("Artifact verification requires --all-tests --verify-report")
     if sys.flags.optimize:
         parser.error("Optimized Python would omit assertions")
     if args.verify_report:
         try:
-            verify(json.loads(REPORT.read_text(encoding="utf-8")), core=args.core, all_tests=args.all_tests)
+            verify(iteration.read(REPORT), core=args.core, all_tests=args.all_tests, artifact=args.artifact)
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             print("Invalid delivery report.", exc, file=sys.stderr)
             return 1
@@ -494,6 +544,8 @@ def main():
             "Controlled local workers, no live model quality measurement",
             "Native smoke in this report covers Linux x64 only",
             "Synthetic projects and user identities",
+            "N01–N06 register local work with fixtures. N07 runs a controlled adapter in real Git worktrees.",
+            "Passing means the listed scenarios held, not that all customer journeys are certified.",
         ],
     }
     save(report)
@@ -505,6 +557,7 @@ def main():
     finally:
         report["ended"] = datetime.now(timezone.utc).isoformat()
         save(report)
+        write_summary(report)
     print(" ".join(f"{k}={row['state']}" for k, row in report.get("outcomes", {}).items()))
     print(
         ("Core checks" if args.core else "Delivery checks"), "passed" if report["ok"] else "failed", REPORT

@@ -26,10 +26,22 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
+
+      - name: Match the behavioral diff to this iteration's new evidence
+        if: matrix.python == '3.12'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$BASE_SHA" =~ ^0+$ ]]; then
+            python -B tools/iteration.py plan
+          else
+            python -B tools/iteration.py plan --base "$BASE_SHA"
+          fi
 
       - name: Install delivery test dependencies
         if: matrix.python == '3.12'
@@ -53,14 +65,21 @@ jobs:
         if: matrix.python == '3.12'
         run: |
           python -B tools/outcomes.py --all-tests
-          python -B tools/outcomes.py --all-tests --verify-report
+          python -B tools/build.py
+          python -B tools/outcomes.py --all-tests --verify-report --artifact dist/repo-agency.pyz
+
+      - name: Summarize verified scope and counterexamples
+        if: always() && hashFiles('build/outcomes.md') != ''
+        run: cat build/outcomes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Retain delivery evidence
         if: always() && matrix.python == '3.12'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: delivery-outcomes
-          path: build/outcomes.json
+          path: |
+            build/outcomes.json
+            build/outcomes.md
           if-no-files-found: error
           retention-days: 7
 

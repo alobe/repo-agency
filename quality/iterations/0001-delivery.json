@@ -1,0 +1,102 @@
+{
+  "intent": "从原始材料到客户签回，七类使用者都能在同一版本上独立完成自己的工作。",
+  "source": "docs/outcomes.md · G01–G07、F01–F07；3.0.0 复核 N01–N07",
+  "cases": {
+    "N01": {
+      "actor": "测试人员",
+      "goal": "支付渠道、日期、币种和句式变化不得取消明确的金额约束。",
+      "priority": "P0",
+      "protects": ["G04", "F03"],
+      "paths": ["repo_agency/requirements.py", "repo_agency/delivery.py"],
+      "expect": {
+        "allow": {"single_amount": true, "units": ["CNY", "USD"], "range_is_not_equal": true},
+        "deny": {"without_measurement": "missing", "passed": 0, "archive": false, "different_amount": "mismatch"},
+        "recover": {"measured": "30", "status": "finished"}
+      }
+    },
+    "N02": {
+      "actor": "产品经理",
+      "goal": "回答起算日不能同时回答或删除同日发生的其他业务要求。",
+      "priority": "P0",
+      "protects": ["G02", "F01", "F06"],
+      "paths": ["repo_agency/requirements.py", "repo_agency/materials.py", "repo_agency/requirements.js"],
+      "expect": {
+        "allow": {"question_count": 13, "sources_retained": true, "replaced": [1, 2]},
+        "deny": {"reason": "unanswered", "active": false},
+        "recover": {"same_day": ["30", "3"], "next_day": ["27", "0"], "independent_terms": true}
+      }
+    },
+    "N03": {
+      "actor": "设计人员、测试人员和客户",
+      "goal": "送验文件必须对应检查和设计复核的具体内容，包含同一候选内选错页面的情形。",
+      "priority": "P0",
+      "protects": ["G04", "G05", "G07", "F05"],
+      "paths": ["repo_agency/requirements.py", "repo_agency/iteration.py", "repo_agency/collaboration.py", "repo_agency/delivery.py", "repo_agency/hub.js", "repo_agency/preview.py", "examples/subscription/verify.py"],
+      "expect": {
+        "allow": {"qa": 2, "design_pending": 0, "verified_path": "index.html", "digest_matches": true},
+        "deny": {"wrong_first": "blocked", "switched": "blocked", "wrong_tickets": 0, "wrong_archive": false},
+        "recover": {"charge": ["30", "3"], "packet_matches": true, "signed": true, "phase": "finished"}
+      }
+    },
+    "N04": {
+      "actor": "产品经理",
+      "goal": "修订保留手工必答题及其替换关系，旧答案不能直接生效。",
+      "priority": "P1",
+      "protects": ["G02", "F01"],
+      "paths": ["repo_agency/collaboration.py", "repo_agency/requirements.js", "repo_agency/hub.js"],
+      "expect": {
+        "allow": {"first": ["只能用验证码登录"], "question": "登录方式？", "replaces": [1], "answer": ""},
+        "deny": {"without_answer": "blocked", "approved": false},
+        "recover": {"updated": ["只能用通行密钥登录"]}
+      }
+    },
+    "N05": {
+      "actor": "负责人、产品和开发",
+      "goal": "待办与实际操作权限一致，同岗其他人不能抹掉已批准决议。",
+      "priority": "P1",
+      "protects": ["G02", "G06", "F07"],
+      "paths": ["repo_agency/collaboration.py", "repo_agency/hub.js", "repo_agency/hub.py"],
+      "expect": {
+        "allow": {"product": [true, false], "dev": [true, false]},
+        "deny": {"edit": "forbidden", "unchanged": true, "start": "forbidden"},
+        "recover": {"assigned_started": true, "other_inbox": false}
+      }
+    },
+    "N05C": {
+      "actor": "负责人",
+      "goal": "按发起执行的成员对账。保留历史未归属和价格未知的记录，普通成员看不到费用。",
+      "priority": "P1",
+      "protects": ["G06", "F07"],
+      "paths": ["repo_agency/scheduling.py", "repo_agency/collaboration.py", "repo_agency/harness.py", "repo_agency/hub.js"],
+      "expect": {
+        "allow": {"members": [1.0, 2.0], "known_total": 3.0},
+        "deny": {"shared_with_staff": false, "unknown_is_zero": false},
+        "recover": {"unattributed_calls": 1, "sum_calls": 3}
+      }
+    },
+    "N06": {
+      "actor": "负责人和客户",
+      "goal": "发单后只允许原收件人签回，改派操作不得造成责任显示与签收人不一致。",
+      "priority": "P1",
+      "protects": ["G06", "G07", "F05", "F07"],
+      "paths": ["repo_agency/collaboration.py", "repo_agency/hub.js", "repo_agency/hub.py"],
+      "expect": {
+        "allow": {"recipient": "客户甲", "owner": "客户甲"},
+        "deny": {"new_recipient_has_ticket": false, "unassigned_reply": "blocked", "early_archive": false},
+        "recover": {"signed_by_original": true, "phase": "finished"}
+      }
+    },
+    "N07": {
+      "actor": "首次使用者和开发者",
+      "goal": "授权前暴露依赖缺口。内置示例在独立副本完成开发、评审、检查和体验，不替用户提交原项目。",
+      "priority": "P1",
+      "protects": ["G01", "G03", "G07", "F02"],
+      "paths": ["repo_agency/desktop.py", "repo_agency/cli.py", "repo_agency/trial.py", "repo_agency/worktrees.py", "repo_agency/harness.py", "repo_agency/collaboration.py", "repo_agency/hub.js", "repo_agency/hub.css", "repo_agency/project.py", "repo_agency/hub.py", "examples/subscription/README.md", "pyproject.toml", "repo_agency/__init__.py", "repo_agency/skill.md"],
+      "expect": {
+        "allow": {"original_untouched": true, "isolated": true, "checks": ["billing"]},
+        "deny": {"preflight": ["git", "checks"], "dispatched": false},
+        "recover": {"tasks": ["done", "done"], "independent_reviews": 3, "charges": ["27", "0"], "phase": "acceptance"}
+      }
+    }
+  }
+}
