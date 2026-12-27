@@ -20,7 +20,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools import comparison, iteration  # noqa: E402
+from tools import check_upgrade, comparison, iteration  # noqa: E402
 
 REPORT = ROOT / "build/outcomes.json"
 SCHEMA = 3
@@ -459,6 +459,14 @@ def verify(report, *, core=False, all_tests=False, artifact=None, base=None):
             raise ValueError("Missing comparison for the requested base")
         against = base or report["comparison"]["commit"]
         comparison.verify(report["comparison"], report["challenge"], against)
+        if before := report["comparison"].get("before"):
+            check_upgrade.verify(
+                report["upgrade"],
+                before["application"],
+                report["challenge"]["application"],
+                report["source"]["version"],
+                report["comparison"]["commit"],
+            )
         if artifact and report["source"]["commit"] == report["comparison"]["commit"]:
             raise ValueError("A release cannot be compared to itself")
     required = set().union(*mapping.values())
@@ -527,6 +535,11 @@ def execute(report, args):
     report["results"].update(probes)
     report["outcomes"] = summarize(mapping, report["results"])
     save(report)
+    if args.base and report["comparison"]["cases"]:
+        print("使用原程序安装项目，核对自定义文件、升级预览、进行中的需求与客户要求。", flush=True)
+        old = comparison.base_program(report["comparison"]["commit"])
+        report["upgrade"] = check_upgrade.exercise(old, iteration.bundle())
+        save(report)
     tests, passed = run_tests(required, args.all_tests)
     results = {name: {"state": "passed" if name in passed else "failed"} for name in required}
     results.update(probes)
@@ -594,6 +607,17 @@ def write_summary(report):
             if catalog[key].get("preserve"):
                 goal = "保持原行为 · " + goal
             summary.append(f"|{key}|{goal}|{old}|{new}|")
+    if upgrade := report.get("upgrade"):
+        summary.extend(
+            [
+                "",
+                "### 已有项目升级",
+                "",
+                f"版本 {upgrade['source']} → {upgrade['destination']}。",
+                f"保留活跃需求 `{upgrade['same_request']}`，保留资料 `{upgrade['preserved']}`，"
+                f"保留客户签回要求 `{upgrade['confirmation_required']}`，金额要求 `{upgrade['price']}`。",
+            ]
+        )
     summary.extend(["", "### 实测范围", ""] + ["- " + label for label in report["limits"]])
     REPORT.with_suffix(".md").write_text("\n".join(summary) + "\n", encoding="utf-8")
 

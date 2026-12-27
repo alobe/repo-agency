@@ -91,6 +91,10 @@ def load(root):
     # Older coordinators must not treat a delivery ledger as an ordinary iteration.
     if s.get("schema") != schema(s):
         raise ValueError("不兼容的迭代版本。")
+    # Normalize in memory only. The next authorized write persists the upgraded contract.
+    # _candidate includes that contract, invalidating evidence gathered without the obligation.
+    requirements.restore_active_specs(s)
+    s["schema"] = schema(s)
     return s
 
 

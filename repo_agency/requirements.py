@@ -603,6 +603,24 @@ def resolve(request, criteria, decisions=None, files=()):
     return resolved, contract
 
 
+def restore_active_specs(state):
+    """Restore clear missing expectations without touching closed records or replaying old decisions."""
+    if "delivery" not in state or state.get("closed"):
+        return
+    contract = state.get("requirements", {})
+    known = {item["index"] for item in contract.get("specs", [])}
+    missing = []
+    for index, label in enumerate(state["criteria"], 1):
+        if index not in known and _prices(label) and (spec := _spec(label, index)):
+            missing.append(spec)
+    if missing:
+        contract.setdefault("original", list(state["criteria"]))
+        contract.setdefault("decisions", [])
+        contract.setdefault("sources", {})
+        contract["specs"] = sorted([*contract.get("specs", []), *missing], key=lambda item: item["index"])
+        state["requirements"] = contract
+
+
 def _satisfies(spec, value):
     a, b = Decimal(value), Decimal(spec["value"])
     return {"=": a == b, "<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b}[spec["op"]]
