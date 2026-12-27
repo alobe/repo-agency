@@ -18,7 +18,10 @@ def exercise(page, root, url):
     page.on("request", lambda r: posts.append(r.post_data) if r.method == "POST" else None)
     el = page.locator
     page.goto(url)
-    el('nav [data-page="delivery"]').click()
+    delivery = el('nav [data-page="delivery"]')
+    delivery.click()
+    # The overview has the same row ID. Wait for hash navigation to replace it.
+    expect(delivery).to_have_attribute("aria-current", "page")
     png = el("#d-item-1").screenshot()
     el("#d-item-1").click()
     el("#compare summary").click()
