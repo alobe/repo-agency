@@ -1,0 +1,114 @@
+.rq-wrap {
+  font-size: 14px;
+  line-height: 1.55;
+  min-width: 0;
+}
+.rq-wrap .rq-item {
+  border: 1px solid #e1dfea;
+  border-radius: 9px;
+  margin: 10px 0;
+  padding: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rq-wrap .rq-question {
+  font-weight: 600;
+}
+.rq-wrap small,
+.rq-wrap .rq-source {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #665f77;
+}
+.rq-wrap .rq-question small {
+  float: right;
+  margin: 2px 0 0 6px;
+}
+.rq-wrap .rq-source {
+  margin: 3px 0 10px;
+}
+.rq-wrap label {
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+.rq-wrap input.rq-title,
+.rq-wrap input.rq-write {
+  display: block;
+  width: 100%;
+  margin: 6px 0 0;
+}
+.rq-wrap .rq-choice {
+  display: flex;
+  gap: 10px;
+  padding: 9px;
+  align-items: flex-start;
+  border-radius: 7px;
+}
+.rq-wrap .rq-choice:has(input:checked) {
+  background: #f0ebff;
+  color: #4e339e;
+}
+.rq-wrap .rq-choice:hover {
+  background: #f5f3fb;
+}
+.rq-wrap .rq-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 9px;
+  align-items: baseline;
+  color: #605876;
+  font-size: 13px;
+}
+.rq-wrap .rq-foot label {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: inherit;
+  color: inherit;
+}
+.rq-wrap input[type="radio"],
+.rq-wrap input[type="checkbox"] {
+  appearance: auto;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  padding: 0;
+  accent-color: #6843d9;
+}
+.rq-wrap .rq-refs {
+  flex: 1;
+  min-width: 112px;
+  font-size: inherit;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+.rq-wrap .rq-refs summary {
+  cursor: pointer;
+  color: #6341b0;
+  font-size: inherit;
+  font-weight: 400;
+  padding: 0;
+}
+.rq-wrap .rq-refs label {
+  margin: 6px 0 0;
+}
+.rq-wrap button.rq-add,
+.rq-wrap button.rq-remove {
+  background: transparent;
+  color: #6141b5;
+  font: inherit;
+  font-size: 13px;
+  border: none;
+  min-height: 32px;
+  padding: 2px 0;
+  box-shadow: none;
+}
+.rq-wrap button.rq-add:hover,
+.rq-wrap button.rq-remove:hover {
+  text-decoration: underline;
+}

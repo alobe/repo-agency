@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.0.0] — 团队协作与版本签回 / Team delivery
+
+- 提供 Windows x64、Linux x64 及 macOS 双架构便携版，含运行时和订阅计费练习项目。保留轻量启动包、命令行、聊天技能和离线验收。
+- 团队工作台支持按项目邀请、指派、提醒、变更需求、设计标注、核对实测和客户在线体验。跨设备需 HTTPS。团队需求默认要求客户确认。
+- 必答问题约束开发。明确的量化规则需项目检查返回匹配的实测值。旧回执、重验或改写说明无法解除同一内容的客户退回。
+- 执行器区分通知、接收和运行，按确认的授权调度工作树、评审与项目检查。失败后可按新授权接续。
+- 新决议、在线交付和签回记录使用状态版本 3。升级时保留历史，较旧程序会拒绝继续处理新版状态。升级前请暂停执行器并停止旧工作台。
+- Added runtime-inclusive desktop packages, a project-scoped team workbench, required decisions, measured acceptance, authorized execution and client previews with version-bound confirmation. Upgrade all project tools before sharing new-format records. [Verification](docs/outcomes.md)
+
 ## [2.5.0] — 从需求到客户验收 / From request to customer feedback
 
 [整理需求单](https://repo-agency.wang-2014.chatgpt.site/#intake) · [下载桌面启动包](https://github.com/alobe/repo-agency/releases/download/v2.5.0/repo-agency-desktop.zip) · [交付示例](https://github.com/alobe/repo-agency/blob/v2.5.0/docs/delivery.md) · [聊天启动](https://github.com/alobe/repo-agency/blob/v2.5.0/docs/chat.md)
@@ -176,6 +185,7 @@ Run `python3 /path/to/repo-agency.pyz ui` at the project root. For upgrades, sto
 
 Run `python3 repo-agency.pyz init /path/to/project --upgrade` with the new archive. Project configuration, custom roles and history are preserved. Existing rules are not overwritten. Recheck active work because the updated policy version invalidates previous acceptance.
 
+[3.0.0]: https://github.com/alobe/repo-agency/releases/tag/v3.0.0
 [2.5.0]: https://github.com/alobe/repo-agency/releases/tag/v2.5.0
 [2.4.0]: https://github.com/alobe/repo-agency/releases/tag/v2.4.0
 [2.3.0]: https://github.com/alobe/repo-agency/releases/tag/v2.3.0

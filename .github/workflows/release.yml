@@ -23,7 +23,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       TAG: ${{ inputs.tag }}
     outputs:
@@ -44,9 +44,39 @@ jobs:
           version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
           test "v$version" = "$TAG"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: Test and build assets from the tagged commit
+      - name: Install delivery test dependencies
         run: |
-          python -B -m unittest discover -v
+          python -m pip install playwright==1.62.0
+          if ! command -v Xvfb >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb
+          fi
+          mkdir -p "$RUNNER_TEMP/outcome-browser"
+          if command -v google-chrome >/dev/null; then
+            chrome=$(command -v google-chrome)
+          else
+            python -m playwright install --with-deps chromium
+            chrome=$(python -c 'from playwright.sync_api import sync_playwright; pw = sync_playwright().start(); print(pw.chromium.executable_path); pw.stop()')
+          fi
+          ln -s "$chrome" "$RUNNER_TEMP/outcome-browser/chromium"
+          echo "$RUNNER_TEMP/outcome-browser" >> "$GITHUB_PATH"
+
+      - name: Verify the delivery journeys, counterexamples and complete test suite
+        run: |
+          python -B tools/outcomes.py --all-tests
+          python -B tools/outcomes.py --all-tests --verify-report
+
+      - name: Retain delivery evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-outcomes
+          path: build/outcomes.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build assets from the verified commit
+        run: |
           python -B tools/build.py
           python -B tools/build_desktop.py
           test "$(python -I -S -B dist/repo-agency.pyz --version)" = "${TAG#v}"

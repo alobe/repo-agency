@@ -224,6 +224,7 @@ def _picker(window):
             (choose, True),
             (refresh, True),
             (forget, item),
+            (grant_button, item and "error" not in info),
             (start, item and "error" not in info),
             (stop, info.get("running")),
             (copy, info.get("url")),
@@ -399,8 +400,113 @@ def _picker(window):
         return widget
 
     choose = button(header, label("选择项目", "Choose folder"), pick, primary=True)
+    rooms = {}
+
+    def shared(grant=None, target_root=None):
+        from . import hub
+
+        try:
+            roots = tuple(
+                r
+                for r, _ in records.values()
+                if project.safe(r, project.MANIFEST).is_file()
+                and project.read(r, project.MANIFEST).get("version") == __version__
+            )
+            if not roots:
+                raise ValueError("请先选择并打开一个项目。")
+            if target_root is not None:
+                if target_root not in roots:
+                    raise ValueError("项目已变化，请重新打开。")
+                roots = (target_root,) + tuple(r for r in roots if r != target_root)
+            key = (roots, project.digest(project.encode(grant)))
+            if key not in rooms:
+                rooms[key] = hub.server(roots, execution=grant)
+                Thread(target=rooms[key].serve_forever, daemon=True).start()
+            room = rooms[key].hub
+            with room.lock:
+                launcher._browse(room.invite("owner"))
+        except ERRORS as exc:
+            messagebox.showerror("Repo Agency", str(exc), parent=window)
+
+    def configure():
+        if not selected():
+            return
+        root = selected()[0]
+        try:
+            _check(root)
+            checks = iteration.config(root).get("checks", {})
+        except ERRORS as exc:
+            messagebox.showerror("Repo Agency", str(exc), parent=window)
+            return
+        sheet = tk.Toplevel(window)
+        sheet.title(label("授权执行", "Execution permissions"))
+        sheet.transient(window)
+        sheet.columnconfigure(0, weight=1)
+        section = ttk.Frame(sheet, padding=24)
+        section.grid(sticky="nsew")
+        section.columnconfigure(0, weight=1)
+
+        def explain(text):
+            ttk.Label(section, text=text, wraplength=510, justify="left").pack(fill="x", pady=(0, 10))
+
+        explain(str(root))
+        explain(
+            label(
+                "只为这个项目授权。所选助手可能发送数据和产生费用。主机需已配置对应工具，原生模式需宿主处理队列。",
+                "Applies to this project only. The selected tool must be configured and may send data or incur charges. Native requires a connected host.",
+            )
+        )
+        runtime = ttk.Combobox(
+            section,
+            state="readonly",
+            values=["Codex", "Claude Code", "DeepSeek Harness", label("原生子代理", "Native workers")],
+        )
+        runtime.current(0)
+        runtime.pack(fill="x", pady=(0, 10))
+        write, run, qa = (tk.BooleanVar() for _ in range(3))
+        for key, caption in [
+            (write, label("允许修改已确认范围内的文件", "Allow writes in reviewed scope")),
+            (run, label("执行项目检查", "Run project checks")),
+            (qa, label("允许测试人员复跑下列检查", "Allow QA to rerun these checks")),
+        ]:
+            ttk.Checkbutton(
+                section,
+                text=caption,
+                variable=key,
+                state="normal" if key is write or checks else "disabled",
+            ).pack(anchor="w", pady=4)
+        if checks:
+            preview = tk.Text(section, height=6, width=60, wrap="word")
+            preview.insert("1.0", project.encode(checks).decode())
+            preview.configure(state="disabled")
+            preview.pack(fill="both", pady=10)
+        else:
+            explain(label("项目还没有配置检查。", "No checks configured."))
+        explain(
+            label(
+                "进入团队工作台后，仍需在当前需求确认执行范围。退出桌面选择器将关闭团队服务。",
+                "Review the current scope before running. Closing the desktop picker stops team services.",
+            )
+        )
+
+        def authorize():
+            grant = {
+                "runtime": ("codex", "claude", "dsh", "native")[runtime.current()],
+                "allow_write": write.get(),
+                "run_checks": run.get(),
+                "qa_checks": qa.get(),
+                "checks": checks,
+            }
+            sheet.destroy()
+            shared(grant, root)
+
+        button(section, label("授权并进入团队", "Authorize and open team"), authorize, primary=True)
+        button(section, label("取消", "Cancel"), sheet.destroy)
+
+    button(header, label("团队协作", "Team"), shared)
     refresh = button(header, label("刷新", "Refresh"), reload)
     forget = button(buttons, label("移除记录", "Forget"), remove, "left")
+    grant_button = button(buttons, label("授权执行", "Authorize"), configure, "left")
     start = button(buttons, label("打开工作台", "Open"), lambda: act("open"), primary=True)
     stop = button(buttons, label("停止工作台", "Stop"), lambda: act("stop"))
     copy = button(buttons, label("复制地址", "Copy URL"), copy_url)
@@ -412,6 +518,9 @@ def _picker(window):
     reload()
     (table if records else choose).focus_set()
     window.mainloop()
+    for room in rooms.values():
+        room.shutdown()
+        room.server_close()
 
 
 def main():

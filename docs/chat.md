@@ -10,9 +10,9 @@
 
 在**目标项目**的聊天框粘贴下面整段。它授权当前宿主安装一次用户技能，并为当前项目打开工作台。
 
-> 在当前项目使用 Repo Agency v2.5.0。请从 https://github.com/alobe/repo-agency/releases/download/v2.5.0/ 下载 repo-agency.pyz 和 SHA256SUMS.txt 到独立临时目录，按文件名精确核对前者的 SHA-256。下载失败、缺项、重复或不匹配就停止。校验通过后，在当前项目根目录执行 `python3 -I -S "<下载的 repo-agency.pyz 绝对路径>" skill install --host <当前宿主> --launch`，Codex 用 codex，Claude Code 用 claude，DeepSeek Harness 用 dsh。Windows 用 py -3，远程或无桌面时加 --no-open。只装当前宿主，不升级已有安装。告诉我实际返回的 url。
+> 在当前项目使用 Repo Agency v3.0.0。请从 https://github.com/alobe/repo-agency/releases/download/v3.0.0/ 下载 repo-agency.pyz 和 SHA256SUMS.txt 到独立临时目录，按文件名精确核对前者的 SHA-256。下载失败、缺项、重复或不匹配就停止。校验通过后，在当前项目根目录执行 `python3 -I -S "<下载的 repo-agency.pyz 绝对路径>" skill install --host <当前宿主> --launch`，Codex 用 codex，Claude Code 用 claude，DeepSeek Harness 用 dsh。Windows 用 py -3，远程或无桌面时加 --no-open。只装当前宿主，不升级已有安装。告诉我实际返回的 url。
 
-[单文件程序](https://github.com/alobe/repo-agency/releases/download/v2.5.0/repo-agency.pyz) · [同版校验清单](https://github.com/alobe/repo-agency/releases/download/v2.5.0/SHA256SUMS.txt)。校验可发现文件损坏或错版，发布者身份仍依赖 GitHub 和仓库权限。离线环境可先把这两个文件交给宿主，省去下载。应用本身不会联网下载安装包。
+[单文件程序](https://github.com/alobe/repo-agency/releases/download/v3.0.0/repo-agency.pyz) · [同版校验清单](https://github.com/alobe/repo-agency/releases/download/v3.0.0/SHA256SUMS.txt)。校验可发现文件损坏或错版，发布者身份仍依赖 GitHub 和仓库权限。离线环境可先把这两个文件交给宿主，省去下载。应用本身不会联网下载安装包。
 
 | 当前宿主 | `--host` | 用户技能目录 |
 | --- | --- | --- |

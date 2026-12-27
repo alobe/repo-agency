@@ -43,8 +43,8 @@ const scenes = [
   [
     ["核对计费结果", "Check the result"],
     [
-      "同一用户加入两个项目，只计一个席位。记录实测依据，再交给客户核对。",
-      "One user in two projects counts as one seat. Record the evidence for the client.",
+      "同一用户加入两个项目，只计一个席位。测试登记依据，客户核对本版本。",
+      "One user in two projects counts as one seat. QA records the evidence. The client reviews this version.",
     ],
     [3, 3, 1],
     ["done", "done", "done", "passed", "passed"],
@@ -153,7 +153,7 @@ const translated = [...document.querySelectorAll("[data-en]")].map((n) => [n, n.
 const title = document.title;
 function language() {
   document.documentElement.lang = pair("zh-CN", "en");
-  document.title = pair(title, "Repo Agency · Coordinate development and verify each requirement");
+  document.title = pair(title, "Repo Agency · Coordinate development and client sign-off");
   $("#phases").setAttribute("aria-label", pair("示例阶段", "Workflow"));
   $("#platform").setAttribute("aria-label", pair("操作系统", "Operating system"));
   $("#sections").setAttribute("aria-label", pair("导航", "Navigation"));

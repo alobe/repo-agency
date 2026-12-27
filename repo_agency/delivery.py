@@ -1,4 +1,4 @@
-"""Per-criterion acceptance and explicit, offline exchanges with a customer.
+"""Per-criterion acceptance and explicit exchanges with a customer.
 
 Local evidence is never copied into a customer packet automatically. Returned
 packets are untrusted observations, never workflow approvals or internal passes.
@@ -7,7 +7,7 @@ packets are untrusted observations, never workflow approvals or internal passes.
 import re
 import secrets
 
-from . import evidence, project
+from . import evidence, project, requirements
 
 
 def _stamp(value):
@@ -20,18 +20,57 @@ def _binding(s, candidate):
     return _stamp([candidate, s["events"]])
 
 
-def summary(s, candidate, verified):
+def rejected_snapshots(s):
+    """Carry only content IDs across rule revisions, never names, previews or replies."""
+    ledger = s.get("delivery", {})
+    rejected = set(ledger.get("rejected_snapshots", []))
+    for row in ledger.get("feedback", []):
+        if row["outcome"] == "changes":
+            content = ledger["shares"][row["share_id"]].get("snapshot")
+            if content:
+                rejected.add(content)
+    return sorted(rejected)
+
+
+def summary(s, candidate, verified, *, snapshot=None):
     ledger = s.get("delivery", {})
     records = ledger.get("records", [])
     replies = ledger.get("feedback", [])
     enabled = "delivery" in s
+    required = ledger.get("require_customer", False)
     binding = _binding(s, candidate) if enabled or s["criteria"] else None
     latest = {row["index"]: (i, row) for i, row in enumerate(records, 1)}
     feedback = []
     disputed = set()
+    issues = []
+    issued = ledger.get("shares", {})
     for reply in replies:
         index = reply["index"]
+        ticket = issued[reply["share_id"]]
         current = reply["binding"] == binding and reply["version"] >= latest[index][0]
+        if reply["outcome"] == "pass":
+            current = (
+                current
+                and ticket["version"] == len(records)
+                and ticket.get("require_customer", False) == required
+            )
+        if reply["outcome"] == "changes":
+            # A recheck can settle the internal record, never an external rejection.
+            # Repeating a build, changing a policy or a check is not a code change.
+            same = (
+                ticket.get("snapshot") == snapshot
+                if ticket.get("snapshot") and snapshot
+                else ticket["packet"]["candidate"] == candidate
+            )
+            issues.append(
+                {
+                    "id": reply["share_id"] + "-" + str(index),
+                    "index": index,
+                    "candidate": ticket["packet"]["candidate"],
+                    "time": reply["time"],
+                    "same_version": same,
+                }
+            )
         feedback.append(
             {key: reply[key] for key in ("index", "outcome", "time", "share_id")} | {"current": current}
         )
@@ -51,6 +90,7 @@ def summary(s, candidate, verified):
                 "index": index,
                 "expected": expected,
                 "status": status,
+                **requirements.measurement(s, index, candidate),
                 **{key: row.get(key, "") for key in ("actual", "evidence", "by", "time")},
             }
         )
@@ -61,22 +101,61 @@ def summary(s, candidate, verified):
             "time": ticket["time"],
             "indices": [row["index"] for row in ticket["packet"]["items"]],
             "replied": key in received,
-            "current": ticket["binding"] == binding and ticket["version"] == len(records),
+            "current": ticket["binding"] == binding
+            and ticket["version"] == len(records)
+            and ticket.get("require_customer", False) == required,
         }
         for key, ticket in ledger.get("shares", {}).items()
     ]
     passed = sum(row["status"] == "pass" for row in rows)
     can_record = bool(rows and verified and not s.get("closed"))
+    active = {row["id"] for row in shares if row["current"]}
+    confirmed = {r["index"] for r in replies if r["share_id"] in active and r["outcome"] == "pass"}
+    waiting = {
+        idx for share in shares if share["current"] and not share["replied"] for idx in share["indices"]
+    }
+    inherited = snapshot in ledger.get("rejected_snapshots", [])
+    rejected = inherited or any(i["same_version"] for i in issues)
+    outstanding = (set(range(1, len(rows) + 1)) - confirmed) | disputed | waiting
+    if inherited and required:
+        outstanding.update(range(1, len(rows) + 1))
+    for issue in issues:
+        i = issue["index"]
+        if issue["same_version"] and required:
+            issue["status"] = "changes"
+            outstanding.add(i)
+        elif rows[i - 1]["status"] != "pass":
+            issue["status"] = "recheck"
+        elif i in outstanding:
+            issue["status"] = "awaiting" if required else "rechecked"
+        else:
+            issue["status"] = "resolved"
+    approved = bool(active and not outstanding and passed == len(rows))
+    customer_status = (
+        "approved"
+        if approved
+        else "changes"
+        if disputed or (required and rejected)
+        else "pending"
+        if required or active
+        else "optional"
+    )
     return {
         "enabled": enabled,
-        "at": _stamp([candidate, enabled, binding, records, replies]),
+        "require_customer": required,
+        "customer_status": customer_status,
+        "customer_approved": approved,
+        "same_version_rejected": rejected,
+        "outstanding": sorted(outstanding),
+        "issues": issues,
+        "at": _stamp([candidate, enabled, binding, records, replies, required]),
         "rows": rows,
         "total": len(rows),
         "passed": passed,
         "feedback": feedback,
         "shares": sorted(shares, key=lambda share: share["time"]),
         "can_record": can_record,
-        "can_share": can_record and passed == len(rows),
+        "can_share": can_record and passed == len(rows) and not (required and rejected),
     }
 
 
@@ -120,7 +199,7 @@ def _record(data, current, binding, s, now):
     evidence.independent(s, by)
     outcome = _outcome(data.get("outcome"))
     validate = evidence.completion if outcome == "pass" else lambda v: evidence.report(v, rejected=True)
-    return {
+    row = {
         "index": _index(data.get("index"), current["total"]),
         "outcome": outcome,
         "by": by,
@@ -129,6 +208,8 @@ def _record(data, current, binding, s, now):
         "binding": binding,
         "time": now,
     }
+    requirements.check_record(s, row, current)
+    return row
 
 
 def _items(value, fields, total):
@@ -146,9 +227,11 @@ def _items(value, fields, total):
 
 
 def _packet(s, candidate, data, current):
+    if current["require_customer"] and current["same_version_rejected"]:
+        raise ValueError("客户已退回此版本。请先修改项目文件，重新评审、检查和验收后再送签。")
     if not current["can_share"]:
         raise ValueError("请先完成逐条验收。")
-    return {
+    packet = {
         "schema": 1,
         "iteration": s["id"],
         "candidate": candidate,
@@ -164,9 +247,11 @@ def _packet(s, candidate, data, current):
             for item in _items(data.get("items"), {"index", "text", "result"}, current["total"])
         ],
     }
+    requirements.check_packet(s, packet, current)
+    return packet
 
 
-def _feedback(s, candidate, reply):
+def _feedback(s, candidate, reply, *, recipient=None):
     ledger = s.get("delivery", {})
     keys = {"schema", "iteration", "candidate", "at", "share_id", "items"}
     if (
@@ -180,11 +265,17 @@ def _feedback(s, candidate, reply):
     ticket = ledger.get("shares", {}).get(reply["share_id"])
     if not ticket or any(reply[k] != ticket["packet"][k] for k in ("iteration", "candidate", "at")):
         raise ValueError("找不到对应的客户验收单，请核对需求和版本。")
+    if ticket.get("recipient") != recipient:
+        raise ValueError("验收单收件人不匹配。在线验收单只能由指定客户在团队工作台回复。")
     if any(item["share_id"] == reply["share_id"] for item in ledger.get("feedback", [])):
         raise ValueError("此单的客户反馈已导入。")
     version = len(ledger.get("records", []))
     binding = _binding(s, candidate)
-    if ticket["binding"] != binding or ticket["version"] != version:
+    if (
+        ticket["binding"] != binding
+        or ticket["version"] != version
+        or ticket.get("require_customer", False) != ledger.get("require_customer", False)
+    ):
         raise ValueError("交付版本已变化，请重新导出验收单。")
     issued = {row["index"] for row in ticket["packet"]["items"]}
     rows = []
@@ -225,13 +316,15 @@ def _followup(root, reply):
         raise ValueError("没有需要返工的条目。")
     # Advisory draft only. No mutation, dispatch or impersonation of a signatory.
     return {
+        "acceptance": True,
+        "require_customer": s["delivery"].get("require_customer", False),
         "request": f"复核客户反馈 · {packet['title']}（{iteration}）",
         "criteria": [s["criteria"][row["index"] - 1] for row in changes],
         "feedback": [{"index": row["index"], "note": row["note"]} for row in changes],
     }
 
 
-def manage(root, action, data):
+def manage(root, action, data, *, recipient=None, preview=None):
     """Call with the project lock held for changes. Validate before one atomic write."""
     from . import iteration as it
 
@@ -258,18 +351,36 @@ def manage(root, action, data):
         row = _record(data, current, binding, s, now)
         s.setdefault("delivery", {}).setdefault("records", []).append(row)
     elif action == "enable":
-        s.setdefault("delivery", {})
+        required = data.get("require_customer", current["require_customer"])
+        if type(required) is not bool or (current["require_customer"] and not required):
+            raise ValueError("客户签回启用后不能关闭。")
+        ledger = s.setdefault("delivery", {})
+        if required:
+            ledger["require_customer"] = True
     elif action == "share":
         packet = _packet(s, p["candidate"], data, current)
         ledger = s["delivery"]
         ledger.setdefault("shares", {})[packet["share_id"]] = {
             "packet": packet,
+            "snapshot": p["snapshot"],
+            "require_customer": current["require_customer"],
             "binding": binding,
             "version": len(ledger["records"]),
             "time": now,
         }
+        if recipient is not None:
+            # These fields come from the authenticated session and bound preview,
+            # never from the caller-supplied JSON or the exported message.
+            if (
+                not isinstance(recipient, str)
+                or not recipient.strip()
+                or not isinstance(preview, dict)
+                or not preview
+            ):
+                raise ValueError("请先核对指定客户和体验版本。")
+            ledger["shares"][packet["share_id"]].update(recipient=recipient, preview=preview)
     elif action == "feedback":
-        _, rows = _feedback(s, p["candidate"], data.get("feedback"))
+        _, rows = _feedback(s, p["candidate"], data.get("feedback"), recipient=recipient)
         s["delivery"].setdefault("feedback", []).extend({**r, "time": now} for r in rows)
     else:
         raise ValueError("未知的交付操作。")

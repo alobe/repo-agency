@@ -16,6 +16,8 @@ from . import (
     memory,
     native,
     relay,
+    harness,
+    requirements,
     delivery,
     planner,
     project,
@@ -72,7 +74,9 @@ def revision(root):
             stamps.append(None)
     requests = [x["id"] for x in native.workers(root)]
     markers = activity.running(root)
-    return project.digest(project.encode([stamps, requests, markers, relay.waiting(root)]))
+    return project.digest(
+        project.encode([stamps, requests, markers, relay.waiting(root), harness.status(root)])
+    )
 
 
 def work_request(root, data, drafts=None):
@@ -123,6 +127,8 @@ def work_request(root, data, drafts=None):
             persist=False,
             workflow=data.get("workflow"),
             acceptance=acceptance,
+            require_customer=data.get("require_customer", False),
+            decisions=data.get("decisions"),
             attachments=batch,
             share_materials=data.get("share_materials", False),
         )
@@ -139,6 +145,8 @@ def work_request(root, data, drafts=None):
                     previous,
                     existing,
                     acceptance,
+                    data.get("require_customer", False),
+                    s.get("requirements"),
                     p["snapshot"],
                     p["head"],
                     p["policy"],
@@ -161,6 +169,8 @@ def work_request(root, data, drafts=None):
             return {"ok": True, "iteration": s["id"]}
         return {
             "preview": version,
+            "criteria": s["criteria"],
+            "acceptance": "delivery" in s,
             "workflow": s["workflow"],
             "tasks": s.get("tasks", []),
             "reviews": list(p["reviews"]),
@@ -211,6 +221,7 @@ def model(root, *, live=False):
     analysis = insight.analyze(root)
     return {
         "queue": queue,
+        "harness": harness.status(root) if live else None,
         "project": root.name,
         "receiver": relay.waiting(root) if live else None,
         "material_extensions": sorted(documents.SUPPORTED) if live else [],
@@ -252,6 +263,8 @@ def render(root, token=""):
         html = html.replace("__STUDIO_" + ext.upper() + "__", asset)
         compare = files("repo_agency").joinpath("compare." + ext).read_text(encoding="utf-8")
         html = html.replace("__COMPARE_" + ext.upper() + "__", compare)
+        req = files("repo_agency").joinpath("requirements." + ext).read_text(encoding="utf-8")
+        html = html.replace("__REQUIREMENTS_" + ext.upper() + "__", req)
         more = files("repo_agency").joinpath("delivery." + ext).read_text(encoding="utf-8")
         html = html.replace("__DELIVERY_" + ext.upper() + "__", more)
     payload = json.dumps(model(root, live=bool(token)), ensure_ascii=True).replace("<", r"\u003c")
@@ -276,6 +289,18 @@ def server(root, port):
 
     token = secrets.token_hex(32)
     drafts = materials.Drafts()
+    from threading import Lock, Thread
+
+    guard = Lock()
+
+    class LocalServer(ThreadingHTTPServer):
+        shared = None
+
+        def server_close(self):
+            if self.shared:
+                self.shared.shutdown()
+                self.shared.server_close()
+            super().server_close()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -371,6 +396,23 @@ def server(root, port):
                         200, project.encode(studio.web(root, self.domain(), data, drafts=drafts))
                     )
                 command = data["action"]
+                if command == "hub":
+                    from . import hub
+
+                    with guard:
+                        if not self.server.shared:
+                            self.server.shared = hub.server([root])
+                            Thread(target=self.server.shared.serve_forever, daemon=True).start()
+                        room = self.server.shared.hub
+                        with room.lock:
+                            return self.reply(200, project.encode({"url": room.invite("owner")}))
+                if command == "questions":
+                    key = data.get("materials")
+                    batch = drafts.take(key) if key else None
+                    items = requirements.suggest(
+                        data.get("request", ""), data.get("criteria", []), batch.files if batch else ()
+                    )
+                    return self.reply(200, project.encode({"suggestions": items}))
                 if command in ("preview", "create"):
                     return self.reply(200, project.encode(work_request(root, data, drafts)))
                 if command not in ("invite", "rate", "learn", "retire", "reopen", "finish"):
@@ -399,7 +441,7 @@ def server(root, port):
             except (TypeError, RecursionError, SystemExit, KeyError, ValueError, OSError) as exc:
                 self.reply(409, project.encode({"error": str(exc)[:300]}))
 
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd = LocalServer(("127.0.0.1", port), Handler)
     httpd.session_digest = project.digest(token.encode())
     httpd.address = "127.0.0.1:" + str(httpd.server_port)
     return httpd

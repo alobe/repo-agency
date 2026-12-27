@@ -16,7 +16,7 @@ jobs:
   test:
     name: Python ${{ matrix.python }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -31,7 +31,41 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
+      - name: Install delivery test dependencies
+        if: matrix.python == '3.12'
+        run: |
+          python -m pip install playwright==1.62.0
+          if ! command -v Xvfb >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb
+          fi
+          mkdir -p "$RUNNER_TEMP/outcome-browser"
+          if command -v google-chrome >/dev/null; then
+            chrome=$(command -v google-chrome)
+          else
+            python -m playwright install --with-deps chromium
+            chrome=$(python -c 'from playwright.sync_api import sync_playwright; pw = sync_playwright().start(); print(pw.chromium.executable_path); pw.stop()')
+          fi
+          ln -s "$chrome" "$RUNNER_TEMP/outcome-browser/chromium"
+          echo "$RUNNER_TEMP/outcome-browser" >> "$GITHUB_PATH"
+
+      - name: Verify the delivery journeys, counterexamples and complete test suite
+        if: matrix.python == '3.12'
+        run: |
+          python -B tools/outcomes.py --all-tests
+          python -B tools/outcomes.py --all-tests --verify-report
+
+      - name: Retain delivery evidence
+        if: always() && matrix.python == '3.12'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: delivery-outcomes
+          path: build/outcomes.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run standard-library tests
+        if: matrix.python != '3.12'
         run: python -B -m unittest discover -v
 
       - name: Build and smoke-test the standalone zipapp

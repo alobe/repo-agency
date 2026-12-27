@@ -7,6 +7,7 @@
     __DASHBOARD_CSS__
     __STUDIO_CSS__
     __COMPARE_CSS__
+    __REQUIREMENTS_CSS__
     __DELIVERY_CSS__
   </style>
   <aside>
@@ -121,7 +122,9 @@
     };
     const pages = { ...primaryPages, ...toolsPages };
     const zh = {
+      design: "设计复核",
       acceptance: "待验收",
+      customer: "待客户确认",
       preflight: "等待确认",
       approval: "等待签核",
       queued: "排队中",
@@ -209,7 +212,7 @@
       $("footer").textContent = "v" + data.version;
       if (!$("#mode").childElementCount)
         $("#mode").innerHTML = token
-          ? `<span id="sync" role="status"></span><button id="reload" title="重新扫描工作区文件">${icon("reload")}刷新</button>`
+          ? `<span id="sync" role="status"></span><button id="hubOpen">团队协作</button><button id="reload" title="重新扫描工作区文件">${icon("reload")}刷新</button>`
           : '<span class="status">离线快照</span>';
     }
 
@@ -376,6 +379,13 @@
           "查看依赖",
         ];
       }
+      if (state.phase === "design") return ["有设计标注等待复核，请进入团队工作台", "delivery", "查看验收"];
+      if (state.phase === "customer")
+        return [
+          state.delivery.same_version_rejected ? "客户退回，修改后请重新送验" : "等待客户确认本版本",
+          "delivery",
+          "验收与反馈",
+        ];
       if (state.phase === "acceptance") {
         const count = state.delivery.rows.filter((r) => r.status === "changes").length;
         return [
@@ -522,7 +532,7 @@
         state.request.length > 60 || /[。！？\n]/.test(state.request)
           ? panel("需求说明", `<p class="d-original">${html(state.request)}</p>`, link("check", "技术记录"))
           : "";
-      return `<button class="guide${warn ? " warn" : ""}" data-page="${page}"><span>${html(message)}</span><span>${action}${icon("more")}</span></button>
+      return `${Delivery.dispatchStatus()}<button class="guide${warn ? " warn" : ""}" data-page="${page}"><span>${html(message)}</span><span>${action}${icon("more")}</span></button>
         <div class="overview"><div>${panel("任务", '<div id="taskRows">' + tracker() + "</div>", filters)}</div>
         <div>${original}${materials}${criteria}${panel("最近动态", timeline(), link("check", "全部记录"))}</div></div>`;
     }
@@ -556,7 +566,7 @@
             primary("new", "新建需求", "plus")
           : canEdit && state.phase === "ready"
             ? primary("finish", "确认归档")
-            : canEdit && state.phase === "acceptance"
+            : canEdit && ["acceptance", "customer"].includes(state.phase)
               ? id === "delivery"
                 ? ""
                 : '<button class="primary" data-page="delivery">逐条验收</button>'
@@ -1097,6 +1107,15 @@
         $("#criteriaCount").textContent = count ? `${count} 条，每行一条` : "选填，每行一条";
       }
       criteria.oninput = countCriteria;
+      let timer;
+      const changed = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (request.isConnected) Delivery.questions();
+        }, 350);
+      };
+      request.addEventListener("input", changed);
+      criteria.addEventListener("input", changed);
       function render() {
         countCriteria();
         Delivery.questions();
@@ -1245,6 +1264,7 @@
      ? `<label for="existingBy">实际实现者</label><input id="existingBy" maxlength="120" value="${html(draft.existing.by)}"><label for="existingNote">已有成果与核查范围</label><textarea id="existingNote" rows="2" maxlength="1000" placeholder="相关改动、提交或交付说明">${html(draft.existing.note)}</textarea>`
      : `<label class="d-opt"><input type="checkbox" id="acceptance" ${draft.wantAcceptance ? "checked" : ""}>归档前逐条验收</label>`
  }
+ <label class="d-opt"><input type="checkbox" id="requireCustomer" ${draft.require_customer ? "checked" : ""}>归档前需客户确认</label>
  <details class="d-advanced" ${draft.paths?.length || (draft.workflow && draft.workflow !== "quick") ? "open" : ""}><summary>${draft.existing ? "相关文件" : "工作流与文件范围"}</summary><div class="plan-fields">
  <div ${draft.existing ? "hidden" : ""}>${studio.flowField(draft.workflow)}</div>
  <div><label for="paths">${draft.existing ? "需要检查的文件" : "可修改的代码文件"} <span class="sub">每行一个相对路径，留空自动推断</span></label>
@@ -1278,7 +1298,7 @@
         ${draft.existing ? line("实现者 · " + draft.existing.by, draft.existing.note) : `<h3 class="topic">开发任务 · ${html(x.workflow.name)}</h3>${rows || line(role(x.writer), "单人开发。可返回指定文件。", "", "code")}`}
         <h3 class="topic">独立评审</h3><p>${html(x.reviews.map(role).join("、"))}</p>
         ${x.risks.length ? `<details class="d-advanced"><summary>查看 ${x.risks.length} 项风险依据</summary>${x.risks.map((r) => line(role(r.role), r.acceptance + " · " + r.reason, "", "check")).join("")}</details>` : ""}
-        <h3 class="topic">${draft.acceptance ? "逐条验收" : "验收条件"}</h3>${draft.criteria.map((item, i) => line(item, x.acceptance_reviewers[i].map(role).join("、"))).join("") || "<p>按项目检查验证</p>"}
+        <h3 class="topic">${x.acceptance ? "逐条验收" : "验收条件"}${draft.require_customer ? " · 需客户确认" : ""}</h3>${x.criteria.map((item, i) => line(item, x.acceptance_reviewers[i].map(role).join("、"))).join("") || "<p>按项目检查验证</p>"}
         <p class="d-help">${draft.existing ? "按填写的实现者登记当前版本，不派发开发任务。" : "创建后需交给编程助手接手。"}${draft.share_materials ? "已授权分享资料摘录。" : ""}</p>`,
         '<button id="back">返回修改</button>' + primary("create", "确认创建"),
       );
@@ -1372,7 +1392,7 @@
       if (focus && !before.isConnected && !$("dialog").open) $(focus)?.focus({ preventScroll: true });
     }
     function requestFields() {
-      const { answers, initialCriteria, wantAcceptance, ...fields } = draft;
+      const { answers, followup, initialCriteria, wantAcceptance, ...fields } = draft;
       return fields;
     }
     let generation = 0;
@@ -1384,13 +1404,17 @@
       $("#feedback").textContent = "";
       try {
         if (b.id === "preview") {
-          const answers = Delivery.answers();
+          const decisions = await Delivery.decisions();
           const initialCriteria = lines("#criteria");
-          const criteria = [...new Set([...initialCriteria, ...answers.map((x) => x.answer)])];
-          const wantAcceptance = !!$("#acceptance")?.checked || !!draft.existing;
-          if (wantAcceptance && !criteria.length) throw Error("逐条验收至少需要一条验收条件。");
+          const criteria = initialCriteria;
+          const wantAcceptance =
+            !!$("#acceptance")?.checked || !!draft.existing || $("#requireCustomer").checked;
+          if (wantAcceptance && !criteria.length && !decisions.length)
+            throw Error("逐条验收至少需要一条验收条件。");
           draft = {
-            answers,
+            decisions,
+            followup: draft.followup,
+            require_customer: $("#requireCustomer").checked,
             initialCriteria,
             wantAcceptance,
             acceptance: wantAcceptance,
@@ -1521,6 +1545,21 @@
     document.addEventListener("click", (ev) => {
       const b = ev.target.closest("button");
       if (!b || saving) return;
+      if (b.id === "hubOpen") {
+        const win = window.open("about:blank", "_blank");
+        api("/manage", { action: "hub" })
+          .then((x) => {
+            if (win) {
+              win.opener = null;
+              win.location.replace(x.url);
+            } else location.assign(x.url);
+          })
+          .catch((e) => {
+            win?.close();
+            toast(e.message);
+          });
+        return;
+      }
       if (b.dataset.deliver) {
         Delivery.controls(b.dataset.deliver);
         return;
@@ -1598,6 +1637,7 @@
       }
     });
     __COMPARE_JS__;
+    __REQUIREMENTS_JS__;
     __DELIVERY_JS__;
     __STUDIO_JS__;
     window.onhashchange = () => {

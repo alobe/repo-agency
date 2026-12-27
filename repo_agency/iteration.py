@@ -9,6 +9,7 @@ from . import (
     __version__,
     agents,
     delivery,
+    requirements,
     evidence,
     expertise,
     materials,
@@ -69,17 +70,32 @@ def context(root):
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
+def schema(s):
+    if (
+        s.get("design")
+        or s.get("requirements")
+        or s.get("delivery", {}).get("require_customer")
+        or s.get("team_request")
+        or s.get("preview")
+        or any(t.get("recipient") for t in s.get("delivery", {}).get("shares", {}).values())
+    ):
+        return 3
+    return 2 if "delivery" in s or s.get("existing") else 1
+
+
 def load(root):
     if not safe(root, ACTIVE).is_file():
         raise ValueError("没有当前迭代。请先执行 start。")
     s = read(root, ACTIVE)
     # Older coordinators must not treat a delivery ledger as an ordinary iteration.
-    if s.get("schema") != (2 if "delivery" in s or s.get("existing") else 1):
+    if s.get("schema") != schema(s):
         raise ValueError("不兼容的迭代版本。")
     return s
 
 
 def save(root, state):
+    if schema(state) == 3:
+        state["schema"] = 3
     write(root, ACTIVE, encode(state))
 
 
@@ -95,6 +111,8 @@ def start(
     attachments=None,
     share_materials=False,
     acceptance=False,
+    require_customer=False,
+    decisions=None,
 ):
     if safe(root, ACTIVE).exists():
         old = load(root)
@@ -116,13 +134,22 @@ def start(
         "paths": sorted(set(paths) | set(base["dirty"])),
         "events": [],
     }
+    if type(require_customer) is not bool:
+        raise ValueError("请核对客户确认设置。")
+    effective, contract = requirements.resolve(
+        state["request"], state["criteria"], decisions, attachments.files if attachments else ()
+    )
+    if contract:
+        state["requirements"] = contract
+        state["criteria"] = effective
     if type(acceptance) is not bool:
         raise ValueError("逐条验收开关应为布尔值。")
-    if acceptance:
+    if acceptance or require_customer or contract.get("specs"):
         if not state["criteria"]:
             raise ValueError("请先在需求中明确验收条件。")
         state["schema"] = 2
-        state["delivery"] = {}
+        state["delivery"] = {"require_customer": True} if require_customer else {}
+    state["schema"] = schema(state)
     cfg = config(root)
     if attachments:
         attachments.attach(state, share_materials)
@@ -243,6 +270,7 @@ def _candidate(s, p):
                 p["reviews"],
                 p["sources"],
                 s["criteria"],
+                s.get("requirements"),
                 s["request"],
                 s.get("tasks", []),
                 s.get("generation", 0),
@@ -290,15 +318,21 @@ def overview(s, p):
         phase = "verify"
     else:
         phase = "ready"
-    acceptance = delivery.summary(s, current, phase == "ready")
+    pending_design = [x for x in s.get("design", []) if x.get("review", {}).get("candidate") != current]
+    if phase == "ready" and pending_design:
+        phase = "design"
+    acceptance = delivery.summary(s, current, phase == "ready", snapshot=p["snapshot"])
     if phase == "ready" and acceptance["enabled"] and acceptance["passed"] != acceptance["total"]:
         phase = "acceptance"
+    if phase == "ready" and acceptance.get("require_customer") and not acceptance.get("customer_approved"):
+        phase = "customer"
     workflow = flows.status(s, p, phase == "ready")
     if workflow["gate"]:
         phase = workflow["gate"]["phase"]
     return {
         "workflow": workflow,
         "delivery": acceptance,
+        "design_pending": len(pending_design),
         "existing": bool(s.get("existing")),
         "iteration": s["id"],
         "request": s["request"],
@@ -372,6 +406,7 @@ def brief(root, s, p, task):
         "paths": materials.writable(s, s["paths"], inferred=True),
         "changed_since_start": p["changed"],
         "acceptance": s["criteria"],
+        "specs": s.get("requirements", {}).get("specs", []),
         "acceptance_reviewers": p["acceptance_reviewers"],
         "requirements": requirements,
         "role_acceptance": agents.profile(root, rid)["acceptance"],
@@ -464,7 +499,7 @@ def verify(root, s, name, command, timeout, replace=False):
     save(root, s)  # Fail closed if the test process or the runner is interrupted.
     try:
         with activity.tracking(root, s["id"], label, "verify", False, timeout):
-            evidence.check(command, root, timeout, event)
+            requirements.verify(command, root, timeout, event, s)
     except subprocess.TimeoutExpired:
         event["note"] = "timeout"
     after = plan(root, s)
@@ -540,6 +575,10 @@ def close(root, s, p, reason=None):
     editable(s)
     if reason is None:
         phase = overview(s, p)["phase"]
+        if phase == "design":
+            raise ValueError("请先在团队工作台复核本版本的设计标注。")
+        if phase == "customer":
+            raise ValueError("尚未收到当前版本的完整客户确认。")
         if phase == "acceptance":
             raise ValueError("请先完成逐条验收，核对实际结果、依据和客户退回项。")
         if phase != "ready":

@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Repo Agency · 从需求到验收的本地研发工作台</title>
+    <title>Repo Agency · 从需求到客户确认的团队研发工作台</title>
     <meta
       name="description"
-      content="在浏览器整理需求单，交给本地的 AI 编程团队开发。按每条验收条件核对实测结果，向客户发送离线验收单。"
+      content="产品确定规则，编程助手在项目里执行。测试核对实测值，客户打开指定版本体验并签回。开源，支持自托管。"
     />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
@@ -32,12 +32,12 @@
         </svg>
       </button>
       <nav id="sections" aria-label="Navigation">
+        <a href="#team" data-en="Team workspace">团队协作</a>
         <a href="#intake" data-en="Request brief">整理需求</a>
         <a href="#playground" data-en="Playground">预览分工</a>
         <a href="#roles" data-en="Custom roles">自定义角色</a>
 
         <a href="#start" data-en="Get started">打开工作台</a>
-        <a href="#faq" data-en="FAQ">常见问题</a>
       </nav>
       <div class="tools">
         <button id="lang" aria-label="Switch to English">EN</button>
@@ -57,24 +57,24 @@
       <div class="wrap hero">
         <div class="lead">
           <h1>
-            <span data-en="Build with agents.">让 AI 协作开发</span><br /><span
-              data-en="Verify each result."
-              >按需求逐条验收</span
+            <span data-en="From a brief">从需求确认</span><br /><span data-en="to client sign-off"
+              >到客户验收</span
             >
           </h1>
           <p
-            data-en="Write a brief, develop in your repository with Codex, Claude Code or DeepSeek Harness, and check the results with your client."
+            data-en="Product resolves open questions. Codex, Claude Code or DeepSeek Harness works in your repository. QA checks each result and clients try the version you share."
           >
-            产品写清需求，开发用 Codex、Claude Code 或 DeepSeek Harness
-            在本地实现。测试逐项核对，客户用离线验收单反馈。
+            产品确认规则，Codex、Claude Code 或 DeepSeek Harness
+            在项目里开发。测试逐项核对，客户打开指定版本体验并确认。
           </p>
           <div class="buttons">
-            <a class="btn primary" href="#intake" data-en="Write a brief">整理需求单</a>
-            <a class="btn" href="#start" data-en="Get the workbench">打开工作台</a>
+            <a class="btn primary" href="#start" data-en="Download">下载工作台</a>
+            <a class="btn" href="#intake" data-en="Write a brief">整理需求单</a>
           </div>
           <div class="facts">
-            <a href="https://github.com/alobe/repo-agency/releases/latest">v2.5.0</a>
-            <span data-en="Open source · Local execution">开源 · 本地运行</span>
+            <a href="https://github.com/alobe/repo-agency/releases/latest">v3.0.0</a>
+            <span data-en="Open source · Self-hosted">开源 · 自托管</span>
+            <a href="#team" class="textlink" data-en="Join a team">加入团队</a>
           </div>
         </div>
         <section id="demo" aria-labelledby="demo-title">
@@ -104,6 +104,72 @@
           </div>
         </section>
       </div>
+      <section id="team" aria-labelledby="team-title">
+        <div class="wrap split">
+          <div>
+            <h2 id="team-title" data-en="Join your project">加入项目</h2>
+            <p
+              data-en="Open the one-time link from your project lead in a browser. Keep the invitation private. No account or download on this site."
+            >
+              直接在浏览器打开负责人发给你的一次性链接。无需在官网注册或下载。请勿转发邀请。
+            </p>
+            <h3 data-en="Hosting the project?">我是项目负责人</h3>
+            <p
+              data-en="Open a project in the desktop launcher, then choose Team. Invite each person to a role. For other devices, configure a reachable HTTPS address first."
+            >
+              在桌面选择器打开项目，点「团队协作」，按职责邀请成员。默认仅限本机，跨设备请先配置团队可访问的
+              HTTPS 地址。
+            </p>
+            <a
+              class="textlink"
+              href="https://github.com/alobe/repo-agency/blob/main/docs/hub.md"
+              data-en="Host a workspace and invite members"
+              >配置工作台与发送邀请</a
+            >
+          </div>
+          <div class="team-guide">
+            <h3 data-en="A subscription upgrade, step by step">以订阅升级为例</h3>
+            <details>
+              <summary data-en="Product · Resolve the billing date">产品 · 确认计费起点</summary>
+              <p
+                data-en="For a 90 yuan monthly difference in June, an upgrade on June 21 costs either 30 yuan that day or 27 yuan from the next day. Pick a rule before development. Changing it requires a new review."
+              >
+                六月的月差价为 90 元。21 日升级，当天起算补 30 元，次日起算补 27
+                元。两条规则冲突时先选一条，改选后需重新核对版本。
+              </p>
+            </details>
+            <details>
+              <summary data-en="Development · Review scope and run locally">
+                开发 · 核对改动范围并执行
+              </summary>
+              <p
+                data-en="Check the plan and authorize a local runner to work on the selected version. Writing files and running project checks require separate permissions."
+              >
+                确认计划，使用项目所在电脑上已授权的执行器处理当前版本。写入文件和运行项目检查分别授权。
+              </p>
+            </details>
+            <details>
+              <summary data-en="QA and design · Check the actual build">
+                测试与设计 · 核对实测与界面
+              </summary>
+              <p
+                data-en="Compare the check output with the chosen price. A 27 yuan result fails a 30 yuan expectation. Compare screenshots and mark visual issues for review."
+              >
+                按决议检查实测值。选了当天起算，实测 27
+                元不能登记为通过。设计人员可以对照截图、标出差异，修改后复核。
+              </p>
+            </details>
+            <details>
+              <summary data-en="Client · Try the shared version and reply">客户 · 体验版本并签回</summary>
+              <p
+                data-en="Open the preview your lead selected. Confirm each item or request changes. The team sees your reply. When sign-off is required, rejected work needs a new version and fresh approval."
+              >
+                打开负责人指定的预览，逐条确认或退回。团队可直接看到结果。要求客户签回时，退回项须修改后重新送验，待新版确认才能归档。
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
       <section id="intake" class="wrap" aria-labelledby="intake-title">
         <h2 id="intake-title" data-en="Write a request brief">整理需求单</h2>
         <p
@@ -132,9 +198,9 @@
             <p
               class="tip"
               id="intake-hint"
-              data-en="Uses headings, lists and questions. Review suggestions or edit directly. Never paste secrets."
+              data-en="Looks for headings, questions and billing examples in chat. Check the suggestions and remove sensitive data."
             >
-              按标题、清单和问句提取。请核对结果，也可直接填表。不要粘贴敏感信息。
+              可提取标题、清单、问句和部分计费示例。请核对结果，去掉敏感信息。
             </p>
             <p id="intake-result" role="status"></p>
           </div>
@@ -166,9 +232,9 @@
             </div>
             <p
               class="tip"
-              data-en="Pass the file to your developer. Drop it into a new request in the local workbench to review the suggested goal and criteria."
+              data-en="Add this file to a request in your team workspace or import it in the local workbench. Confirm the goal and checks there."
             >
-              把文件交给开发者，在本机工作台「新建需求」中拖入文件，核对目标和验收条件。
+              下载后在团队工作台添加为需求资料，或在本机选择「导入需求单」，核对目标和验收条件。
             </p>
           </div>
         </div>
@@ -335,26 +401,62 @@
       <section id="start" aria-labelledby="start-title">
         <div class="wrap split">
           <div>
-            <h2 id="start-title" data-en="Open the local workbench">打开本机工作台</h2>
+            <h2 id="start-title" data-en="Get the desktop app">下载桌面工作台</h2>
             <p
-              data-en="Download and unzip the desktop launcher. Pick a project folder to initialize the workbench. Requires Python 3.10+ with Tk."
+              data-en="Unzip the whole package and open the file listed below. Python is included. You need a graphical desktop and a browser. Set up Git and your coding tools for development."
             >
-              解压桌面启动包，打开项目选择器，选择项目文件夹即可初始化。需要 Python 3.10+ 和 Tk。
+              完整解压后打开对应文件。已包含 Python，需要图形桌面和浏览器。开发时请另行准备 Git 和编程工具。
             </p>
-            <div class="buttons desktop-start">
+            <div class="release-files">
               <a
-                class="btn primary"
-                href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency-desktop.zip"
-                data-en="Get the launcher"
-                >下载桌面启动包</a
+                href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency-windows-x64.zip"
+                ><strong>Windows x64</strong><span>Repo Agency.cmd</span></a
+              >
+              <a
+                href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency-macos-arm64.zip"
+                ><strong data-en="macOS · Apple silicon">macOS · Apple 芯片</strong
+                ><span>Repo Agency.command</span></a
+              >
+              <a
+                href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency-macos-x64.zip"
+                ><strong>macOS · Intel</strong><span>Repo Agency.command</span></a
+              >
+              <a
+                href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency-linux-x64.zip"
+                ><strong>Linux x64 · glibc</strong><span>repo-agency.sh</span></a
+              >
+            </div>
+            <div class="facts">
+              <a
+                class="textlink"
+                href="https://github.com/alobe/repo-agency/blob/main/docs/portable.md"
+                data-en="Installation guide"
+                >解压与启动指南</a
               >
               <a
                 class="textlink"
-                href="https://github.com/alobe/repo-agency/blob/main/docs/desktop.md"
-                data-en="Setup guide"
-                >启动指南</a
+                href="https://github.com/alobe/repo-agency/releases/latest/download/SHA256SUMS.txt"
+                data-en="Checksums"
+                >校验清单</a
               >
             </div>
+            <details class="terminal-option">
+              <summary data-en="Already have Python 3.10+ and Tk?">已经安装 Python 3.10+ 和 Tk</summary>
+              <div class="facts desktop-start">
+                <a
+                  class="textlink"
+                  href="https://github.com/alobe/repo-agency/releases/latest/download/repo-agency-desktop.zip"
+                  data-en="Lightweight launcher"
+                  >下载轻量启动包</a
+                >
+                <a
+                  class="textlink"
+                  href="https://github.com/alobe/repo-agency/blob/main/docs/desktop.md"
+                  data-en="Setup guide"
+                  >启动指南</a
+                >
+              </div>
+            </details>
             <h3 data-en="Or start in chat">也可从聊天开始</h3>
             <p
               data-en="Open your project and paste the setup message into your coding tool. It installs the skill once and opens the local workbench. Requires Python 3.10+."
@@ -369,10 +471,10 @@
               <summary data-en="Read the setup message">查看安装消息</summary>
               <p
                 id="install-message"
-                data-en='In this project, install Repo Agency v2.5.0. Download repo-agency.pyz and SHA256SUMS.txt from https://github.com/alobe/repo-agency/releases/download/v2.5.0/ into a temporary directory. Require one exact filename match and verify the SHA-256 before running anything. Stop on any failure. In the project root, run python3 -I -S "/full/path/repo-agency.pyz" skill install --host HOST --launch. Use codex for Codex, claude for Claude Code or dsh for DeepSeek Harness. On Windows use py -3. Add --no-open for remote sessions. Install for this tool only, skip upgrades and return the actual URL.'
+                data-en='In this project, install Repo Agency v3.0.0. Download repo-agency.pyz and SHA256SUMS.txt from https://github.com/alobe/repo-agency/releases/download/v3.0.0/ into a temporary directory. Require one exact filename match and verify the SHA-256 before running anything. Stop on any failure. In the project root, run python3 -I -S "/full/path/repo-agency.pyz" skill install --host HOST --launch. Use codex for Codex, claude for Claude Code or dsh for DeepSeek Harness. On Windows use py -3. Add --no-open for remote sessions. Install for this tool only, skip upgrades and return the actual URL.'
               >
-                在当前项目安装 Repo Agency v2.5.0。从
-                https://github.com/alobe/repo-agency/releases/download/v2.5.0/ 下载 repo-agency.pyz 和
+                在当前项目安装 Repo Agency v3.0.0。从
+                https://github.com/alobe/repo-agency/releases/download/v3.0.0/ 下载 repo-agency.pyz 和
                 SHA256SUMS.txt 到独立临时目录。按文件名精确核对唯一一条
                 SHA-256，失败就停止。校验通过后，在项目根目录执行 python3 -I -S "&lt;repo-agency.pyz
                 绝对路径&gt;" skill install --host &lt;当前宿主&gt; --launch。Codex 用 codex，Claude Code 用
@@ -474,11 +576,17 @@
           <details>
             <summary data-en="How do clients review the work?">客户怎样验收？</summary>
             <p
-              data-en="QA records each result and its evidence. Choose and redact the client-facing text, then send the offline HTML acceptance sheet. Import their JSON feedback into your workbench. Clients need no repository access."
+              data-en="Open the private invitation sent by the lead. Try their shared preview, then confirm each item or send a reason for returning it. The local workbench also supports offline HTML forms with JSON replies."
             >
-              测试人员逐条记录结果和依据。自选对外文字并脱敏，导出离线 HTML
-              验收单发给客户。客户无需访问代码仓库，反馈的 JSON 文件可导回工作台。
+              通过负责人发来的邀请打开工作台，体验共享的版本，逐项确认或说明退回原因。本机工作台还支持离线
+              HTML 验收单和 JSON 回执。
             </p>
+            <a
+              class="textlink"
+              href="https://github.com/alobe/repo-agency/blob/main/docs/customer-signoff.md"
+              data-en="Feedback and approval rules"
+              >查看反馈与签回规则</a
+            >
           </details>
           <details>
             <summary data-en="Can I verify work that’s already done?">已经开发完了，能直接验收吗？</summary>
@@ -531,10 +639,10 @@
           <details>
             <summary data-en="Who can see my code?">代码会发到哪里？</summary>
             <p
-              data-en="The workbench runs on 127.0.0.1. This site receives no code. Your coding tool may send context to its provider. Worktrees only isolate files. Use trusted tools."
+              data-en="This website never receives your code. Workspaces default to localhost. For shared access, configure HTTPS and invite only trusted members. Your coding tools may send context to their providers."
             >
-              工作台只监听本机
-              127.0.0.1。官网不接收代码。编程工具可能向服务商发送上下文。工作树只隔离文件，请使用可信工具。
+              官网不接收代码。工作台默认仅本机可访问。提供跨设备访问时，请配置
+              HTTPS，只邀请可信成员。编程工具可能向服务商发送上下文。
             </p>
           </details>
           <details>
@@ -551,6 +659,7 @@
     </main>
     <footer class="wrap">
       <a class="brand" href="#home"><img width="30" height="30" src="./mark.svg" alt="" />Repo Agency</a>
+      <a href="#faq" data-en="FAQ">常见问题</a>
       <a href="https://github.com/alobe/repo-agency/blob/main/docs/comparison.md" data-en="Comparison"
         >工具对比</a
       >

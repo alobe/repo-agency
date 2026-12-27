@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>订阅升级试算</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#211f2d;font:15px/1.6 system-ui,sans-serif}
+main{max-width:510px;padding:clamp(16px,5vw,32px);margin:auto}
+header,article,section,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{font-size:13px;color:#676377}
+h1{font-size:24px;margin:20px 0}
+select{font:inherit;color:inherit;padding:6px 12px;border-radius:7px;background:#fff;border:1px solid #cecbd8}
+select:focus-visible{outline:2px solid #6945c8;outline-offset:3px}
+article{padding:13px 0;border-bottom:1px solid #ecebf1}
+section{background:#f4f1fd;color:#533497;padding:12px 16px;border-radius:10px;margin:20px 0}
+strong{font-size:27px;letter-spacing:-.5px}footer{font-size:13px;color:#58536b}
+</style>
+<main>
+<header><span>本月账单 · 6 月</span><span>当天起算</span></header>
+<h1>订阅升级试算</h1>
+<article>
+<label for="day">升级日期</label>
+<select id="day"><option value="1">6 月 1 日</option><option value="2">6 月 2 日</option><option value="3">6 月 3 日</option><option value="4">6 月 4 日</option><option value="5">6 月 5 日</option><option value="6">6 月 6 日</option><option value="7">6 月 7 日</option><option value="8">6 月 8 日</option><option value="9">6 月 9 日</option><option value="10">6 月 10 日</option><option value="11">6 月 11 日</option><option value="12">6 月 12 日</option><option value="13">6 月 13 日</option><option value="14">6 月 14 日</option><option value="15">6 月 15 日</option><option value="16">6 月 16 日</option><option value="17">6 月 17 日</option><option value="18">6 月 18 日</option><option value="19">6 月 19 日</option><option value="20">6 月 20 日</option><option value="21" selected>6 月 21 日</option><option value="22">6 月 22 日</option><option value="23">6 月 23 日</option><option value="24">6 月 24 日</option><option value="25">6 月 25 日</option><option value="26">6 月 26 日</option><option value="27">6 月 27 日</option><option value="28">6 月 28 日</option><option value="29">6 月 29 日</option><option value="30">6 月 30 日</option></select>
+</article>
+<article><span>每月差价</span><b>90 元</b></article>
+<article><span>每日差价</span><b>3 元</b></article>
+<article><span>本月计费天数</span><b id="days">10 天</b></article>
+<section aria-live="polite"><span>本次应补</span><strong id="due">30 元</strong></section>
+<footer>6 月 30 日升级需补 3 元。试算不会扣款。</footer>
+</main>
+<script>
+(()=>{
+const values=[{"day":1,"days":30,"due":90},{"day":2,"days":29,"due":87},{"day":3,"days":28,"due":84},{"day":4,"days":27,"due":81},{"day":5,"days":26,"due":78},{"day":6,"days":25,"due":75},{"day":7,"days":24,"due":72},{"day":8,"days":23,"due":69},{"day":9,"days":22,"due":66},{"day":10,"days":21,"due":63},{"day":11,"days":20,"due":60},{"day":12,"days":19,"due":57},{"day":13,"days":18,"due":54},{"day":14,"days":17,"due":51},{"day":15,"days":16,"due":48},{"day":16,"days":15,"due":45},{"day":17,"days":14,"due":42},{"day":18,"days":13,"due":39},{"day":19,"days":12,"due":36},{"day":20,"days":11,"due":33},{"day":21,"days":10,"due":30},{"day":22,"days":9,"due":27},{"day":23,"days":8,"due":24},{"day":24,"days":7,"due":21},{"day":25,"days":6,"due":18},{"day":26,"days":5,"due":15},{"day":27,"days":4,"due":12},{"day":28,"days":3,"due":9},{"day":29,"days":2,"due":6},{"day":30,"days":1,"due":3}];
+const day=document.getElementById('day');
+day.addEventListener('change',()=>{
+  const result=values[day.selectedIndex];
+  document.getElementById('days').textContent=result.days+' 天';
+  document.getElementById('due').textContent=result.due+' 元';
+});
+})();
+</script>
+</html>

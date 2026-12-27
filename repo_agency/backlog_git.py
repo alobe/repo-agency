@@ -249,7 +249,12 @@ def launch(root, item, files, settings, *, transplant=None, attachments=None):
         project.write(path, name, value)
     if snapshot.capture(path)["dirty"] or identity(root) != (item["target"], item["base"]):
         raise ValueError("创建期间项目代码发生变化，请检查保留的工作树。")
-    opts = {"workflow": item["workflow"]} if item.get("workflow") else {}
+    opts = {
+        "workflow": item.get("workflow") or None,
+        "acceptance": item.get("acceptance", False),
+        "require_customer": item.get("require_customer", False),
+        "decisions": item.get("decisions"),
+    }
     with project.lock(path):
         if attachments:
             opts.update(attachments=attachments, share_materials=item["share_materials"])
@@ -300,7 +305,10 @@ def _accepted(root, item, path):
         or s.get("materials", []) != item.get("materials", [])
         or s.get("share_materials", False) != item.get("share_materials", False)
         or s.get("targets") != item["paths"]
-        or s["criteria"] != item["criteria"]
+        or s.get("requirements", {}).get("original", s["criteria"]) != item["criteria"]
+        or (item.get("acceptance") and "delivery" not in s)
+        or (item.get("require_customer") and not s.get("delivery", {}).get("require_customer"))
+        or s.get("requirements", {}).get("decisions", []) != item.get("decisions", [])
         or s["workflow"]["id"] != (item.get("workflow") or "quick")
     ):
         raise ValueError("需求或基线不匹配。")

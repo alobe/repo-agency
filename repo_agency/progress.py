@@ -3,6 +3,7 @@
 from . import activity, iteration, native, project
 
 _PHASES = {
+    "design": "设计复核",
     "idle": "尚未开始",
     "build": "实现中",
     "preflight": "开发前确认",
@@ -10,6 +11,7 @@ _PHASES = {
     "review": "独立评审",
     "verify": "验证中",
     "acceptance": "逐条验收",
+    "customer": "等待客户确认",
     "ready": "可归档",
     "finished": "已完成",
     "abandoned": "已中止",
@@ -57,6 +59,12 @@ def _guidance(info, workers, running):
         return blockers + [
             info["workflow"]["gate"]["name"]
         ], "用 workflow brief 获取要求，核对证据后用 workflow approve 确认。"
+    if phase == "design":
+        return blockers + ["待设计复核"], "请在团队工作台复核新版的界面标注。"
+    if phase == "customer":
+        if info["delivery"].get("same_version_rejected"):
+            return blockers + ["客户已退回本版本"], "修改代码、独立评审并重验，再发送新版。"
+        return blockers + ["等待客户确认"], "在验收与反馈中发送结果，核对客户回执。"
     if phase == "acceptance":
         returned = [str(row["index"]) for row in info["delivery"]["rows"] if row["status"] == "changes"]
         if returned:

@@ -6,6 +6,14 @@
 
 在「需求池」新建或编辑排队中的需求，可以直接添加[需求资料](materials.md)。正在进行一项迭代时，让聊天助手用 `workbench --source` 打开另一份需求，会先进入需求池草稿。分配工作树前会检查已保存的资料，工作树使用自己的本机副本。只有业务变更会进入交付分支。
 
+## 先核对交付条件
+
+在草稿中核对每个问题的来源，填写决定，或把未决问题留到启动前处理。冲突未解决时无法分配分支和工作树。金额要求、冲突选项与证据格式见[需求决议与实测](requirements.md)。
+
+- 勾选「归档前逐条验收」要求测试人员逐条核对。再勾选「归档前需客户确认」会要求[客户签回](customer-signoff.md)。只选后者也会开启逐条验收。保存后，编辑需求不能撤掉这些要求。
+- 从历史退回意见转入需求池时，保留需返工的条件和逐条验收要求，核对原话后再补充修改范围。启动后的工作树和刷新基线后的新工作树都保留验收要求与产品决议。新版本必须重新验收，旧版通过记录和客户签回不会移植。
+- 命令行及标准 JSON 可用 `acceptance`、`require_customer` 两个布尔字段和 `decisions` 决议列表。未传开关的旧记录默认不要求客户签回。引入新字段的需求池需使用新版程序读写。
+
 ## 从两条需求开始
 
 以下命令在已安装 Repo Agency 的项目根目录运行。示例分别修改两个模块，实际使用时替换成项目的相对文件路径。
@@ -53,7 +61,11 @@ python3 .agency/agency.pyz backlog list
 {
   "source": "json",
   "items": [
-    {"id":"BILL-42","request":"重复记录只计一次","paths":["billing.py"],"priority":2},
+    {
+      "id":"BILL-42", "request":"重复记录只计一次", "paths":["billing.py"], "priority":2,
+      "criteria":["同一订单重复推送时仍只产生一条扣款记录"],
+      "acceptance":true, "require_customer":true
+    },
     {"id":"AUTH-9","request":"检查跨租户访问","workflow":"quality"}
   ]
 }
@@ -68,7 +80,7 @@ python3 .agency/agency.pyz backlog import --file requests.json
 | `github` | GitHub Issues 数组 | `id` 或 `number` 与 `title`，跳过带 `pull_request` 的条目 |
 | `jira` | 搜索结果的 `{"issues":[…]}` 或数组 | `key` 和 `fields.summary` |
 | `feishu` | 多维表格 `{"data":{"items":[…]}}` 或数组 | `record_id` 或 `id`，字段取「需求」「标题」或 `title`，支持文本片段数组 |
-| `json` | 对象数组 | `request` 或 `title`，可指定 `id`、`paths`、`criteria`、`priority`、`workflow` |
+| `json` | 对象数组 | `request` 或 `title`，可指定 `id`、`paths`、`criteria`、`priority`、`workflow`、`decisions`、`acceptance`、`require_customer` |
 
 每批最多 100 条，解析后不超过 2 MB。按来源和外部 ID 去重，不覆盖已有需求。标准 JSON 省略 ID 时按允许字段的内容去重。跨仓库复用相同编号时请采用带仓库前缀的标准 JSON ID。外部标题只作为待办文本，不执行其中的指令。核对来源和修改范围后再启动。
 

@@ -45,6 +45,11 @@ def bundle():
                 "customer.html",
                 "compare.js",
                 "compare.css",
+                "hub.html",
+                "hub.js",
+                "hub.css",
+                "requirements.js",
+                "requirements.css",
                 "delivery.js",
                 "delivery.css",
             }:

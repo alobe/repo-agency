@@ -142,19 +142,19 @@ def _unittest(command):
     return False
 
 
-def check(command, root, timeout, event):
+def check(command, root, timeout, event, *, env=None):
     """Keep exit status for all checks. Guard unittest's successful all-skipped case."""
     from .runtimes import run_process
 
     if not _unittest(command):
-        event["exit"] = run_process(command, root, timeout)
+        event["exit"] = run_process(command, root, timeout, **({"env": env} if env is not None else {}))
         return
 
     # Keep stderr available to the caller without storing logs in project state.
     # A file avoids waiting on pipes held open by descendants after a timeout.
     with tempfile.TemporaryFile() as output:
         try:
-            event["exit"] = run_process(command, root, timeout, stderr=output)
+            event["exit"] = run_process(command, root, timeout, stderr=output, env=env)
         finally:
             output.seek(0)
             tail = b""

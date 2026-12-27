@@ -132,7 +132,7 @@ class DesktopTests(unittest.TestCase):
     def test_block_downgrade_running_server_and_modified_files(self):
         project.install(self.root, [])
         with patch.object(launcher, "_browse") as browser:
-            for version in ("2.10.0", "9999.0.0", "unknown", None):
+            for version in ("3.10.0", "9999.0.0", "unknown", None):
                 self._version(version)
                 with self.assertRaises(ValueError):
                     desktop.manage(self.home, self.root, "open", upgrade_from=version)
@@ -167,6 +167,17 @@ class DesktopTests(unittest.TestCase):
                 if os.name == "posix":
                     subprocess.run(["sh", "-n"], input=bundle.read(member), check=True)
             app = bundle.extract("Repo Agency/repo-agency.pyz", self.home)
+            self.assertIn("examples/subscription", bundle.read("Repo Agency/README.txt").decode())
+            for entry in bundle.namelist():
+                if entry.startswith("Repo Agency/examples/subscription/"):
+                    bundle.extract(entry, self.home)
+        sample = Path(app).parent / "examples/subscription"
+        self.assertEqual(desktop.target(sample), (sample.resolve(), True))
+        subprocess.run(
+            [sys.executable, "-E", "-S", "-B", "-X", "utf8", "verify.py"], cwd=sample, check=True
+        )
+        self.assertTrue((sample / "需求单.md").is_file())
+        self.assertTrue((sample / "报价表.csv").is_file())
         result = subprocess.check_output([sys.executable, "-I", "-S", app, "--help"])
         self.assertIn(b"desktop", result)
         self.assertEqual(list(self.root.iterdir()), [])

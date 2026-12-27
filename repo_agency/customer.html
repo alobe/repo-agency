@@ -151,7 +151,9 @@
   <main>
     <header><b>交付验收单</b><span id="version"></span></header>
     <h1 id="title"></h1>
-    <p id="help">逐条核对结果，再把下载的反馈文件发回交付方。此页离线使用，关闭后不会保留填写内容。</p>
+    <p id="help">
+      本单只列明交付方选择的条件与结果。请核对对应版本，逐项确认或退回，再将反馈文件发回交付方。关闭页面后不会保留填写内容。
+    </p>
     <noscript>请用启用 JavaScript 的浏览器打开此文件。</noscript>
     <section id="items" aria-label="本次交付"></section>
     <footer><span id="count" role="status"></span><button id="save">下载反馈文件</button></footer>
@@ -179,8 +181,8 @@
       note.placeholder = "备注（选填）";
       note.setAttribute("aria-label", "第 " + (i + 1) + " 项反馈说明");
       for (const [value, title] of [
-        ["pass", "符合预期"],
-        ["changes", "需要调整"],
+        ["pass", "确认符合预期"],
+        ["changes", "退回调整"],
       ]) {
         const label = document.createElement("label"),
           input = document.createElement("input");

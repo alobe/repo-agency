@@ -15,6 +15,30 @@ const requestBrief = (() => {
   const length = (text) => [...text].length;
   const unique = (lines) => [...new Set(lines)];
 
+  // Preserve what was said. Recognise a price alongside its date or billing
+  // action. Never calculate a price or turn a question into an expected result.
+  const price = /(?:\d(?:[\d,.]{0,28}\d)?\s*(?:元(?!素|数据)|美元|人民币|CNY|USD|EUR|GBP)|[$¥￥€£]\s*\d)/i;
+  const bill =
+    /(?:\d{1,2}\s*[号日]|[次当]天|[次当]日|升级|应付|应补|补差|计费|实收|退款|补收|收费|charge|costs?|refund|prorat|upgrade|bill)/i;
+  function chatPrice(line) {
+    let month;
+    const items = [];
+    for (const part of line.split(/[；;。]/)) {
+      let text = part.trim();
+      const date = /(\d{1,2}\s*月)\s*\d{1,2}\s*[日号]/.exec(text);
+      if (date) month = date[1];
+      if (
+        !price.test(text) ||
+        !bill.test(text) ||
+        /[？?]|(?:可能|大约|约为|猜测|maybe|approximately|either)/i.test(text)
+      )
+        continue;
+      if (month && /^\d{1,2}\s*[号日]/.test(text)) text = month + " " + text;
+      items.push(text);
+    }
+    return items;
+  }
+
   function suggest(text) {
     let section = "",
       goal = "",
@@ -53,6 +77,7 @@ const requestBrief = (() => {
       const typed = /^(?:目标|需求|标题|goal|request)\s*[:：]\s*(.+)$/i.exec(line);
       const check = /^(?:验收(?:条件|标准)?|check|acceptance)\s*[:：]\s*(.+)$/i.exec(item);
       const question = /^(?:待确认(?:问题)?|问|Q|question)\s*[:：]\s*(.+)$/i.exec(item);
+      const spoken = item.replace(/^[\p{L}\d_. -]{1,24}\s*[:：]\s*(?=\S)/u, "");
       if (section === "goal") {
         goal ||= typed ? typed[1] : item;
         section = "";
@@ -60,12 +85,13 @@ const requestBrief = (() => {
         goal ||= typed[1];
         section = "";
       } else if (question || (section === "questions" && item !== line) || /[?？]$/.test(item)) {
-        questions.push(question ? question[1] : item);
+        questions.push(question ? question[1] : section === "questions" ? item : spoken);
       } else if (check || checkbox.test(item) || (section === "checks" && item !== line)) {
         checks.push(check ? check[1] : item.replace(checkbox, ""));
       } else {
         section = "";
-        if (item === line && length(line) <= 120) first ||= line;
+        if (item === line && length(spoken) <= 120) first ||= spoken;
+        checks.push(...chatPrice(spoken));
       }
     }
     return { goal: goal || first, checks: unique(checks), questions: unique(questions) };
@@ -107,6 +133,15 @@ const requestBrief = (() => {
         t(
           "每条最多 600 字，请去掉行首的复选框。",
           "Use up to 600 characters per criterion. Omit checkbox markers.",
+        ),
+      );
+    }
+    if (pending.length > 256 || pending.some((q) => length(q) > 600)) {
+      return fail(
+        "questions",
+        t(
+          "请将待确认问题拆分到 256 条以内，每条最多 600 字。",
+          "Use up to 256 questions, each at most 600 characters.",
         ),
       );
     }
@@ -248,8 +283,8 @@ if (typeof document !== "undefined") {
 
   function localize() {
     source.placeholder = pair(
-      "粘贴说明，标出“目标”“验收条件”和“待确认问题”。",
-      "Paste notes with headings for Goal, Acceptance criteria and Open questions.",
+      "粘贴聊天记录或需求文档。例如，6 月 21 日升级，补 30 元。",
+      "Paste notes or a chat, for example, an upgrade on June 21 costs $30.",
     );
     goal.placeholder = pair("例如，订阅升级按剩余天数补差价", "Example: Prorate subscription upgrades");
     checks.placeholder = pair(

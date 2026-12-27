@@ -78,6 +78,48 @@ class IntakeSiteTests(unittest.TestCase):
             result["fromNotes"], dict(goal="订单导出", checks=["脱敏", "可下载"], questions=["已禁用？"])
         )
 
+    def test_extracts_billing_statements_without_turning_questions_into_rules(self):
+        notes = "小林：订阅升级按剩余天数补差价。\n客户：6 月 21 日升级按十天，算 30 元；30 号只算一天，收 3 元。\n产品：降级能退吗？"
+        answers = self.build(
+            dict(source=notes),
+            dict(
+                source="Product: Adjust billing\nClient: A June 21 upgrade costs $30; a June 30 upgrade costs $3\nQA: Refund $3?"
+            ),
+            dict(
+                source="调整计费\n客服：可能 6 月 21 日补 40 元。\n用户：月末升级应收 30 元吗？\n~~~\n6月21日应补99元。\n~~~"
+            ),
+        )
+        self.assertEqual(
+            answers[0]["fromNotes"],
+            {
+                "goal": "订阅升级按剩余天数补差价。",
+                "checks": ["6 月 21 日升级按十天，算 30 元", "6 月 30 号只算一天，收 3 元"],
+                "questions": ["降级能退吗？"],
+            },
+        )
+        self.assertEqual(
+            answers[1]["fromNotes"]["checks"], ["A June 21 upgrade costs $30", "a June 30 upgrade costs $3"]
+        )
+        self.assertEqual(answers[2]["fromNotes"]["checks"], [])
+
+    def test_all_questions_reach_workbench_and_duplicate_sources_remain_traceable(self):
+        from repo_agency import requirements
+
+        results = self.build(
+            *(dict(questions="\n".join(f"是否允许第 {i} 项？" for i in range(n))) for n in (12, 13, 257))
+        )
+        for n, result in zip((12, 13), results):
+            source = result["markdown"]
+            files = [
+                {"name": "brief.md", "text": source},
+                {"name": "notes.md", "text": "问：是否允许第 0 项？"},
+            ]
+            questions = requirements.suggest("调整结果", ["显示金额"], files)
+            self.assertEqual(len(questions), n)
+            self.assertEqual(len(questions[0]["sources"]), 2)
+            self.assertEqual(questions[-1]["question"], f"是否允许第 {n - 1} 项？")
+        self.assertEqual(results[2]["field"], "questions")
+
     def test_rejects_truncation_and_unsafe_markup(self):
         bad = [
             dict(goal="字" * 121),

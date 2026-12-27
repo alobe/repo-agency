@@ -39,6 +39,10 @@ def parser():
     sub = cli.add_subparsers(dest="cmd", required=True)
     add = sub.add_parser
     launcher.register(add)
+    from . import harness, hub
+
+    harness.register(add)
+    hub.register(add)
     add("desktop", help="打开桌面项目选择器")
     listener = add("receive", help="等候一次本机工作台交接，不执行命令")
     listener.add_argument("--host", choices=[*project.HOSTS, "agent"], default="agent")
@@ -124,6 +128,9 @@ def parser():
     intake.add_argument("action", choices=("preview", "list", "show"))
     intake.add_argument("inputs", nargs="*")
     start.add_argument("--acceptance", action="store_true", help="归档前要求逐条验收")
+    start.add_argument("--require-customer", action="store_true", help="归档需客户确认")
+    start.add_argument("--decisions", help="JSON 决议列表文件，- 使用标准输入")
+    start.add_argument("--questions", action="store_true", help="仅预览待解决的问题")
     start.add_argument("--workflow", help="工作流 ID，默认 quick")
     from . import studio
 
@@ -190,6 +197,10 @@ def parser():
 def perform(args):
     cmd = args.cmd
     start = args.project.resolve()
+    if cmd == "hub":
+        from . import hub
+
+        return hub.launch(args)
     if cmd == "desktop":
         from . import desktop
 
@@ -226,6 +237,10 @@ def perform(args):
         root = project.locate(start, missing_ok=args.action == "preview") or start
         return materials.cli(root, args.action, args.inputs)
     root = project.locate(start, missing_ok=cmd == "progress")
+    if cmd == "harness":
+        from . import harness
+
+        return harness.perform(root, args)
     if cmd == "receive":
         from . import relay
 
@@ -317,6 +332,15 @@ def perform(args):
             if not batch and (not args.request or args.share_materials):
                 raise ValueError("请提供需求目标，或用 --source 指定需求资料。")
             suggestion = batch.suggest() if batch else {}
+            if getattr(args, "questions", False):
+                from . import requirements
+
+                return requirements.suggest(
+                    args.request or suggestion["title"],
+                    args.accept or (suggestion.get("criteria", []) if args.share_materials else []),
+                    batch.files if batch else (),
+                )
+            decisions = getattr(args, "decisions", None)
             s = it.start(
                 root,
                 args.request or suggestion["title"],
@@ -327,6 +351,14 @@ def perform(args):
                 share_materials=args.share_materials,
                 workflow=getattr(args, "workflow", None),
                 acceptance=getattr(args, "acceptance", False),
+                require_customer=getattr(args, "require_customer", False),
+                decisions=json.loads(
+                    sys.stdin.read()
+                    if decisions == "-"
+                    else Path(decisions).read_text(encoding="utf-8-sig")
+                )
+                if decisions
+                else None,
             )
         else:
             s = it.load(root)
@@ -454,7 +486,7 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         result = perform(args)
-        if args.cmd in ("mcp", "ui", "desktop") or (args.cmd == "dashboard" and args.serve):
+        if args.cmd in ("mcp", "ui", "desktop", "hub") or (args.cmd == "dashboard" and args.serve):
             return result
         print(result if isinstance(result, str) else json.dumps(result, indent=2, ensure_ascii=False))
         if args.cmd == "doctor" and args.roles and not result["ok"]:

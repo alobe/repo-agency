@@ -96,6 +96,7 @@ def brief(root, s, p, key):
         "candidate": p["candidate"],
         "context": it.context(root),
         "acceptance": s["criteria"],
+        "specs": s.get("requirements", {}).get("specs", []),
         "acceptance_reviewers": p["acceptance_reviewers"],
         "role_acceptance": agents.profile(root, t["role"])["acceptance"],
         "approvals": s.get("approvals", []),

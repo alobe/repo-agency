@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from repo_agency import __version__, project  # noqa: E402
+from tools.portable import SAMPLE_GUIDE, sample_entries  # noqa: E402
 
 
 POSIX = """#!/bin/sh
@@ -65,6 +66,7 @@ Open Repo Agency.pyw on Windows, Repo Agency.command on macOS, or run sh repo-ag
 Select your project folder and approve first-time setup. Stop the workbench separately before
 moving the extracted files. Removing a recent item never deletes files in the project.
 
+{SAMPLE_GUIDE}
 https://github.com/alobe/repo-agency/blob/v{__version__}/docs/desktop.md
 """
 
@@ -78,6 +80,7 @@ def build(destination):
         "repo-agency.sh": POSIX.encode(),
         "Repo Agency.pyw": WINDOWS.replace("\n", "\r\n").encode(),
         "README.txt": GUIDE.encode(),
+        **sample_entries(ROOT),
         "LICENSE": (ROOT / "LICENSE").read_bytes(),
         "LICENSE-agency-agents.txt": (ROOT / "repo_agency/data/LICENSE-agency-agents.txt").read_bytes(),
     }

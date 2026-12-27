@@ -8,12 +8,7 @@ SOURCES = ("github", "jira", "feishu", "json")
 def _identifier(value):
     if type(value) is int and value > 0:
         value = str(value)
-    if (
-        not isinstance(value, str)
-        or not value.strip()
-        or len(value) > 200
-        or not value.isprintable()
-    ):
+    if not isinstance(value, str) or not value.strip() or len(value) > 200 or not value.isprintable():
         raise ValueError("外部需求缺少有效 ID。")
     return value.strip()
 
@@ -21,9 +16,7 @@ def _identifier(value):
 def _feishu(value):
     if isinstance(value, list):
         return "".join(
-            v.get("text", "")
-            for v in value
-            if isinstance(v, dict) and isinstance(v.get("text"), str)
+            v.get("text", "") for v in value if isinstance(v, dict) and isinstance(v.get("text"), str)
         )
     return value
 
@@ -62,7 +55,15 @@ def exported(source, payload):
             request = row.get("request") or row.get("title")
         data = {"request": request, "source": source}
         if source == "json":
-            for key in ("paths", "criteria", "priority", "workflow"):
+            for key in (
+                "paths",
+                "criteria",
+                "priority",
+                "workflow",
+                "decisions",
+                "acceptance",
+                "require_customer",
+            ):
                 if key in row:
                     data[key] = row[key]
             if "id" not in row and "external_id" not in row:
@@ -106,9 +107,7 @@ def fetch(data):
         raise ValueError("fetch 只接受来源和项目标识，不能传 URL、凭据或其他字段。")
     headers = {"Accept": "application/json", "User-Agent": "Repo-Agency"}
     if source == "github":
-        slug = field(
-            data.get("repository"), r"[A-Za-z0-9-]{1,100}/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}"
-        )
+        slug = field(data.get("repository"), r"[A-Za-z0-9-]{1,100}/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}")
         url = f"https://api.github.com/repos/{slug}/issues?state=open&per_page=50"
         if os.environ.get("REPO_AGENCY_GITHUB_TOKEN"):
             headers["Authorization"] = "Bearer " + setting("GITHUB_TOKEN")

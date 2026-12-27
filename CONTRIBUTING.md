@@ -8,6 +8,10 @@
 
 计划调整任务图格式、候选版本规则或默认权限时，建议先在 Issue 中说明使用场景、兼容性影响和迁移方案。
 
+## 保留目标与反例
+
+请先读 [执行约定](AGENTS.md) 和 [目标与验收基线](docs/outcomes.md)。改动决议、执行器、交付流程或 UI 时，给出能暴露回归的反例。CI 和发布工作流都会执行 `python3 -B tools/outcomes.py --all-tests`，并核验报告。准备 Linux、Git、Chromium、Playwright 与 Xvfb，首次打包需要下载已锁定的运行时。
+
 ## 本地开发与验证
 
 在自己的分支上开发。使用 Python 3.10 或更高版本，安装 Git 以覆盖工作树测试。运行时只依赖 Python 标准库。在源码根目录运行以下命令。

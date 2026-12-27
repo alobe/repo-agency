@@ -9,6 +9,7 @@ from . import (
     iteration as it,
     materials,
     project,
+    requirements,
     workflow as flows,
 )
 
@@ -24,7 +25,7 @@ def _read(root):
     data = project.read(root, STORE)
     if (
         not isinstance(data, dict)
-        or data.get("schema") != 1
+        or data.get("schema") not in (1, 2)
         or type(data.get("limit")) is not int
         or not 1 <= data["limit"] <= 8
         or not isinstance(data.get("items"), list)
@@ -34,6 +35,9 @@ def _read(root):
 
 
 def _write(root, board):
+    # A legacy coordinator would silently omit the gate when launching a child.
+    if any(i.get("acceptance") or i.get("require_customer") or i.get("decisions") for i in board["items"]):
+        board["schema"] = 2
     project.write(root, STORE, project.encode(board))
 
 
@@ -67,6 +71,15 @@ def _fields(root, data):
         or len(criteria) > 24
     ):
         raise ValueError("请使用路径与验收条件数组，最多 48 个文件、24 条验收条件。")
+    gates = ("acceptance", "wantAcceptance", "require_customer")
+    if any(type(data.get(key, False)) is not bool for key in gates):
+        raise ValueError("验收和客户签回开关应为布尔值。")
+    required = data.get("require_customer", False)
+    acceptance = required or data.get("acceptance", False) or data.get("wantAcceptance", False)
+    criteria = [_text(c, 600) for c in criteria]
+    decisions = requirements.draft(data.get("decisions", []), criteria)
+    if acceptance and not criteria and not decisions:
+        raise ValueError("请先在需求中明确验收条件。")
     targets = []
     for name in paths:
         git.check_path(root, name)
@@ -78,7 +91,10 @@ def _fields(root, data):
     return {
         "request": request,
         "paths": targets,
-        "criteria": [_text(c, 600) for c in criteria],
+        "criteria": criteria,
+        "acceptance": acceptance,
+        "require_customer": required,
+        "decisions": decisions,
         "workflow": workflow,
         "priority": priority,
     }
@@ -141,6 +157,8 @@ def _summary(root, item, active, available, branch, head):
             plan = it.plan(path, state)
             info = it.overview(state, plan)
             row["phase"] = info["phase"]
+            row["acceptance"] = info["delivery"]["enabled"]
+            row["require_customer"] = info["delivery"]["require_customer"]
             row["progress"] = {k: info[k] for k in ("build", "tasks", "reviews", "checks", "candidate")}
             if set(plan["changed"]) - set(item["paths"]):
                 blockers.append("工作树存在需求范围外的改动。")
@@ -192,6 +210,18 @@ def _launch(root, board, item, *, previous=None, transplant=None):
     workflow.select(root, item.get("workflow") or "quick")
     materials.writable(item, item["paths"])
     batch = materials.restore(root, item) if item.get("materials") else None
+    # Resolve before reserving a branch. Invalid decisions must not leave an
+    # occupied slot or partially created worktree.
+    effective, contract = requirements.resolve(
+        item["request"], item["criteria"], item.get("decisions"), batch.files if batch else []
+    )
+    if item.get("acceptance") and not effective:
+        raise ValueError("请先在需求中明确验收条件。")
+    # Freeze the normalized answers (including generated question IDs and
+    # replacements) so delivery cannot silently accept a different decision.
+    item["decisions"] = contract.get("decisions", [])
+    if contract.get("specs"):
+        item["acceptance"] = True
     files, settings = git.prepare(root, item, previous)
     # Persist the reservation before creating a worktree. A crash leaves a
     # discoverable path and an occupied slot instead of an invisible branch.
@@ -204,7 +234,10 @@ def _transition(root, board, item, action, data):
     status = item["status"]
     if action in ("edit", "start") and status == "queued":
         if action == "edit":
-            item.update(_fields(root, {**item, **data}))
+            updated = _fields(root, {**item, **data})
+            if any(item.get(key) and not updated[key] for key in ("require_customer", "acceptance")):
+                raise ValueError("已要求的验收或签回不能在编辑中关闭。")
+            item.update(updated)
         else:
             _launch(root, board, item)
     elif action == "cancel" and status in ("queued", *LIVE):
@@ -229,6 +262,13 @@ def _transition(root, board, item, action, data):
             else:
                 changed = git.verified(root, item, path)
                 previous = item.copy()
+                # The child may have upgraded the delivery policy after launch.
+                accepted = it.load(path)
+                if "delivery" in accepted:
+                    item["acceptance"] = True
+                    item["require_customer"] = accepted["delivery"].get("require_customer", False)
+                if accepted.get("requirements"):
+                    item["decisions"] = accepted["requirements"]["decisions"]
                 item["attempt"] = item.get("attempt", 1) + 1
                 item.setdefault("previous", []).append(
                     {k: item[k] for k in ("workspace", "branch", "commit", "iteration")}
