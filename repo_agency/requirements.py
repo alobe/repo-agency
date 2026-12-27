@@ -15,7 +15,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from unicodedata import normalize
 
-from . import evidence, project
+from . import evidence, preview, project
 
 # Unit recognition is deliberately conservative. For other units use an explicit
 # assertion ("inventory = 5 items"), including the operator and unit.
@@ -107,14 +107,139 @@ def _unit(name):
 
 def _prices(text):
     return [
-        (_number(m["num"] or m["val"]), _unit(m["unit"] or m["prefix"]))
-        for m in _PRICE.finditer(_norm(text))
+        (_number(m["num"] or m["val"]), _unit(m["unit"] or m["prefix"])) for m in _PRICE.finditer(_norm(text))
     ]
+
+
+# A range needs two adjacent numeric endpoints. Words describing a date, a
+# choice of payment channel or where a total is displayed are not endpoints.
+_BOUNDS = re.compile(
+    rf"{_NUMBER}\s*(?:{_AMOUNT})?\s*(?:至|到|或|~|–|—|-|to\b|or\b|and\b)\s*"
+    rf"(?:{_AMOUNT}\s*)?{_NUMBER}",
+    re.I,
+)
+_PRICE_RULE = re.compile(
+    r"起算|开始计费|按天计费|计费起点|收取?差价|补差价|应收|应补|日费|"
+    r"(?:收取?|补收?|补缴)\s*(?=[¥$€£+\d])|"
+    r"prorat|bill(?:ing|ed)?\s+(?:starts?|from)|\b(?:sur)?charges?\b",
+    re.I,
+)
+_WHEN = re.compile(
+    r"(?:当天|次日|当日|翌日|第二天|次天|同日)(?:开始|起|是否|要|就|也|开始算)?"
+    r"(?:计费|收费|起算|收取?差价|收取?费用|补差价)"
+    r"|(?:same[- ]day|next[- ]day)\s+(?:billing|charge)"
+    r"|(?:billing|charge) (?:starts? |from )?(?:on )?(?:the )?(?:upgrade date|day after|next day)",
+    re.I,
+)
+_ASK_START = re.compile(
+    r"(?:收取?差价|补差价|计费|收费|起算|哪天收|哪天算|哪一天算)(?:吗|呢|么)?\s*[?？]?$"
+    r"|(?:bill|charge) (?:on )?(?:the )?(?:upgrade date|next day)\??$",
+    re.I,
+)
+
+
+def _range(text):
+    for match in _BOUNDS.finditer(text):
+        # Exclude spans like 'from 2024 to 2025' elsewhere in a sentence.
+        if (
+            _AMOUNT_AT_END.search(text[: match.start()])
+            or re.match(_AMOUNT, text[match.end() :].lstrip(), re.I)
+            or _prices(match[0])
+        ):
+            return True
+    return False
+
+
+_AMOUNT_AT_END = re.compile(rf"(?:{_AMOUNT})\s*$", re.I)
+
+
+def _billing_fact(text):
+    """Use positive evidence of a billing decision, not just a shared day."""
+    if _MONTHLY.search(text):
+        return True
+    if timing := _WHEN.search(text):
+        # Require a complete timing predicate, e.g. "same day billing",
+        # not an adjective in "same day billing notification".
+        if _prices(text) or re.match(r"^(?:$|[,.;:?!。；、？]|吗|呢|么)", text[timing.end() :].lstrip()):
+            return True
+    if not _prices(text):
+        return False
+    return bool(
+        _PRICE_RULE.search(text)
+        or (_DATE.search(text) and re.search(r"(?:当天|次日|当日|翌日|同日)\s*[,，|]\s*[\d¥$€£]", text))
+    )
+
+
+def _replaceable(text):
+    if not _billing_fact(text):
+        return False
+    if _MONTHLY.search(text) and len(_prices(text)) == 1:
+        return False
+    # Keep independent conditions, including multi-clause conditions that
+    # mention billing only to describe *when* a separate action must happen.
+    if _prices(text):
+        return bool(
+            (
+                _DATE.search(text)
+                or "月底" in text
+                or "月末" in text
+                or _SAME.search(text)
+                or _NEXT.search(text)
+            )
+            and (_PRICE_RULE.search(text) or _WHEN.search(text))
+        )
+    return bool(
+        (_SAME.search(text) or _NEXT.search(text))
+        and (_ASK_START.search(text) or re.search(r"(?:same|next)[- ]day billing\.?$", text, re.I))
+    )
+
+
+# Only a recognisable, single billing assertion can be rewritten wholesale.
+# If other words remain, the owner needs to split out the additional obligation.
+_BILLING_WORDS = re.compile(
+    r"订阅|升级|套餐|用户|应收取?|需收取?|应补缴?|补收|补缴|收取?|费用|需补|差价|"
+    r"计费|收费|起算|月末|月底|生效|金额|开始|按|从|为|的|在|时|后|起|"
+    r"\b(?:an?|the|on|from|for|upgrade|upgrades|subscription|bill|billing|fee|charge|surcharge|starts?)\b|"
+    r"[\s,.;:。；、]",
+    re.I,
+)
+
+
+def _check_rewrite(criteria, refs):
+    for index, raw in enumerate(criteria, 1):
+        text = _norm(raw)
+        if index not in refs and not (_WHEN.search(text) and _billing_fact(text)):
+            continue
+        if _MONTHLY.search(text) and len(_prices(text)) == 1:
+            continue
+        residue = text
+        for pattern in (_DATE, _PRICE, _MONTHLY, _WHEN, _SAME, _NEXT, _BILLING_WORDS):
+            residue = pattern.sub(" ", residue)
+        if residue.strip():
+            raise ValueError(
+                f"第 {index} 条还含有其他限定。请把起算日、应收金额与其他要求分行，确认后再重算。"
+            )
+
+
+def _billing_question(entry):
+    question = _norm(entry["question"])
+    return (
+        not entry["required"]
+        and not entry["choices"]
+        and not entry["replaces"]
+        and bool(
+            (_SAME.search(question) or _NEXT.search(question))
+            and _billing_fact(question)
+            and _ASK_START.search(question)
+        )
+    )
 
 
 def _spec(label, index):
     """Take the final amount of a clear assertion, never the monthly input."""
     text = _norm(label)
+    if _prices(text) and _range(text):
+        return None
     m = _METRIC.search(text)
     if m and not m["unit"][0].isdigit():
         op = m["op"].lower()
@@ -126,14 +251,21 @@ def _spec(label, index):
             "unit": _unit(m["unit"]),
         }
     prices = _prices(text)
-    if not prices or re.search(r"不低于|以内|以下|以上|或|至|between|from .* to |[~～]", text, re.I):
+    if not prices:
         return None
     if len(prices) > 1 and (not _MONTHLY.search(text) or len(prices) != 2):
         return None
     if len(prices) == 1 and _MONTHLY.search(text) and not _DATE.search(text):
         return None
     value, unit = prices[-1]
-    return {"index": index, "label": label, "op": "=", "value": value, "unit": unit}
+    price = list(_PRICE.finditer(text))[-1]
+    before, after = text[: price.start()].rstrip(), text[price.end() :].lstrip()
+    op = "="
+    if before.endswith(("不低于", "至少")) or after.startswith("以上"):
+        op = ">="
+    elif before.endswith(("不超过", "至多")) or after.startswith(("以下", "以内")):
+        op = "<="
+    return {"index": index, "label": label, "op": op, "value": value, "unit": unit}
 
 
 def _lines(text):
@@ -295,33 +427,13 @@ def _billing(request, criteria, files, questions):
         lines.extend((f"{f['name']} · {n}", line) for n, line in _lines(f.get("text", "")))
     if not any(_BILL.search(line) for _, line in lines):
         return None
-    relevant = [
-        (name, _norm(line))
-        for name, line in lines
-        if _BILL.search(line)
-        or _MONTHLY.search(line)
-        or re.search(r"升级|upgrade", line, re.I)
-        or (_prices(line) and (_SAME.search(line) or _NEXT.search(line)))
-    ]
+    relevant = [(name, _norm(line)) for name, line in lines if _billing_fact(_norm(line))]
     texts = [line for _, line in relevant]
     if not (any(_SAME.search(t) for t in texts) and any(_NEXT.search(t) for t in texts)):
         return None
-    # Replace date-specific outcomes and rules, preserving unrelated access, UI, etc.
-    refs = [
-        i
-        for i, c in enumerate(criteria, 1)
-        if ((_SAME.search(c) or _NEXT.search(c)) and (_BILL.search(c) or _prices(c) or "升级" in c))
-        or (
-            _prices(c)
-            and (_DATE.search(c) or "月底" in c or "月末" in c)
-            and (_BILL.search(c) or re.search(r"升级|upgrade", c, re.I))
-            and not (_MONTHLY.search(c) and len(_prices(c)) == 1)
-        )
-    ]
+    refs = [i for i, c in enumerate(criteria, 1) if _replaceable(_norm(c))]
     for key, entry in list(questions.items()):
-        if (_NEXT.search(entry["question"]) or _SAME.search(entry["question"])) and (
-            _BILL.search(entry["question"]) or _prices(entry["question"]) or "升级" in entry["question"]
-        ):
+        if _billing_question(entry):
             del questions[key]
     en = not re.search(r"[\u4e00-\u9fff]", request + "".join(criteria))
     choices = _billing_choices(texts, en, any(_prices(criteria[i - 1]) for i in refs))
@@ -417,6 +529,48 @@ def draft(decisions, criteria):
     return items
 
 
+_FEBRUARY = re.compile(r"(平年|闰年)\s*(?:2|二)\s*月")
+_SEPARATOR = re.compile(r"[,;。；]")
+
+
+def _date_prices(label):
+    """Split only distinct explicit dates. Leave ambiguous amounts for the ordinary rejection path."""
+    text = _norm(label)
+    prices = list(_PRICE.finditer(text))
+    if len(prices) < 2 or _MONTHLY.search(text) or _range(text):
+        return [label]
+    display = label.strip() if len(label.strip()) == len(text) else text
+    seen = set()
+    items = []
+    start = 0
+    shared = ""
+    for i, amount in enumerate(prices):
+        # Find separators BETWEEN prices, never the commas inside a number.
+        end = len(text)
+        if i + 1 < len(prices):
+            split = _SEPARATOR.search(text, amount.end(), prices[i + 1].start())
+            if not split:
+                return [label]
+            end = split.start()
+        prefix = text[start : amount.start()]
+        dates = list(_DATE.finditer(prefix)) + list(_FEBRUARY.finditer(prefix))
+        if len(dates) != 1 or re.search(r"或(?:者)?|\bor\b", prefix, re.I):
+            return [label]
+        date = dates[0]
+        key = _date(prefix) if date.re is _DATE else date[1]
+        if not key or key in seen:
+            return [label]
+        seen.add(key)
+        if not i:
+            delimiters = list(_SEPARATOR.finditer(prefix[: date.start()]))
+            if delimiters:
+                shared = display[: delimiters[-1].end()]
+        clause = display[start:end].strip()
+        items.append(clause if not i else shared + clause)
+        start = end + 1
+    return items
+
+
 def resolve(request, criteria, decisions=None, files=()):
     """Recompute all proposals from trusted inputs before admitting any write."""
     questions = {q["id"]: q for q in suggest(request, criteria, files)}
@@ -448,6 +602,8 @@ def resolve(request, criteria, decisions=None, files=()):
             raise ValueError("待替换条款已变化，请重新确认。")
         derived = []
         if answer:
+            if key == "billing-start":
+                _check_rewrite(original, refs)
             if q["choices"]:
                 chosen = next((opt for opt in q["choices"] if opt["value"] == answer), None)
                 if not chosen:
@@ -469,11 +625,19 @@ def resolve(request, criteria, decisions=None, files=()):
             )
         )
     resolved = list(dict.fromkeys([c for i, c in enumerate(original, 1) if i not in replaced] + additions))
-    if accepted and len(resolved) > 24:
-        raise ValueError("解决问题后验收条件超过 24 条，请合并或拆分需求。")
+    expanded = [item for label in resolved for item in _date_prices(label)]
+    if (accepted or expanded != resolved) and len(expanded) > 24:
+        raise ValueError("展开后验收条件超过 24 条，请合并或拆分需求。")
+    resolved = expanded
     if list(_incompatible(resolved, set())):
         raise ValueError("仍有相互冲突的验收条件，请指定答案替换原条款。")
-    specs = [spec for i, c in enumerate(resolved, 1) if (spec := _spec(c, i))]
+    specs = []
+    for i, c in enumerate(resolved, 1):
+        spec = _spec(c, i)
+        if spec:
+            specs.append(spec)
+        elif _prices(c) and (_range(_norm(c)) or len(_prices(c)) > 1):
+            raise ValueError(f"第 {i} 条包含金额区间或多个结果，请拆成单独的金额条件并注明比较符。")
     contract = {}
     if accepted or specs:
         contract = {
@@ -485,23 +649,36 @@ def resolve(request, criteria, decisions=None, files=()):
     return resolved, contract
 
 
+def restore_active_specs(state):
+    """Restore clear missing expectations without touching closed records or replaying old decisions."""
+    if "delivery" not in state or state.get("closed"):
+        return
+    contract = state.get("requirements", {})
+    known = {item["index"] for item in contract.get("specs", [])}
+    missing = []
+    for index, label in enumerate(state["criteria"], 1):
+        if index not in known and _prices(label) and (spec := _spec(label, index)):
+            missing.append(spec)
+    if missing:
+        contract.setdefault("original", list(state["criteria"]))
+        contract.setdefault("decisions", [])
+        contract.setdefault("sources", {})
+        contract["specs"] = sorted([*contract.get("specs", []), *missing], key=lambda item: item["index"])
+        state["requirements"] = contract
+
+
 def _satisfies(spec, value):
     a, b = Decimal(value), Decimal(spec["value"])
     return {"=": a == b, "<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b}[spec["op"]]
 
 
-def _metrics(path, specs):
-    """Never retain arbitrary command output, program text, or filesystem paths."""
-    if not path.exists() and not path.is_symlink():
-        return []
+def _read_result(path):
+    """Bound untrusted result files and reject ambiguous JSON."""
     info = path.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_size > 65536 or info.st_nlink != 1:
         raise ValueError
     flags = (
-        os.O_RDONLY
-        | getattr(os, "O_NOFOLLOW", 0)
-        | getattr(os, "O_NONBLOCK", 0)
-        | getattr(os, "O_BINARY", 0)
+        os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
     )
     with os.fdopen(os.open(path, flags), "rb") as f:
         if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
@@ -516,7 +693,13 @@ def _metrics(path, specs):
             raise ValueError
         return out
 
-    entries = json.loads(raw.decode("utf-8-sig"), parse_float=Decimal, object_pairs_hook=pairs)
+    return json.loads(raw.decode("utf-8-sig"), parse_float=Decimal, object_pairs_hook=pairs)
+
+
+def _metrics(path, specs):
+    if not path.exists() and not path.is_symlink():
+        return []
+    entries = _read_result(path)
     if not isinstance(entries, list) or not 1 <= len(entries) <= len(specs):
         raise ValueError
     by_index = {x["index"]: x for x in specs}
@@ -539,20 +722,26 @@ def _metrics(path, specs):
     return list(measurements.values())
 
 
-def verify(command, root, timeout, event, s):
+def verify(command, root, timeout, event, s, files):
     """Checks may emit metrics. A missing metric blocks acceptance, not unrelated checks."""
     specs = s.get("requirements", {}).get("specs", [])
-    if not specs:
-        evidence.check(command, root, timeout, event)
-        return
     with tempfile.TemporaryDirectory(prefix="agency-results-") as tmp:
         path = Path(tmp) / "observations.json"
-        env = dict(
-            os.environ,
-            REPO_AGENCY_RESULTS=str(path),
-            REPO_AGENCY_SPECS=json.dumps(specs, ensure_ascii=False),
-        )
+        artifact = Path(tmp) / "preview.json"
+        env = dict(os.environ, REPO_AGENCY_PREVIEW=str(artifact))
+        for key in ("REPO_AGENCY_RESULTS", "REPO_AGENCY_SPECS"):
+            env.pop(key, None)
+        if specs:
+            env.update(REPO_AGENCY_RESULTS=str(path), REPO_AGENCY_SPECS=json.dumps(specs, ensure_ascii=False))
         evidence.check(command, root, timeout, event, env=env)
+        try:
+            if artifact.exists() or artifact.is_symlink():
+                event["preview"] = preview.receipt(root, _read_result(artifact), files)
+        except (OSError, TypeError, ValueError, RecursionError, InvalidOperation):
+            event["note"] = "预览回执无效，请核对候选文件及其 SHA-256 内容摘要。"
+            return
+        if not specs:
+            return
         try:
             rows = _metrics(path, specs)
         except (OSError, TypeError, ValueError, RecursionError, InvalidOperation):

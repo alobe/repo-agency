@@ -1,0 +1,128 @@
+{
+  "commit": "4c289d71ef882d37b885a70804aa5afa37a738aa",
+  "cases": {
+    "clean": {
+      "exit": 0,
+      "message": "当前提交的全量自动验证通过，限已记录的环境和样例。"
+    },
+    "remove_test_result": {
+      "exit": 1,
+      "message": "无法确认迭代结果 Passed test identities differ from the actual suite"
+    },
+    "replace_one_test": {
+      "exit": 1,
+      "message": "无法确认迭代结果 Passed test identities differ from the actual suite"
+    },
+    "remove_transfer": {
+      "exit": 1,
+      "message": "无法确认迭代结果 Missing browser workflows"
+    },
+    "hide_skipped_test": {
+      "exit": 1,
+      "message": "无法确认迭代结果 Required evidence is missing or invalid"
+    },
+    "summary_only": {
+      "exit": 1,
+      "message": "无法确认迭代结果 反例、种子、打包程序或验收条件已变化"
+    },
+    "typed_but_not_measured": {
+      "exit": 1,
+      "message": "无法确认迭代结果 U02 缺少可信的正常、拒绝或恢复观测"
+    },
+    "wrong_page_forged_pass": {
+      "exit": 1,
+      "message": "无法确认迭代结果 N03 缺少可信的正常、拒绝或恢复观测"
+    },
+    "tamper_previous_input": {
+      "exit": 1,
+      "message": "无法确认迭代结果 N02 对照运行中止、缺少实测或两个版本输入不同"
+    },
+    "already_fixed_before": {
+      "exit": 1,
+      "message": "无法确认迭代结果 N01 在改动前已经满足，请提供能复现差距的反例"
+    },
+    "trial_preview_mismatch": {
+      "exit": 1,
+      "message": "无法确认迭代结果 Missing desktop trial observations"
+    },
+    "failed_upgrade": {
+      "exit": 1,
+      "message": "无法确认迭代结果 Cannot safely upgrade and recover the pending order"
+    },
+    "core_report": {
+      "exit": 1,
+      "message": "无法确认迭代结果 Report failed, incomplete or out of date"
+    },
+    "missing_scope": {
+      "exit": 1,
+      "message": "无法确认迭代结果 Artifact approval requires a clean commit, scoped comparison and full test run"
+    },
+    "changed_commit": {
+      "exit": 1,
+      "message": "无法确认迭代结果 Report failed, incomplete or out of date"
+    },
+    "changed_base": {
+      "exit": 1,
+      "message": "无法确认迭代结果 基准提交或新增承诺不匹配"
+    },
+    "altered_limits": {
+      "exit": 0,
+      "message": "当前提交的全量自动验证通过，限已记录的环境和样例。"
+    },
+    "modified_app": {
+      "exit": 1,
+      "message": "无法确认迭代结果 Requested build differs from the tested application"
+    },
+    "changed_workspace": {
+      "exit": 1,
+      "message": "无法确认迭代结果 Report failed, incomplete or out of date"
+    },
+    "restored": {
+      "exit": 0,
+      "message": "当前提交的全量自动验证通过，限已记录的环境和样例。"
+    }
+  },
+  "plan": {
+    "product_no_case": {
+      "code": 1,
+      "message": "无法确认迭代结果 改动没有本轮用户结果与反例 repo_agency/requirements.py"
+    },
+    "remove_contract": {
+      "code": 1,
+      "message": "无法确认迭代结果 历史目标被删除或改写 0003-trial.json，保留原件并单列决策差异"
+    },
+    "weaken_history": {
+      "code": 1,
+      "message": "无法确认迭代结果 请保留原始复核证据，新增另一份报告"
+    },
+    "remove_test": {
+      "code": 0,
+      "message": "本轮新增 无产品变更"
+    },
+    "replace_test": {
+      "code": 0,
+      "message": "本轮新增 无产品变更"
+    },
+    "remove_ui_transfer": {
+      "code": 0,
+      "message": "本轮新增 无产品变更"
+    },
+    "docs_only": {
+      "code": 0,
+      "message": "本轮新增 无产品变更"
+    }
+  },
+  "remote": {
+    "url": "https://github.com/alobe/repo-agency/actions/runs/52080485435",
+    "platform": "ubuntu-24.04",
+    "job": "Python 3.12",
+    "tests": 351,
+    "failure": "tools/check_workbench.py:56",
+    "expected": "剩余 14 天时，闰年 2 月补 48.28 元",
+    "retained_files": [
+      "requirements/计费规则.xlsx",
+      "requirements/升级原型.html"
+    ]
+  },
+  "method": "临时副本运行 plan --base 4c289d7 检验下一轮删减。对本地完整报告逐项变更后运行 status --base e9fb6cf，保留每次实际退出码。GitHub 同提交另有依赖目录顺序的浏览器失败。"
+}

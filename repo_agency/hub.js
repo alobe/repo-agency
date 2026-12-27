@@ -69,8 +69,20 @@ const dollars = (u) =>
   !u?.calls
     ? "暂无调用"
     : u.cost_usd === null
-      ? `${u.calls} 次调用 · 费用未配置`
+      ? `${u.calls} 次调用 · 费用不全`
       : `${u.calls} 次调用 · ${u.estimated_cost_calls ? "约 " : ""}$${Number(u.cost_usd.toFixed(6))}`;
+function usagePanel(usage) {
+  if (!usage) return "";
+  const rows = usage.by_member.map((row) => {
+    const who = row.id ? room.members.find((m) => m.id === row.id)?.name || "已移除的成员" : "未归属";
+    const known = row.unknown_cost_calls
+      ? row.unknown_cost_calls + " 次未知" + (row.known_cost_usd ? " · 已知 $" + row.known_cost_usd : "")
+      : "";
+    return line(who, known, dollars(row));
+  });
+  return panel("本轮用量", pad(esc(dollars(usage))) + rows.join("") +
+    (rows.length ? info("按发起执行的成员汇总。") : ""));
+}
 const date = (s) =>
   new Date(s).toLocaleString("zh-CN", {
     month: "2-digit",
@@ -136,11 +148,34 @@ const fileData = async (file) => {
   });
   return { name: file.webkitRelativePath || file.name, data };
 };
+dialog.addEventListener("cancel", (event) => {
+  if (dialog.getAttribute("aria-busy") === "true") event.preventDefault();
+});
 async function commit(op, data = {}, message = "已保存") {
-  await api(op, data);
-  if (dialog.open) dialog.close();
-  await sync(true);
-  notice(message);
+  const surface = dialog.open ? dialog : page;
+  const enabled = surface.querySelectorAll("button:enabled, input:enabled, textarea:enabled, select:enabled");
+  surface.setAttribute("aria-busy", "true");
+  for (const control of enabled) control.disabled = true;
+  try {
+    // A rejected write leaves the editor intact. After a successful write, never
+    // expose stale actions while the next view is still being fetched.
+    await api(op, data);
+    try {
+      await sync(true);
+      notice(message);
+    } catch (error) {
+      if (!sid) throw error; // Access was revoked. Keep the sign-in screen.
+      last = "";
+      room = null;
+      $("#notice").hidden = true;
+      page.innerHTML = panel("已保存", empty("暂时无法读取最新结果，请刷新。"), button("refresh", "刷新"));
+    } finally {
+      if (dialog.open) dialog.close();
+    }
+  } finally {
+    surface.removeAttribute("aria-busy");
+    for (const control of enabled) control.disabled = false;
+  }
 }
 async function enter() {
   const code = new URLSearchParams(location.hash.slice(1)).get("join");
@@ -233,15 +268,18 @@ function list() {
     );
 }
 const rights = (...r) => r.includes(room.role);
+const canHandle = (lane) =>
+  rights(lane, "lead") && (!room.board.assigned[lane] || room.board.assigned[lane].id === room.me);
 function projectView() {
   const { info: i, board: b, role } = room,
     live = i.iteration && !["finished", "abandoned"].includes(i.phase);
-  $("#bread").textContent = " / " + room.name;
+  $("#bread").textContent = " / " + (room.trial_paths ? "本机示例" : room.name);
   const lead = rights("lead"),
-    product = rights("lead", "product"),
-    dev = rights("lead", "dev");
-  const owner = b.assigned[room.lane]?.name || roles[room.lane];
-  const head = `<div class="title"><div><h1>${esc(room.name)}</h1><small>${esc([phase(i.phase), owner ? "下一步 · " + owner : "", i.candidate ? "版本 " + i.candidate.slice(0, 9) : ""].filter(Boolean).join("　"))}</small></div><div class="actions">${button("refresh", "刷新", "quiet")}${product ? button("new", "提交需求", "major") : ""}</div></div>`;
+    product = canHandle("product"),
+    dev = canHandle("dev");
+  const owner = (room.lane === "client" && room.signer) || b.assigned[room.lane]?.name || roles[room.lane];
+  const trial = !!room.trial_paths;
+  const head = `<div class="title"><div><h1>${trial ? "订阅升级示例" : esc(room.name)}</h1><small>${esc([...(trial ? ["本机脚本 · 不调用模型"] : []), phase(i.phase), owner ? "下一步 · " + owner : "", i.candidate ? "版本 " + i.candidate.slice(0, 9) : ""].filter(Boolean).join("　"))}</small></div><div class="actions">${button("refresh", "刷新", "quiet")}${product && !trial ? button("new", "提交需求", "major") : ""}</div></div>`;
   const alerts = b.events.filter((e) => e.to === room.me && !e.seen);
   let nav = `<nav class="tabs">${Object.entries(tabs)
     .map(([k, v]) =>
@@ -261,7 +299,11 @@ function projectView() {
     .map((e) => line(e.body, e.by + " · " + date(e.time), e.to === room.me && !e.seen ? "未读" : ""));
   const rolesList = Object.entries(roles)
     .filter(([k]) => k !== "lead")
-    .map(([k, r]) => line(r, b.assigned[k]?.name || "未指派", lead ? "指派" : "", lead ? "assign" : "", k))
+    .map(([k, r]) =>
+      k === "client" && room.signer
+        ? line(r, room.signer, "当前签收人")
+        : line(r, b.assigned[k]?.name || "未指派", lead ? "指派" : "", lead ? "assign" : "", k),
+    )
     .join("");
   if (tab === "work") {
     let active = "";
@@ -275,7 +317,7 @@ function projectView() {
               "　" +
               t.paths.join("、") +
               (t.depends.length ? " · 等待 " + t.depends.join("、") : ""),
-            phase(t.status),
+            t.status === "ready" ? "待执行" : phase(t.status),
             live && dev && t.status === "done" ? "reopen" : "",
             t.id,
           ),
@@ -292,7 +334,13 @@ function projectView() {
         live && room.runtime && ["build", "review", "verify"].includes(i.phase)
           ? button("run", "核对执行范围", "major")
           : "",
-        live && lead ? button("preview", "绑定体验版本") : "",
+        live && lead && !trial ? button("preview", "绑定体验版本") : "",
+        live && trial && room.checked_preview?.path && !room.preview
+          ? button("tryResult", "试算结果", "major")
+          : "",
+        live && trial && room.preview && i.phase === "acceptance"
+          ? button("tab", "逐条验收", "major", "review")
+          : "",
         live && i.phase === "ready" && lead ? button("finish", "确认归档", "major") : "",
         product && room.can_revise ? button("revise", "变更规则") : "",
         i.iteration ? button("sources", "查看资料", "quiet") : "",
@@ -346,11 +394,16 @@ function projectView() {
         .join("") || empty("暂无待办需求。"),
     );
     const risks = (i.risks || []).map((x) => line(x.acceptance, x.role)).join("");
-    content = `<div class="grid"><div>${active}${draftPanel}${risks ? panel("风险与核查", risks) : ""}</div><div>${room.usage ? panel("本轮用量", pad(esc(dollars(room.usage)))) : ""}${panel("分工", rolesList)}${panel("最近动态", events.slice(0, 4).join("") || empty("暂无动态"), button("comment", "留言", "quiet"))}</div></div>`;
+    const history = panel("最近动态", events.slice(0, 4).join("") || empty("暂无动态"),
+      trial ? "" : button("comment", "留言", "quiet"));
+    const requests = b.drafts.length || !i.iteration ? draftPanel : "";
+    const main = active + requests + (!trial && risks ? panel("风险与核查", risks) : "");
+    const side = trial ? history : usagePanel(room.usage) + panel("分工", rolesList) + history;
+    content = `<div class="grid"><div>${main}</div><div>${side}</div></div>`;
   } else if (tab === "review") {
     content = !d
       ? empty("开始需求后，在这里核对结果。")
-      : (room.rerun.length && rights("lead", "qa")
+      : (room.rerun.length && canHandle("qa")
           ? panel(
               "项目检查",
               room.rerun.map((k) => line(k, phase(i.checks[k]), "重新检查", "rerun", k)).join(""),
@@ -373,6 +426,7 @@ function projectView() {
         panel(
           d.require_customer ? "客户签回 · " + phase(d.customer_status) : "客户反馈",
           pad(
+            room.pending_signatures.map((p) => line(p.name, "待签回", "撤回", "withdraw", p.id)).join("") +
             `<div class="actions">${live && lead ? button("preview", "绑定体验版本") : ""}${live && lead && d.can_share ? button("publish", "交给客户", "major") : ""}${live && lead && i.phase === "ready" ? button("finish", "确认归档", "major") : ""}</div>` +
               info(
                 d.same_version_rejected && d.require_customer
@@ -409,13 +463,13 @@ function projectView() {
             line(
               x.body,
               x.by + " · " + x.candidate.slice(0, 9),
-              x.review?.candidate === i.candidate ? "已复核" : "待复核",
+              x.review?.candidate === i.candidate && (x.review.target ?? null) === room.review_target ? "已复核" : "待复核",
               "images",
               x.id,
             ),
           )
           .join("") || empty("暂无标注。"),
-        live && rights("design", "lead") ? button("design", "对照截图", "major") : "",
+        live && canHandle("design") ? button("design", "对照截图", "major") : "",
       ) + (room.preview ? play(room.preview) : "");
   } else if (tab === "team") {
     content = `<div class="grid"><div>${panel("项目成员", room.members.map((x) => line(x.name, roles[x.role], room.me === "owner" && x.id !== "owner" ? "管理" : "", room.me === "owner" && x.id !== "owner" ? "manage" : "", x.id)).join(""), room.me === "owner" ? button("invite", "邀请成员", "major") : "")}</div><div>${panel("责任人", rolesList)}</div></div>`;
@@ -447,7 +501,7 @@ function play(asset) {
     "体验当前版本",
     asset.url
       ? pad(
-          `<a target="_blank" rel="noopener noreferrer" href="${esc(asset.url)}">打开已核对的外部预览 ↗</a>`,
+          `<a target="_blank" rel="noopener noreferrer" href="${esc(asset.url)}">打开外部预览 ↗</a><small>外部内容可能更新，请核对版本。</small>`,
         )
       : '<iframe title="交付预览" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>',
   );
@@ -487,7 +541,7 @@ const documents = (files) =>
     .join("");
 function compose(x = {}) {
   editor = { ...x, files: x.files || [] };
-  const can = rights("product", "lead");
+  const can = canHandle("product");
   show(
     "整理需求",
     field("这次要解决什么", "request", x.request, "写下目标，或从文档中提取", 2) +
@@ -505,7 +559,8 @@ function compose(x = {}) {
       : "",
   );
   $("#folder")?.setAttribute("webkitdirectory", "");
-  Requirements.mount($("#questions"), x.suggestions, x.decisions, x.criteria);
+  const inherited = (x.inherited || []).map((q) => ({ ...q, required: true, inherited: true }));
+  Requirements.mount($("#questions"), [...(x.suggestions || []), ...inherited], x.decisions, x.criteria);
 }
 async function fields() {
   const files = [...($("#uploads")?.files || []), ...($("#folder")?.files || [])];
@@ -527,8 +582,10 @@ function displayPlan(x) {
     "确认分工",
     line(x.request, x.approved ? "产品决议 · " + x.approved : "等待产品确认") +
       (x.resolved || x.criteria).map((c, n) => line(n + 1 + ". " + c)).join("") +
-      field("可修改的项目文件，每行一个", "paths", "", "留空按项目分析推荐", 3),
-    (rights("product", "lead") ? button("edit", "重新核对规则", "quiet") : "") +
+      (room.trial_paths
+        ? line("本机示例", room.trial_paths.join("、"))
+        : field("可修改的项目文件，每行一个", "paths", "", "留空按项目分析推荐", 3)),
+    (canHandle("product") ? button("edit", "重新核对规则", "quiet") : "") +
       (x.approved ? button("plan", "预览分工", "major") : ""),
   );
 }
@@ -536,7 +593,7 @@ const money = (m) => (m ? m.value + " " + (m.unit === "CNY" ? "元" : m.unit) : 
 function inspect(x) {
   const d = room.info.delivery,
     m = x.measurement;
-  const can = d.can_record && rights("lead", "qa");
+  const can = d.can_record && canHandle("qa");
   show(
     "验收第 " + x.index + " 条",
     `<h3>${esc(x.expected)}</h3>` +
@@ -665,7 +722,7 @@ async function action(act, id) {
       break;
     case "draft": {
       const x = room.board.drafts.find((r) => r.id === id);
-      if (x.approved || !rights("product", "lead")) displayPlan(x);
+      if (x.approved || !canHandle("product")) displayPlan(x);
       else compose({ ...x, documents: (await api("materials", { id })).files });
       break;
     }
@@ -685,7 +742,7 @@ async function action(act, id) {
       await commit("decide", await fields(), "规则已确认，可核对分工");
       break;
     case "plan": {
-      dispatch = { id: editor.id, paths: lines("paths") };
+      dispatch = { id: editor.id, paths: room.trial_paths || lines("paths") };
       const r = await api("plan", dispatch);
       dispatch.at = r.at;
       show(
@@ -693,17 +750,19 @@ async function action(act, id) {
         `<h3>${esc(editor.request)}</h3>` +
           (r.tasks.map((t) => line(t.title || t.id, t.paths.join("、"), t.role)).join("") ||
             line("单人实现", r.writer)) +
-          line("独立评审", r.reviews.join("、")) +
+          line(room.trial_paths ? "本机脚本复核" : "独立评审", r.reviews.join("、")) +
+          (r.blockers.includes("git") ? info("开发需要已有 Git 提交。请打开已提交的项目根目录，或在桌面试用示例。") : "") +
+          (r.blockers.includes("checks") ? info("项目尚未配置自动检查，开发后需手动验证。") : "") +
           r.criteria.map((t, n) => line("验收 " + (n + 1), t)).join("") +
           info((r.require_customer ? "归档前需客户确认。" : "") + "建立任务后，须另行授权执行。"),
         button("backPlan", "返回修改") +
-          (rights("lead", "dev") ? button("start", "建立开发任务", "major") : ""),
+          (canHandle("dev") ? button("start", "建立开发任务", "major") : ""),
       );
       break;
     }
     case "backPlan":
       displayPlan(editor);
-      $("#paths").value = dispatch.paths.join("\n");
+      if ($("#paths")) $("#paths").value = dispatch.paths.join("\n");
       break;
     case "start":
       await commit("start", dispatch, "已建立任务，等待执行");
@@ -745,11 +804,13 @@ async function action(act, id) {
       order = scope.confirm;
       show(
         "执行授权",
-        line("执行器", room.runtime.runtime) +
+        line("执行器", room.trial_paths ? "本机示例脚本" : room.runtime.runtime) +
           line("文件范围", scope.paths.join("、") || "只读") +
           line("检查", room.runtime.run_checks ? scope.checks.join("、") : "不运行") +
           info(
-            room.runtime.allow_write
+            room.trial_paths
+              ? "只修改示例副本。不联网，不调用模型。"
+              : room.runtime.allow_write
               ? "仅允许在以上范围修改。请先核对项目和模型的数据授权。"
               : "仅允许独立评审和已授权检查。",
           ),
@@ -879,7 +940,7 @@ async function action(act, id) {
     case "images": {
       const x = room.design.find((r) => r.id === id),
         res = await api("images", { id });
-      const can = rights("design", "lead") && !["finished", "abandoned"].includes(i.phase);
+      const can = canHandle("design") && !["finished", "abandoned"].includes(i.phase);
       point = x.point;
       show(
         "设计标注",
@@ -895,14 +956,24 @@ async function action(act, id) {
     case "resolve":
       await commit("resolve", { id, body: value("body") });
       break;
+    case "withdraw":
+      show("撤回待签单", info("原收件人将无法查看或签回此单。已保存的内容不会被删除。"),
+        button("withdrawNow", "确认撤回", "major", id));
+      break;
+    case "withdrawNow":
+      await commit("withdraw", { id }, "已撤回，可重新指派客户");
+      break;
+    case "tryResult":
+      await commit("preview", { source: room.checked_preview.path });
+      break;
     case "preview":
       show(
         "绑定实际版本",
         select("独立 HTML", "source", [["", "选择项目文件"], ...room.files.map((x) => [x, x])]) +
           field("或填写受信任的 HTTPS 预览地址", "url", "", "https://…") +
-          info(
-            "单文件请内联资源。核对文件中无敏感信息，发送验收单后客户也能体验。外部链接应指定不可变的预览版本。",
-          ),
+          info(room.checked_preview?.path
+            ? "检查已验证 " + room.checked_preview.path + "。选用其他文件前请重新运行检查。"
+            : "手动绑定后需核对页面。更换内容会重新验收。外部链接内容无法锁定。"),
         button("bind", "保存并预览", "major"),
       );
       break;
@@ -917,7 +988,9 @@ async function action(act, id) {
         "制作客户验收单",
         select("接收人", "to", clients, room.board.assigned.client?.id) +
           field("对外标题", "name") +
-          info("请核对每条条件并填写可公开的实测结果。客户还能体验已绑定的版本。") +
+          info(room.checked_preview?.path
+            ? "已验证 " + room.checked_preview.path + "。请核对可以公开的结果。"
+            : room.preview.url ? "外部地址内容无法锁定。请核对当前版本与实测结果。" : "此页面由团队手动核对。请确认交付内容。") +
           i.delivery.rows
             .map(
               (x) =>

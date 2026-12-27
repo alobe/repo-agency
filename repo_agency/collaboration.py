@@ -2,7 +2,6 @@
 
 import secrets
 import threading
-from urllib.parse import urlsplit
 
 from . import (
     activity,
@@ -16,7 +15,7 @@ from . import (
     relay,
     requirements,
     scheduling,
-    snapshot,
+    preview,
     team,
 )
 
@@ -96,7 +95,47 @@ def _lane(info):
     return LANE.get(info["phase"])
 
 
-def summary(root, key, actor):
+def _recipients(s, info):
+    """An assignment cannot transfer a previously issued online ticket."""
+    if s.get("closed"):
+        return set()
+    shares = s.get("delivery", {}).get("shares", {})
+    return {
+        shares[item["id"]]["recipient"]
+        for item in info.get("delivery", {}).get("shares", [])
+        if item["current"] and shares[item["id"]].get("recipient")
+    }
+
+
+def revoke_tickets(root, mid):
+    """Cancellation revokes authorization, never erases a customer objection."""
+    if not project.safe(root, it.ACTIVE).is_file():
+        return
+    state = it.load(root)
+    if state.get("closed"):
+        return
+    changed = False
+    for share in state.get("delivery", {}).get("shares", {}).values():
+        if share.get("recipient") == mid and not share.get("revoked"):
+            share["revoked"] = it.now()
+            changed = True
+    if changed:
+        it.save(root, state)
+
+
+def _client_owner(s, info, members):
+    issued = _recipients(s, info)
+    return "、".join(m["name"] for m in members if m["id"] in issued)
+
+
+def _responsible(b, lane, actor):
+    assigned = b["assigned"].get(lane)
+    if assigned:
+        return assigned["id"] == actor["id"]
+    return actor["role"] == lane or (actor["role"] == "lead" and lane in ("product", "dev"))
+
+
+def summary(root, key, actor, members=()):
     s, _, info = _state(root)
     if actor["role"] == "client":
         doc = _packet(s, info, actor)
@@ -111,22 +150,17 @@ def summary(root, key, actor):
     assigned = b["assigned"].get(lane)
     d = info.get("delivery", {})
     usage = scheduling.model(root)["usage"]
-    todo = sum(
-        1
-        for x in b["drafts"]
-        if (not x.get("approved") and actor["role"] in ("product", "lead"))
-        or x.get("approved")
-        and actor["role"] in ("dev", "lead")
-    )
-    mine = (
-        (assigned and assigned["id"] == actor["id"]) or (not assigned and lane == actor["role"]) or todo > 0
-    )
+    todo = any(_responsible(b, "dev" if x.get("approved") else "product", actor) for x in b["drafts"])
+    mine = _responsible(b, lane, actor) or todo
+    owner = assigned and assigned["name"]
+    if lane == "client":
+        owner = _client_owner(s, info, members) or owner
     return {
         "id": key,
         "name": root.name,
         "phase": info["phase"],
         "request": info.get("request", ""),
-        "owner": assigned and assigned["name"],
+        "owner": owner,
         "lane": lane,
         "mine": bool(mine),
         "drafts": len(b["drafts"]),
@@ -180,6 +214,19 @@ def _prepare(root, data, b):
         "decisions": requirements.draft(data.get("decisions"), criteria),
         "approved": False,
     }
+    if previous and previous.get("inherited"):
+        row["inherited"] = previous["inherited"]
+        answers = {d["id"]: d for d in row["decisions"]}
+        for question in row["inherited"]:
+            prior = answers.get(question["id"], {})
+            if prior and (
+                prior["optional"]
+                or prior["question"] != question["question"]
+                or prior.get("replaces", []) != question.get("replaces", [])
+            ):
+                raise ValueError("修订时请保留原必答问题及替换关系，重新填写决定。")
+            answers[question["id"]] = {**question, "answer": prior.get("answer", "")}
+        row["decisions"] = requirements.draft(list(answers.values()), criteria)
     if previous and previous.get("require_customer"):
         row["require_customer"] = True
     if previous and previous.get("parent"):
@@ -234,28 +281,11 @@ def _plan(root, row, data):
         "criteria": s["criteria"],
         "paths": paths,
         "risks": p["risks"],
+        "blockers": harness.blockers(root, p, bool(s.get("tasks"))),
         "require_customer": row["require_customer"],
     }
     doc["at"] = project.digest(project.encode([doc, p["snapshot"], p["policy"], row]))
     return s, doc
-
-
-def _preview(root, path, p):
-    path = label(path, 1000)
-    if path.startswith("https://"):
-        url = urlsplit(path)
-        if not url.hostname or url.username or url.password or any(ord(c) < 33 or c == "\\" for c in path):
-            raise ValueError("请使用受信任的 HTTPS 预览链接。")
-        return {"url": path}
-    if not path.lower().endswith(".html") or path not in p["files"]:
-        raise ValueError("请选择候选版本中的独立 HTML 文件。")
-    file = project.safe(root, path)
-    if not file.is_file() or file.stat().st_size > 1500000:
-        raise ValueError("独立 HTML 不能超过 1.5 MB。")
-    code = file.read_text(encoding="utf-8")
-    if snapshot._file_digest(root, path) != p["files"][path]:
-        raise ValueError("请刷新后再发布。")
-    return {"html": code}
 
 
 def _image(root, upload):
@@ -283,6 +313,20 @@ def _internal(root, b, s, p, info, actor, members, options):
         "decisions": s.get("requirements", {}).get("decisions", []),
         "work": h if h and h["iteration"] == s.get("id") else None,
         "lane": _lane(info),
+        "signer": _client_owner(s, info, members),
+        "pending_signatures": [
+            {
+                "id": k,
+                "name": next((m["name"] for m in members if m["id"] == ticket["recipient"]), "原收件人"),
+            }
+            for k, ticket in s.get("delivery", {}).get("shares", {}).items()
+            if role == "lead"
+            and not s.get("closed")
+            and ticket.get("recipient")
+            and any(
+                row["id"] == k and row["current"] and not row["replied"] for row in d["delivery"]["shares"]
+            )
+        ],
         "files": [f for f in (p or {}).get("files", {}) if f.endswith(".html")] if role == "lead" else [],
         "tasks": team.graph(s, p)["tasks"] if p else [],
         "receiver": relay.waiting(root) if p else None,
@@ -299,18 +343,31 @@ def _internal(root, b, s, p, info, actor, members, options):
     }
     if h and role not in ("lead", "dev") and result.get("work"):
         result["work"] = {k: v for k, v in h.items() if k in ("stage", "state", "runtime")}
+    if options and options.get("runtime") == "trial":
+        from . import trial
+
+        result["trial_paths"] = trial.PATHS
     if role == "lead":
         result["usage"] = scheduling.model(root)["usage"]
-    if (s.get("preview") or {}).get("candidate") == info.get("candidate") and s.get("preview"):
-        result["preview"] = s["preview"]["asset"]
+    if s:
+        result["review_target"] = preview.reference(s, info.get("candidate"))
+        result["checked_preview"] = preview.checked(s, info.get("candidate"))
+        if preview.current(s, info.get("candidate")):
+            result["preview"] = s["preview"]["asset"]
+            result["preview_source"] = s["preview"]["target"].get("path")
     return result
 
 
-def _dispatch(root, at, options):
+def _dispatch(root, at, options, actor):
     try:
+        if options["runtime"] == "trial":
+            from . import trial
+
+            return trial.run(root, at, actor)
         harness.run_plan(
             root,
             at,
+            actor=actor,
             runtime=options["runtime"],
             allow_write=options["allow_write"],
             run_checks=options["run_checks"],
@@ -404,6 +461,8 @@ def _act(root, b, s, p, info, actor, members, options, data):
 
     if op in ("prepare", "draft", "decide"):
         allow("product", "lead")
+        if op != "prepare":
+            mine("product")
         if data.get("id"):
             _get(b, data)
         row, batch = _prepare(root, data, b)
@@ -413,7 +472,6 @@ def _act(root, b, s, p, info, actor, members, options, data):
             raise ValueError("待办需求过多，请先处理。")
         row["owner"] = actor["name"]
         if op == "decide":
-            mine("product")
             resolved, contract = requirements.resolve(
                 row["request"], row["criteria"], row["decisions"], batch.files
             )
@@ -432,6 +490,11 @@ def _act(root, b, s, p, info, actor, members, options, data):
             allow("dev", "lead")
             mine("dev")
         row = _get(b, data)
+        if options and options.get("runtime") == "trial":
+            from . import trial
+
+            if data.get("paths") != trial.PATHS:
+                raise ValueError("本机示例只允许按预设顺序修改规则和页面。")
         state, doc = _plan(root, row, data)
         if op == "plan":
             return doc
@@ -446,6 +509,10 @@ def _act(root, b, s, p, info, actor, members, options, data):
         lane = data["lane"]
         if lane not in ASSIGN:
             raise ValueError("未知职责。")
+        if lane == "client":
+            issued = _recipients(s, info)
+            if issued and issued != {data.get("to")}:
+                raise ValueError("已有客户验收单。请先完成签回，或撤回待签单后重新发单。")
         if not data.get("to"):
             b["assigned"].pop(lane, None)
             note("取消指派 · " + lane)
@@ -475,6 +542,11 @@ def _act(root, b, s, p, info, actor, members, options, data):
         original = s["team_request"]
         if any(x.get("parent") == s["id"] for x in b["drafts"]):
             raise ValueError("已有变更草稿。")
+        manual = [
+            dict(question, answer="")
+            for question in original["decisions"]
+            if question["id"].startswith("manual:")
+        ]
         row = {
             "id": secrets.token_hex(10),
             "parent": s["id"],
@@ -483,7 +555,8 @@ def _act(root, b, s, p, info, actor, members, options, data):
             "request": s["request"],
             "owner": actor["name"],
             "criteria": original["criteria"],
-            "decisions": [],
+            "decisions": manual,
+            "inherited": [q for q in manual if not q["optional"]],
             "approved": False,
             "require_customer": info["delivery"].get("require_customer", False),
         }
@@ -557,6 +630,8 @@ def _act(root, b, s, p, info, actor, members, options, data):
         scope = harness.inspect_plan(root)
         if scope["phase"] == "build" and (not scope["can_write"] or not options["allow_write"]):
             raise ValueError("开发需要明确任务文件、写入授权和任务图。请在项目主机核对。")
+        if "git" in scope["blockers"]:
+            raise ValueError(harness.GIT_REQUIRED)
         if scope["phase"] == "build" and all(t["status"] == "done" for t in scope["tasks"]):
             raise ValueError("请选择需要返工的开发任务，填写原因并重开。")
         if scope["phase"] == "verify" and not options["run_checks"]:
@@ -565,6 +640,10 @@ def _act(root, b, s, p, info, actor, members, options, data):
             raise ValueError("项目没有配置检查，请先在主机核对检查命令。")
         if scope["check_commands"] != options["checks"]:
             raise ValueError("检查命令已更改，需重开工作台确认。")
+        if options["runtime"] == "trial":
+            from . import trial
+
+            trial.validate(root, s, scope["tasks"])
         if data.get("at") != scope["at"]:
             return {
                 "confirm": scope["at"],
@@ -572,11 +651,13 @@ def _act(root, b, s, p, info, actor, members, options, data):
                 "checks": list(scope["check_commands"]),
             }
         note("提交已批准的执行范围给 " + options["runtime"])
-        return threading.Thread(target=_dispatch, args=(root, scope["at"], options))
+        return threading.Thread(target=_dispatch, args=(root, scope["at"], options, actor["id"]))
     if op == "notify":
         allow("lead", "dev")
         mine("dev")
-        result = relay.send(root, data["receiver"], info["candidate"], project.digest(project.encode(s)))
+        result = relay.send(
+            root, data["receiver"], info["candidate"], project.digest(project.encode(s)), actor=actor["id"]
+        )
         note("已收到执行器确认" if result.get("mode") == "execute" else "会话已收到通知，尚未派工")
         return result
     if op in ("design", "resolve"):
@@ -605,6 +686,7 @@ def _act(root, b, s, p, info, actor, members, options, data):
             if not item:
                 raise ValueError("找不到标注。")
             item["review"] = {
+                "target": preview.reference(s, info["candidate"]),
                 "by": actor["name"],
                 "body": label(data.get("body")),
                 "candidate": info["candidate"],
@@ -632,14 +714,31 @@ def _act(root, b, s, p, info, actor, members, options, data):
             + ("通过" if data["outcome"] == "pass" else "退回")
         )
         return
+    if op == "withdraw":
+        allow("lead")
+        key = data.get("id")
+        ticket = s.get("delivery", {}).get("shares", {}).get(key)
+        if (
+            not ticket
+            or not ticket.get("recipient")
+            or not any(
+                row["id"] == key and row["current"] and not row["replied"]
+                for row in info["delivery"]["shares"]
+            )
+        ):
+            raise ValueError("只能撤回当前尚未签回的在线验收单。")
+        ticket["revoked"] = it.now()
+        it.save(root, s)
+        note("撤回待签单", candidate=info["candidate"], recipient=ticket["recipient"])
+        return
     if op == "preview":
         allow("lead")
-        asset = _preview(root, data.get("source"), p)
+        selection = preview.bind(root, s, p, label(data.get("source")))
         if s.get("preview", {}).get("candidate") == info["candidate"] and any(
             x["current"] for x in info["delivery"]["shares"]
         ):
             raise ValueError("已交付的预览不可替换，请发布新版本。")
-        s["preview"] = {"asset": asset, "candidate": info["candidate"]}
+        s["preview"] = selection
         it.save(root, s)
         note("已绑定可体验版本", candidate=info["candidate"])
         return
@@ -651,7 +750,7 @@ def _act(root, b, s, p, info, actor, members, options, data):
             or b["assigned"].get("client", {}).get("id", person["id"]) != person["id"]
         ):
             raise PermissionError
-        if not s.get("preview") or s["preview"]["candidate"] != info["candidate"]:
+        if not preview.current(s, info["candidate"]):
             raise ValueError("请先绑定本版本的实际预览。")
         if _packet(s, info, person):
             raise ValueError("此版本已发送给该客户。")

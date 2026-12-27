@@ -1,0 +1,96 @@
+{
+  "commit": "90d9806971435785e18d9788b6c8605a9be23493",
+  "contracts": [
+    "0004-recheck.json"
+  ],
+  "cases": [
+    "N02M",
+    "U01"
+  ],
+  "before": {
+    "contract": "bbbe05fb963b89fdefd26ad920ca0c50919de990b25c58bb5909d1e49b11b591",
+    "application": "b54d6eb712715be98c492dd72c763dd5d237ba778d859a7a16a5709e0975f341",
+    "seed": 92731,
+    "observations": {
+      "N02M": {
+        "input": {
+          "original": [
+            "6 月 21 日升级当天收 30 元",
+            "6 月 30 日升级当天应收 3 元"
+          ],
+          "quote": "月差价 90 元，次日计费",
+          "decision": [
+            {
+              "id": "billing-start",
+              "answer": "next_day"
+            }
+          ],
+          "bundled": [
+            "6 月 21 日升级当天应收 30 元，并发送到账通知",
+            "6 月 21 日升级当天应收 30 元，除非在试用期内",
+            "升级当天计费，收款后必须开票"
+          ]
+        },
+        "actual": {
+          "allow": {
+            "shorthand": [
+              "30",
+              "0"
+            ],
+            "old_charge_remains": true
+          },
+          "deny": {
+            "same_line": [
+              "allowed",
+              "allowed",
+              "allowed"
+            ],
+            "task_created": true
+          },
+          "recover": {
+            "notification": true,
+            "after_split": [
+              "30",
+              "0"
+            ]
+          }
+        },
+        "failures": [
+          "allow.shorthand",
+          "allow.old_charge_remains",
+          "deny.same_line",
+          "deny.task_created",
+          "recover.after_split"
+        ]
+      },
+      "U01": {
+        "input": {
+          "previous_manifest": "3.0.0",
+          "scenario": "managed project with an existing shared draft"
+        },
+        "actual": {
+          "allow": {
+            "upgrade_from": null,
+            "needs_stop": false
+          },
+          "deny": {
+            "mixed_versions": "allowed",
+            "unchanged": true
+          },
+          "recover": {
+            "version_updated": false,
+            "config_kept": true,
+            "materials_kept": true,
+            "installed_matches": true,
+            "team_reopens": true
+          }
+        },
+        "failures": [
+          "allow.upgrade_from",
+          "deny.mixed_versions",
+          "recover.version_updated"
+        ]
+      }
+    }
+  }
+}

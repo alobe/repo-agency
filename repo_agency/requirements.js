@@ -63,7 +63,7 @@ const Requirements = (() => {
       row.dataset.rq = q.id;
       row.dataset.prompt = q.question;
       row.setAttribute("aria-label", q.question || t("新增问题", "New question"));
-      if (custom) {
+      if (custom && !q.inherited) {
         const label = t("需要决定什么？", "Question");
         write(element(row, "label", "", label), "rq-title", label, q.question);
       } else {
@@ -93,7 +93,7 @@ const Requirements = (() => {
         check(label, "rq-optional", "optional", old?.optional ?? !custom);
         label.append(t("可留空", "Optional"));
       }
-      if (criteria.length) {
+      if (criteria.length && (!q.inherited || fixed)) {
         const details = element(foot, "details", "rq-refs");
         element(
           details,
@@ -108,7 +108,7 @@ const Requirements = (() => {
           element(label, "span", "", i + 1 + ". " + c);
         });
       }
-      if (custom) {
+      if (custom && !q.inherited) {
         element(foot, "button", "rq-remove", t("移除", "Remove")).onclick = () => {
           row.remove();
           add.focus();

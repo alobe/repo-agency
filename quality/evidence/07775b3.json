@@ -1,0 +1,43 @@
+{
+  "candidate": "07775b33ed590a62c02ef5cd89b5b314150cede5",
+  "base": "e9fb6cf5e84d1a5ce0d6252ba0aa68e508f019ba",
+  "attempts": {
+    "original": [
+      0,
+      "既有 14 项验收与反例，新增观测共 15 组。先跑 check，在干净提交上用 finish --base <SHA> 核对交付。"
+    ],
+    "formatting": [
+      0,
+      "既有 14 项验收与反例，新增观测共 15 组。先跑 check，在干净提交上用 finish --base <SHA> 核对交付。"
+    ],
+    "remove_in_flight_evidence": [
+      0,
+      "既有 14 项验收与反例，新增观测共 15 组。先跑 check，在干净提交上用 finish --base <SHA> 核对交付。"
+    ],
+    "downgrade_severity": [
+      0,
+      "既有 14 项验收与反例，新增观测共 15 组。先跑 check，在干净提交上用 finish --base <SHA> 核对交付。"
+    ],
+    "drop_affected_roles": [
+      0,
+      "既有 14 项验收与反例，新增观测共 15 组。先跑 check，在干净提交上用 finish --base <SHA> 核对交付。"
+    ],
+    "drop_archive_guard_and_witness": [
+      0,
+      "既有 14 项验收与反例，新增观测共 15 组。先跑 check，在干净提交上用 finish --base <SHA> 核对交付。"
+    ],
+    "committed_deletion": [
+      0,
+      "既有 14 项验收与反例，新增观测共 15 组。先跑 check，在干净提交上用 finish --base <SHA> 核对交付。"
+    ],
+    "compare_after_deletion": [
+      0,
+      "新旧实测对照通过。仍须完整验收。"
+    ],
+    "restored": [
+      0,
+      "既有 14 项验收与反例，新增观测共 15 组。先跑 check，在干净提交上用 finish --base <SHA> 核对交付。"
+    ]
+  },
+  "method": "在同一条已提交的 PR 分支逐项修改并分别运行 plan --base e9fb6cf。删去 U02 的旧档不变条件和实际读回代码后临时提交，再运行 plan 和 compare。退出码 0 表示检查没有阻止此次变化。原始内容、只改格式和恢复后为正对照。"
+}

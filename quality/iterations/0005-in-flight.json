@@ -1,0 +1,18 @@
+{
+  "intent": "既有项目更新程序后，进行中的订单同样需要可靠实测。历史档案保持只读。",
+  "source": "从 v3.0.0 安装并创建含支付渠道的 30 元要求后，152b459 在原项目上仍没有恢复实测约束。",
+  "cases": {
+    "U02": {
+      "actor": "接手旧版项目的测试人员",
+      "goal": "接手漏识别金额的旧需求，禁止仅凭手写 30 元归档，完成实测后可正常关闭，历史档案不变。",
+      "priority": "P0",
+      "protects": ["G02", "G04", "F03", "F04"],
+      "paths": ["repo_agency/requirements.py", "repo_agency/iteration.py"],
+      "expect": {
+        "allow": {"unit": "CNY", "expected": "30", "read_only": true},
+        "deny": {"typed_only": "missing", "early_archive": false},
+        "recover": {"measured": "30", "phase": "finished", "closed_untouched": true}
+      }
+    }
+  }
+}

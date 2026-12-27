@@ -1,0 +1,18 @@
+{
+  "intent": "恢复真实需求文件夹导入，并让同一条里的独立日期各有实测要求。",
+  "source": "首轮完整检查的 tools/check_workbench.py 在项目自带 examples/requirements 上无法进入分工预览。严禁跳过或替换这个样例。",
+  "cases": {
+    "N01D": {
+      "actor": "上传 PRD、原型和计费表的产品经理",
+      "goal": "按不同日期和平闰年拆出独立验收项，保留共用条件和原始清单，遇到有歧义的区间仍须阻止。",
+      "priority": "P0",
+      "protects": ["G01", "G02", "G04", "F03", "F04"],
+      "paths": ["repo_agency/requirements.py", "tools/check_workbench.py", "examples/requirements/需求PRD.md"],
+      "expect": {
+        "allow": {"original_count": 7, "rows": 10, "charges": ["32.26", "199", "100", "3.23", "50", "48.28"]},
+        "deny": {"range": "blocked", "same_date": "blocked", "unlabeled": "blocked"},
+        "recover": {"preserved": true, "shared_days": 2, "english": ["1234.56", "99"]}
+      }
+    }
+  }
+}

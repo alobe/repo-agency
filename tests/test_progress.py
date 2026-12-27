@@ -153,8 +153,11 @@ class Progress(ProjectCase):
         self.call("start", "tiny change")
         self.call("record", "build", "--by", "author", "--note", "updated")
 
-        def observe(*_):
+        def observe(*_, env):
             data = self.report()
+            self.assertTrue(env["REPO_AGENCY_PREVIEW"].endswith("preview.json"))
+            self.assertNotIn(env["REPO_AGENCY_PREVIEW"], str(data))
+            self.assertNotIn("REPO_AGENCY_RESULTS", env)
             self.assertEqual(data["running"][0]["runtime"], "verify")
             self.assertEqual(data["running"][0]["task"], "unit")
             self.assertEqual(data["blockers"], [])

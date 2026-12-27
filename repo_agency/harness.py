@@ -76,6 +76,18 @@ def _stamp(root, scope):
     return project.digest(project.encode([scope, previous and previous["id"]]))
 
 
+GIT_REQUIRED = "开发需要 Git 和已有提交。请打开已提交的项目根目录，或在桌面选择「试用示例」。"
+
+
+def blockers(root, plan, build):
+    missing = []
+    if build and (not plan["head"] or not (root / ".git").exists() or (root / ".git").is_symlink()):
+        missing.append("git")
+    if not plan["checks"]:
+        missing.append("checks")
+    return missing
+
+
 def inspect_plan(root):
     """Read-only owner preview. Do not publish check_commands to team members."""
     state = it.load(root)
@@ -93,6 +105,7 @@ def inspect_plan(root):
         "revision": scope["revision"],
         "existing": bool(state.get("existing")),
         "check_commands": plan["checks"],
+        "blockers": blockers(root, plan, graph["phase"] == "build" and bool(paths)),
         "paths": paths,
         "can_write": bool(paths) and graph["phase"] == "build" and not state.get("existing"),
         "budget": scope["budget"],
@@ -142,6 +155,8 @@ def _authorize(root, at, args, run_checks):
             raise ValueError("需要有明确文件范围的任务图。请先调用 plan 并核对各任务。")
         if all(v == "done" for v in plan["task_status"].values()):
             raise ValueError("请先核对返工范围，使用 reopen 重开相关任务。")
+        if "git" in blockers(root, plan, True):
+            raise ValueError(GIT_REQUIRED)
     if run_checks and not plan["checks"]:
         raise ValueError("项目没有配置 checks，不执行。")
     if phase == "verify" and not run_checks:
@@ -217,6 +232,7 @@ def run_plan(
     review_runtime=None,
     adapter=None,
     wait=None,
+    actor=None,
 ):
     """One synchronous run. Only trusted local arguments can grant capabilities.
 
@@ -240,6 +256,7 @@ def run_plan(
     elif adapter is not None:
         raise ValueError("未选择 adapter，不能指定程序。")
     args = SimpleNamespace(
+        actor=actor,
         runtime=runtime,
         review_runtime=review_runtime,
         adapter=adapter,
@@ -270,6 +287,7 @@ def run_plan(
             if wait:
                 grant = {**flags, "candidate": scope["candidate"], "revision": scope["revision"]}
                 response = relay.receive(root, "agent", wait, execution=grant)
+                args.actor = response.get("actor")
                 if not response["received"]:
                     return _persist(root, data, "expired", "wait", "等待超时，未派工。")
             with _coordinator(root):

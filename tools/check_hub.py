@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
-from repo_agency import hub, iteration as it, project, team  # noqa: E402
+from repo_agency import hub, iteration as it, project, scheduling, team  # noqa: E402
 
 
 def control(page, action, key=None):
@@ -110,6 +110,14 @@ def create_members(browser, server, errors):
         )
         submit(owner, "assignSave", role)
         expect(control(owner, "assign", role)).to_contain_text(name)
+    for key, role, name in [("peer", "product", "产品乙"), ("alternate", "client", "客户乙")]:
+        click(owner, "invite")
+        owner.locator("#name").fill(name)
+        owner.locator("#role").select_option(role)
+        click(owner, "add")
+        link = owner.locator("#link").input_value()
+        submit(owner, "close")
+        users[key] = join(link, name, 390 if role == "client" else 1280)
     tab(owner, "events")
     click(owner, "comment")
     owner.locator("#to").select_option(
@@ -140,6 +148,13 @@ def decide(root, users, rule):
         expect(product.locator("#error")).to_contain_text("请先确认")
         assert not (root / it.ACTIVE).exists()
         submit(product, "draftSave")
+        peer = users["peer"]
+        refresh(peer)
+        expect(control(peer, "new")).to_have_count(0)
+        click(peer, "draft")
+        for action in ("draftSave", "edit", "approve", "start"):
+            expect(control(peer, action)).to_have_count(0)
+        submit(peer, "close")
         refresh(dev)
         click(dev, "draft")
         expect(control(dev, "plan")).to_have_count(0)
@@ -206,6 +221,9 @@ def review_design(users, amounts):
     owner, designer = users["owner"], users["design"]
     refresh(owner)
     click(owner, "preview")
+    owner.locator("#source").select_option("previous.html")
+    click(owner, "bind")
+    expect(owner.locator("#error")).to_contain_text("index.html")
     owner.locator("#source").select_option("index.html")
     submit(owner, "bind")
     preview(owner, 21, amounts[0])
@@ -240,6 +258,45 @@ def review_design(users, amounts):
     expect(control(designer, "images")).to_contain_text("已复核")
 
 
+def verify_refresh(page, index, *, interrupt):
+    """Hold the read after a real write, with no sleeps or duplicate submissions."""
+    writes, observed = [], []
+
+    def handle(route):
+        request = route.request.post_data_json
+        if request["op"] == "verify":
+            writes.append(request["index"])
+        if request["op"] == "view" and writes and not observed:
+            dialog = page.locator("dialog")
+            pending = dialog.is_visible()
+            page.keyboard.press("Escape")
+            observed.append(
+                (
+                    pending,
+                    dialog.is_visible(),
+                    dialog.get_attribute("aria-busy"),
+                    page.locator("#actual").is_disabled(),
+                )
+            )
+            if interrupt:
+                route.fulfill(status=503, json={"error": "受控的刷新中断"})
+                return
+        route.continue_()
+
+    page.route("**/api", handle)
+    try:
+        submit(page, "pass", index)
+        if interrupt:
+            expect(page.locator("#page")).to_contain_text("已保存")
+            expect(control(page, "verify")).to_have_count(0)
+            click(page, "refresh")
+        expect(control(page, "verify", index)).to_contain_text("通过")
+        assert writes == [index], writes
+        assert observed == [(True, True, "true", True)], observed
+    finally:
+        page.unroute("**/api", handle)
+
+
 def accept(page, amounts, *, mismatch=False):
     refresh(page, "review")
     for index, amount in enumerate(amounts, 1):
@@ -254,7 +311,10 @@ def accept(page, amounts, *, mismatch=False):
             expect(page.locator("#error")).not_to_be_empty()
             expect(page.locator("#page")).to_contain_text("逐条验收 · 0 / 2")
             page.locator("#actual").fill("30 元")
-        submit(page, "pass", index)
+        if mismatch:
+            verify_refresh(page, index, interrupt=index == 1)
+        else:
+            submit(page, "pass", index)
         expect(control_row).to_contain_text("通过")
     expect(control(page, "finish")).to_have_count(0)
 
@@ -266,6 +326,16 @@ def publish(users, amounts, candidate):
     expect(owner.locator(".title")).to_contain_text("客户确认")
     if amounts[0] == 30:
         shot(owner, "verification")
+        click(owner, "preview")
+        owner.locator("#source").select_option("previous.html")
+        click(owner, "bind")
+        expect(owner.locator("#error")).to_contain_text("index.html")
+        shot(owner, "blocked-switch")
+        owner.keyboard.press("Escape")
+        expect(owner.locator("dialog")).not_to_be_visible()
+        preview(owner, 21, 30)
+        refresh(client, "client")
+        expect(client.locator("iframe")).to_have_count(0)
     click(owner, "publish")
     owner.locator("#name").fill("订阅升级试算")
     for i, v in enumerate(amounts, 1):
@@ -307,11 +377,123 @@ def respond(page, reject):
     expect(control(page, "reply")).to_have_count(0)
 
 
+def verify_cost_display(root, users):
+    # A fixture provides price samples. N05R separately checks actor attribution in the live relay.
+    owner, dev = users["owner"], users["dev"]
+    actor = dev.evaluate("room.me")
+    entry = dict(
+        role="tester",
+        runtime="native",
+        model="",
+        status="success",
+        tokens=20,
+        estimated=True,
+        cost_estimated=False,
+        duration_ms=14,
+        jobs=1,
+    )
+    rows = [
+        dict(entry, actor="owner", cost_usd=1),
+        dict(entry, actor=actor, cost_usd=2),
+        dict(entry, cost_usd=None),
+    ]
+    name = f"{scheduling.USAGE}/{it.load(root)['id']}.json"
+    project.write(root, name, project.encode(rows))
+    refresh(owner)
+    panel = owner.locator("section.panel").filter(has_text="本轮用量")
+    expect(panel.locator(".line").filter(has_text="项目负责人")).to_contain_text("$1")
+    expect(panel.locator(".line").filter(has_text="胡锋")).to_contain_text("$2")
+    expect(panel.locator(".line").filter(has_text="未归属")).to_contain_text("费用不全")
+    expect(panel).not_to_contain_text("$0")
+    refresh(dev)
+    expect(dev.locator("#page")).not_to_contain_text("本轮用量")
+    assert not dev.evaluate("'usage' in room")
+    shot(owner, "usage")
+
+
+def transfer_ticket(users, candidate):
+    owner, original, alternate = users["owner"], users["client"], users["alternate"]
+    refresh(alternate, "client")
+    expect(alternate.locator("iframe")).to_have_count(0)
+    expect(control(owner, "withdraw")).to_have_count(1)
+    tab(owner, "team")
+    expect(control(owner, "assign", "client")).to_have_count(0)
+    expect(owner.locator(".line").filter(has_text="当前签收人")).to_contain_text("客户甲")
+    tab(owner, "review")
+    click(owner, "withdraw")
+    submit(owner, "withdrawNow")
+    expect(control(owner, "finish")).to_have_count(0)
+    expect(original.locator("#page")).to_contain_text("暂无可验收", timeout=15000)
+    expect(control(original, "reply")).to_have_count(0)
+    tab(owner, "team")
+    click(owner, "assign", "client")
+    owner.locator("#to").select_option(
+        value=owner.locator("#to option").filter(has_text="客户乙").get_attribute("value")
+    )
+    submit(owner, "assignSave", "client")
+    users["client"] = alternate
+    publish(users, (27, 0), candidate)
+    refresh(original, "client")
+    expect(original.locator("iframe")).to_have_count(0)
+
+
+def revise_manual(root, users):
+    product, owner = users["product"], users["owner"]
+    refresh(product)
+    click(product, "new")
+    product.locator("#request").fill("修改登录入口")
+    product.locator("#criteria").fill("只能使用密码登录")
+    product.locator(".rq-add").click()
+    product.locator(".rq-title").fill("允许哪种凭证？")
+    product.locator(".rq-write").fill("只能用验证码登录")
+    # Recompute references after typing a new criterion.
+    click(product, "prepare")
+    expect(product.locator(".rq-ref")).to_have_count(1)
+    product.locator(".rq-refs summary").click()
+    product.locator(".rq-ref").check()
+    submit(product, "approve")
+    refresh(owner)
+    click(owner, "draft")
+    owner.locator("#paths").fill("access.py")
+    click(owner, "plan")
+    submit(owner, "start")
+    refresh(product)
+    click(product, "revise")
+    product.locator("#body").fill("调整按钮文案")
+    submit(product, "change")
+    refresh(product)
+    click(product, "draft")
+    expect(product.locator(".rq-question")).to_contain_text("允许哪种凭证")
+    expect(product.locator(".rq-write")).to_have_value("")
+    expect(product.locator(".rq-optional, .rq-remove")).to_have_count(0)
+    expect(product.locator(".rq-ref")).to_be_checked()
+    expect(product.locator(".rq-ref")).to_be_disabled()
+    click(product, "approve")
+    expect(product.locator("#error")).to_contain_text("请先确认")
+    product.locator(".rq-write").fill("只用通行密钥登录")
+    submit(product, "approve")
+    refresh(owner)
+    click(owner, "draft")
+    expect(owner.locator("#form")).to_contain_text("只用通行密钥登录")
+    expect(owner.locator("#form")).not_to_contain_text("只能使用密码登录")
+    assert it.load(root)["closed"] == "abandoned"
+
+
+def verify_archive(page, candidate, *, client):
+    refresh(page, "client" if client else "work")
+    expect(page.locator(".title")).to_contain_text("已归档")
+    expect(page.locator(".title")).to_contain_text(candidate[:9])
+    expect(control(page, "reply")).to_have_count(0)
+    preview(page, 30, 0)
+    preview(page, 21, 27)
+
+
 def exercise(browser, server, root):
     errors = []
     users = create_members(browser, server, errors)
     owner = users["owner"]
     decide(root, users, "same_day")
+    verify_cost_display(root, users)
     original = implement(root, "same_day")
     review_design(users, (30, 3))
     accept(users["qa"], (30, 3), mismatch=True)
@@ -330,16 +512,15 @@ def exercise(browser, server, root):
     review_design(users, (27, 0))
     accept(users["qa"], (27, 0))
     publish(users, (27, 0), revised)
+    transfer_ticket(users, revised)
     respond(users["client"], False)
     refresh(owner, "review")
     expect(owner.locator("#page")).to_contain_text("本版验收条件已全部确认")
     click(owner, "finish")
     submit(owner, "archive")
     expect(owner.locator(".title")).to_contain_text("已归档")
-    refresh(users["client"], "client")
-    expect(users["client"].locator(".title")).to_contain_text("已归档")
-    refresh(owner)
-    expect(owner.locator(".title")).to_contain_text("已归档")
+    verify_archive(users["client"], revised, client=True)
+    verify_archive(owner, revised, client=False)
     shot(owner, "archived")
     tab(owner, "team")
     control(owner, "manage").filter(has_text="胡锋").click()
@@ -356,8 +537,9 @@ def exercise(browser, server, root):
     expect(dev.locator("nav")).to_have_count(0)
     result = it.load(root)["result"]
     assert result["delivery"]["customer_approved"] and result["candidate"] == revised
+    revise_manual(root, users)
     assert not errors, errors
-    print("Six browser identities. Customer rejected 30/3, confirmed 27/0 on the revised app. Archived.")
+    print("Eight browser identities. Customer rejected 30/3, confirmed 27/0 on the revised app. Archived.")
 
 
 if __name__ == "__main__":
@@ -365,6 +547,11 @@ if __name__ == "__main__":
     with TemporaryDirectory() as tmp, sync_playwright() as api:
         root = Path(tmp).resolve() / "订阅服务"
         shutil.copytree(REPO / "examples" / "subscription", root)
+        old = subprocess.check_output(
+            [sys.executable, "-B", "-c", 'import set_policy; print(set_policy.render("next_day"), end="")'],
+            cwd=root,
+        )
+        (root / "previous.html").write_bytes(old)
         other = root.with_name("订单服务")
         other.mkdir()
         for path in (root, other):

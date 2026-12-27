@@ -1,0 +1,18 @@
+{
+  "intent": "计费归属从真实的登录身份沿执行交接传递到用量记录。",
+  "source": "G03、G06 / N05C 补充验证。仅注入用量样本无法证明任务实际运行时能记录发起人。",
+  "cases": {
+    "N05R": {
+      "actor": "开发者和负责人",
+      "goal": "等待中的执行器只记录实际发起交接的成员，客户端声称的其他身份不能用于归账。",
+      "priority": "P1",
+      "protects": ["G03", "G06", "F02", "F07"],
+      "paths": ["repo_agency/relay.py", "repo_agency/harness.py", "repo_agency/scheduling.py", "repo_agency/collaboration.py"],
+      "expect": {
+        "allow": {"acknowledged": true, "reviewed": true, "assigned_to_sender": true},
+        "deny": {"other_role": "forbidden", "claimed_owner_charged": false, "member_can_read_cost": false},
+        "recover": {"receiver_closed": true, "same_scope_accepted_twice": false, "attributed_calls": 1}
+      }
+    }
+  }
+}

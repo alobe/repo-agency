@@ -1,0 +1,42 @@
+{
+  "contract": "47b704c2084c445daee765e8c1da909a6700b7440461cbc3f1d496b3906b05a5",
+  "application": "4fae66764b07d2477a2e5c7ecd5f4e6b3d3ca885a1f7b6ad390c45bce2de942b",
+  "seed": 92731,
+  "observations": {
+    "N08": {
+      "input": {
+        "action": "verify",
+        "fault": [
+          "write rejected",
+          "view delayed",
+          "view rejected after write"
+        ]
+      },
+      "actual": {
+        "allow": {
+          "saved_once": true,
+          "current_visible": true,
+          "form_closed": true
+        },
+        "deny": {
+          "input_retained": true,
+          "waiting_for_view": false,
+          "pending_indicated": false,
+          "duplicate_blocked": true
+        },
+        "recover": {
+          "saved_explained": false,
+          "refresh_available": false,
+          "reloaded": true,
+          "write_count": 1
+        }
+      },
+      "failures": [
+        "deny.waiting_for_view",
+        "deny.pending_indicated",
+        "recover.saved_explained",
+        "recover.refresh_available"
+      ]
+    }
+  }
+}

@@ -12,6 +12,48 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from repo_agency import dashboard, iteration, project  # noqa: E402
 
 
+def verify_brief(root):
+    state = iteration.load(root)
+    assert len(state["requirements"]["original"]) == 7
+    assert len(state["criteria"]) == 10
+    assert [row["value"] for row in state["requirements"]["specs"]] == [
+        "32.26",
+        "199",
+        "100",
+        "3.23",
+        "50",
+        "48.28",
+    ]
+
+
+def verify_removal(page, sample):
+    # Folder order depends on the OS. Removing the PRD must drop its suggestions,
+    # while removing only the prototype must leave all seven criteria intact.
+    criteria = page.locator("#criteria")
+    original = criteria.input_value()
+    assert len(original.splitlines()) == 7
+    request = page.locator("#request")
+    share = page.locator("#shareMaterials")
+    expect(share).not_to_be_checked()
+    share.check()
+    request.fill("统计租户席位")
+    page.get_by_role("button", name="移除 requirements/需求PRD.md", exact=True).click()
+    expect(page.locator(".material-row")).to_have_count(2)
+    expect(share).not_to_be_checked()
+    expect(request).to_have_value("统计租户席位")
+    expect(criteria).to_have_value("")
+    page.locator("#materialFiles").set_input_files(str(sample / "需求PRD.md"))
+    expect(page.locator(".material-row")).to_have_count(3)
+    expect(criteria).to_have_value(original)
+    expect(share).not_to_be_checked()
+    share.check()
+    page.get_by_role("button", name="移除 requirements/升级原型.html", exact=True).click()
+    expect(page.locator(".material-row")).to_have_count(2)
+    expect(share).not_to_be_checked()
+    expect(request).to_have_value("统计租户席位")
+    expect(criteria).to_have_value(original)
+
+
 def check(page, root):
     def dismiss():
         page.keyboard.press("Escape")
@@ -26,23 +68,18 @@ def check(page, root):
     page.locator("#materialFolder").set_input_files(str(sample))
     expect(page.locator(".material-row")).to_have_count(3)
     expect(request).to_have_value("订阅升级按剩余天数补差价")
-    assert len(page.locator("#criteria").input_value().splitlines()) == 7
-    share = page.locator("#shareMaterials")
-    expect(share).not_to_be_checked()
-    share.check()
-    request.fill("统计租户席位")
-    page.locator("[data-remove]").first.click()
-    expect(page.locator(".material-row")).to_have_count(2)
-    expect(share).not_to_be_checked()
-    expect(request).to_have_value("统计租户席位")
+    verify_removal(page, sample)
     page.locator(".d-advanced summary").first.click()
     page.locator("#paths").fill("billing.py")
     page.locator("#preview").click()
+    expect(page.locator("#back")).to_be_visible()
+    expect(page.locator("dialog")).to_contain_text("剩余 14 天时，闰年 2 月补 48.28 元")
     page.locator("#back").click()
     expect(request).to_have_value("统计租户席位")
     page.locator("#preview").click()
     page.locator("#create").click()
     expect(page.locator("dialog #copyNow")).to_be_visible()
+    verify_brief(root)
     dismiss()
 
     page.locator("#viewMaterials").click()

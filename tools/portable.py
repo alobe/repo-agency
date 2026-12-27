@@ -78,9 +78,11 @@ SAMPLE_FILES = (
     "index.html",
     "verify.py",
 )
-SAMPLE_GUIDE = f"""第一次使用可直接选择 {SAMPLE} 文件夹。
+SAMPLE_GUIDE = f"""首次打开桌面选择「试用示例」。需 Git，会在独立副本中使用本机脚本，不调用模型。
+如只想手动导入资料，可选择 {SAMPLE} 文件夹。
 新建需求时一起导入 需求单.md 和 报价表.csv，选择起算规则。打开 index.html 试算。
-For a first run, select {SAMPLE} as your project folder.
+Choose Try example to run an isolated, scripted trial with Git. No model account is needed.
+To import the files manually, select {SAMPLE} as your project folder.
 Add 需求单.md and 报价表.csv together to compare rules. Open index.html for a live calculation.
 See {SAMPLE}/README.md for both policies and checks.
 """

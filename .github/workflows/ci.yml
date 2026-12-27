@@ -16,7 +16,9 @@ jobs:
   test:
     name: Python ${{ matrix.python }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
     strategy:
       fail-fast: false
       matrix:
@@ -26,10 +28,15 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
+
+      - name: Match the behavioral diff to this iteration's new evidence
+        if: matrix.python == '3.12'
+        run: python -B tools/iteration.py plan --base "$BASE_SHA"
 
       - name: Install delivery test dependencies
         if: matrix.python == '3.12'
@@ -51,16 +58,21 @@ jobs:
 
       - name: Verify the delivery journeys, counterexamples and complete test suite
         if: matrix.python == '3.12'
-        run: |
-          python -B tools/outcomes.py --all-tests
-          python -B tools/outcomes.py --all-tests --verify-report
+        run: python -B tools/iteration.py finish --base "$BASE_SHA"
+
+      - name: Summarize verified scope and counterexamples
+        if: always() && hashFiles('build/outcomes.md') != ''
+        run: cat build/outcomes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Retain delivery evidence
         if: always() && matrix.python == '3.12'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: delivery-outcomes
-          path: build/outcomes.json
+          path: |
+            build/outcomes.json
+            build/outcomes.md
+            build/outcomes.html
           if-no-files-found: error
           retention-days: 7
 
