@@ -1,0 +1,30 @@
+{
+  "intent": "用日常写法复验计费决议，并确认用户从已发布版本进入的确实是新程序。",
+  "source": "对 90d9806 做第二次反例复核。产品把收款与通知写在一行时，选择起算日会连带删除通知。复用旧版本号还会让桌面跳过升级。",
+  "cases": {
+    "N02M": {
+      "actor": "产品经理和测试人员",
+      "goal": "常见计费简写按所选规则更新。重算价格不能擅自删除同一条中的通知、例外和开票义务。",
+      "priority": "P0",
+      "protects": ["G02", "G04", "F01", "F03"],
+      "paths": ["repo_agency/requirements.py"],
+      "expect": {
+        "allow": {"shorthand": ["27", "0"], "old_charge_remains": false},
+        "deny": {"same_line": ["split", "split", "split"], "task_created": false},
+        "recover": {"notification": true, "after_split": ["27", "0"]}
+      }
+    },
+    "U01": {
+      "actor": "使用已发布版本的项目负责人",
+      "goal": "识别已有 3.0.0 项目，旧版不可误进新版团队。经确认更新后保留配置和资料，安装的程序与实际受测包一致。",
+      "priority": "P1",
+      "protects": ["G01", "G03", "F02", "F04"],
+      "paths": ["repo_agency/__init__.py", "pyproject.toml", "website/index.html", "repo_agency/desktop.py", "repo_agency/project.py"],
+      "expect": {
+        "allow": {"upgrade_from": "3.0.0", "needs_stop": false},
+        "deny": {"mixed_versions": "blocked", "unchanged": true},
+        "recover": {"version_updated": true, "config_kept": true, "materials_kept": true, "installed_matches": true, "team_reopens": true}
+      }
+    }
+  }
+}

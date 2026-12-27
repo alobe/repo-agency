@@ -581,6 +581,69 @@ def n07t(rng, inputs):
             return observations(allowed, denied, verified)
 
 
+def n02m(rng, inputs):
+    lines = ["6 月 21 日升级当天收 30 元", "6 月 30 日升级当天应收 3 元"]
+    bundled = [
+        "6 月 21 日升级当天应收 30 元，并发送到账通知",
+        "6 月 21 日升级当天应收 30 元，除非在试用期内",
+        "升级当天计费，收款后必须开票",
+    ]
+    quote = "月差价 90 元，次日计费"
+    files = [dict(name="报价单.md", text=quote)]
+    reply = [dict(id="billing-start", answer="next_day")]
+    inputs.update(original=lines, quote=quote, decision=reply, bundled=bundled)
+
+    def decide(criteria):
+        return requirements.resolve("订阅升级", criteria, reply, files)
+
+    resolved, record = decide(lines)
+    allow = dict(shorthand=[s["value"] for s in record["specs"]], old_charge_remains=lines[0] in resolved)
+    stopped = [attempt(lambda: decide([c, lines[1]]), {"分行": "split"}) for c in bundled]
+    with room() as t:
+        data = dict(request="订阅升级", criteria=[bundled[0], lines[1]], decisions=reply, files=t.upload())
+
+        def launch():
+            key = t.act(t.product, "decide", **data)["id"]
+            t.begin(key, t.act(t.dev, "plan", id=key, paths=["policy.txt", "index.html"]))
+
+        attempt(launch)
+        deny = dict(same_line=stopped, task_created=(t.root / it.ACTIVE).exists())
+    term = "升级后发送到账通知"
+    fixed, final = decide([*lines, term])
+    return observations(
+        allow, deny, dict(notification=term in fixed, after_split=[s["value"] for s in final["specs"]])
+    )
+
+
+def u01(rng, inputs):
+    from repo_agency import desktop, hub
+
+    inputs.update(previous_manifest="3.0.0", scenario="managed project with an existing shared draft")
+    with room() as t:
+        key = t.draft()
+        original_files = t.act(t.product, "materials", id=key)["files"]
+        root = t.root
+        config = (root / project.CONFIG).read_bytes()
+        team = (root / ".agency/local/team.json").read_bytes()
+        manifest = project.read(root, project.MANIFEST)
+        manifest["version"] = inputs["previous_manifest"]
+        project.write(root, project.MANIFEST, project.encode(manifest))
+        version, stop = desktop._open_state(root)
+        rejected = attempt(lambda: hub.Hub([root]))
+        deny = dict(mixed_versions=rejected, unchanged=project.read(root, project.MANIFEST) == manifest)
+        project.install(root, [], upgrade=True)
+        recover = dict(
+            version_updated=project.read(root, project.MANIFEST)["version"] != inputs["previous_manifest"],
+            config_kept=(root / project.CONFIG).read_bytes() == config,
+            materials_kept=(root / ".agency/local/team.json").read_bytes() == team
+            and len(original_files) == 2
+            and t.act(t.product, "materials", id=key)["files"] == original_files,
+            installed_matches=(root / ".agency/agency.pyz").read_bytes() == APP.read_bytes(),
+            team_reopens=attempt(lambda: hub.Hub([root])) == "allowed",
+        )
+        return observations(dict(upgrade_from=version, needs_stop=bool(stop)), deny, recover)
+
+
 if __name__ == "__main__":
     if not __debug__ or not str(it.__file__).startswith(str(APP) + "/"):
         raise ValueError("Expected a zipapp in an unoptimized interpreter")
