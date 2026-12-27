@@ -1,0 +1,298 @@
+{
+  "contract": "f80af8a63c4f2298e9e7946f116fcc2e87681154cd832b920a06bb8a24dac93c",
+  "application": "ad8d9017673a431f5673f545e492f5e0c78469ebc836204982b785a802a80e52",
+  "seed": 92731,
+  "observations": {
+    "N01": {
+      "input": {
+        "statements": [
+          "使用微信或支付宝支付，6 月 21 日升级应收 30 元",
+          "截至 6 月 21 日，升级应收 622 元",
+          "应补 622 元，汇总至月底",
+          "Card or bank transfer, charge 622 USD"
+        ],
+        "day": 21,
+        "actual": 27
+      },
+      "actual": {
+        "allow": {
+          "single_amount": false,
+          "units": [
+            "USD"
+          ],
+          "range_is_not_equal": true
+        },
+        "deny": {
+          "without_measurement": "allowed",
+          "passed": 1,
+          "archive": true,
+          "different_amount": "allowed"
+        },
+        "recover": {
+          "measured": null,
+          "status": "finished"
+        }
+      },
+      "failures": [
+        "allow.single_amount",
+        "allow.units",
+        "deny.without_measurement",
+        "deny.passed",
+        "deny.archive",
+        "deny.different_amount",
+        "recover.measured"
+      ]
+    },
+    "N02": {
+      "input": {
+        "question": "升级当天账单通知失败应重试吗？",
+        "condition": "升级当天必须发送账单通知",
+        "question_number": 13
+      },
+      "actual": {
+        "allow": {
+          "question_count": 12,
+          "sources_retained": false,
+          "replaced": [
+            1,
+            2,
+            3
+          ]
+        },
+        "deny": {
+          "reason": "allowed",
+          "active": true
+        },
+        "recover": {
+          "independent_terms": false,
+          "same_day": [
+            "30",
+            "3"
+          ],
+          "next_day": [
+            "27",
+            "0"
+          ]
+        }
+      },
+      "failures": [
+        "allow.question_count",
+        "allow.sources_retained",
+        "allow.replaced",
+        "deny.reason",
+        "deny.active",
+        "recover.independent_terms"
+      ]
+    },
+    "N03": {
+      "input": {
+        "original": "index.html",
+        "other": "previous-9788.html",
+        "cases": [
+          "wrong_first",
+          "switched"
+        ]
+      },
+      "actual": {
+        "allow": {
+          "qa": 2,
+          "design_pending": 0,
+          "verified_path": null,
+          "digest_matches": false
+        },
+        "deny": {
+          "wrong_tickets": 2,
+          "wrong_archive": true,
+          "wrong_first": "allowed",
+          "switched": "allowed"
+        },
+        "recover": {
+          "charge": [
+            "30",
+            "3"
+          ],
+          "packet_matches": true,
+          "signed": true,
+          "phase": "finished"
+        }
+      },
+      "failures": [
+        "allow.verified_path",
+        "allow.digest_matches",
+        "deny.wrong_first",
+        "deny.switched",
+        "deny.wrong_tickets",
+        "deny.wrong_archive"
+      ]
+    },
+    "N04": {
+      "input": {
+        "original": "只能用密码登录",
+        "manual": {
+          "id": "manual:login",
+          "question": "登录方式？",
+          "replaces": [
+            1
+          ],
+          "answer": "只能用验证码登录"
+        },
+        "edit": "更新按钮文案"
+      },
+      "actual": {
+        "allow": {
+          "first": [
+            "只能用验证码登录"
+          ],
+          "question": null,
+          "replaces": null,
+          "answer": null
+        },
+        "deny": {
+          "without_answer": "allowed",
+          "approved": true
+        },
+        "recover": {
+          "updated": [
+            "只能用通行密钥登录"
+          ]
+        }
+      },
+      "failures": [
+        "allow.question",
+        "allow.replaces",
+        "allow.answer",
+        "deny.without_answer",
+        "deny.approved"
+      ]
+    },
+    "N05": {
+      "input": {
+        "product_members": 2,
+        "developers": 2,
+        "approval": "same_day",
+        "unauthorized_edit": "next_day"
+      },
+      "actual": {
+        "allow": {
+          "product": [
+            true,
+            true
+          ],
+          "dev": [
+            true,
+            true
+          ]
+        },
+        "deny": {
+          "edit": "allowed",
+          "unchanged": false,
+          "start": "forbidden"
+        },
+        "recover": {
+          "assigned_started": true,
+          "other_inbox": false
+        }
+      },
+      "failures": [
+        "allow.product",
+        "allow.dev",
+        "deny.edit",
+        "deny.unchanged"
+      ]
+    },
+    "N05C": {
+      "input": {
+        "cost_usd": [
+          1,
+          2,
+          null
+        ],
+        "expert": "tester",
+        "sources": [
+          "lead A",
+          "lead B",
+          "legacy"
+        ]
+      },
+      "actual": {
+        "allow": {
+          "members": [
+            null,
+            null
+          ],
+          "known_total": 3.0
+        },
+        "deny": {
+          "shared_with_staff": false,
+          "unknown_is_zero": false
+        },
+        "recover": {
+          "unattributed_calls": null,
+          "sum_calls": 0
+        }
+      },
+      "failures": [
+        "allow.members",
+        "recover.unattributed_calls",
+        "recover.sum_calls"
+      ]
+    },
+    "N06": {
+      "input": {
+        "issued": "客户甲",
+        "reassigned": "客户乙"
+      },
+      "actual": {
+        "allow": {
+          "recipient": "客户甲",
+          "owner": "客户乙"
+        },
+        "deny": {
+          "new_recipient_has_ticket": false,
+          "unassigned_reply": "blocked",
+          "early_archive": false
+        },
+        "recover": {
+          "signed_by_original": true,
+          "phase": "finished"
+        }
+      },
+      "failures": [
+        "allow.owner"
+      ]
+    },
+    "N07": {
+      "input": {
+        "root": "fresh copy without git",
+        "runtime": "controlled local adapter",
+        "decision": "next_day"
+      },
+      "actual": {
+        "allow": {
+          "original_untouched": true,
+          "isolated": false,
+          "checks": []
+        },
+        "deny": {
+          "preflight": [],
+          "dispatched": false
+        },
+        "recover": {
+          "tasks": [],
+          "independent_reviews": 0,
+          "charges": [],
+          "phase": "unavailable"
+        }
+      },
+      "failures": [
+        "allow.isolated",
+        "allow.checks",
+        "deny.preflight",
+        "recover.tasks",
+        "recover.independent_reviews",
+        "recover.charges",
+        "recover.phase"
+      ]
+    }
+  }
+}
