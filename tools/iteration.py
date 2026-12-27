@@ -4,11 +4,11 @@ import argparse
 import ast
 import hashlib
 import json
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -79,12 +79,12 @@ def catalog(documents):
                 raise ValueError(f"{key} 有无法执行的字段")
             if "preserve" in row and (not isinstance(row["preserve"], str) or not row["preserve"].strip()):
                 raise ValueError(f"{key} 需说明为何保持行为和复核依据")
-            if not isinstance(row["protects"], list) or not isinstance(row["paths"], list):
+            if not all(isinstance(row.get(k), list) and row[k] for k in ("protects", "paths")):
                 raise ValueError(f"{key} 需要目标清单和文件清单")
             links = set(row["protects"])
             if not links <= IDS or not links & PROTECTED or row["priority"] not in ("P0", "P1", "P2"):
                 raise ValueError(f"{key} 须指向用户目标并声明优先级")
-            if not row["paths"] or any(
+            if any(
                 not isinstance(p, str)
                 or not p
                 or p.startswith("/")
@@ -148,12 +148,73 @@ def revision(base):
     return sha
 
 
+def in_flight(sha, documents, workflows):
+    """The target branch cannot tell us what this PR promised in an earlier commit."""
+    from tools import regression
+
+    # Keep side branches of GitHub's test merge. Never check out or run an intermediate commit.
+    entries = git(
+        "log",
+        "-z",
+        "--format=",
+        "--raw",
+        "--reverse",
+        "--topo-order",
+        "--full-history",
+        "--diff-merges=first-parent",
+        "--diff-filter=AM",
+        "--no-renames",
+        "--no-abbrev",
+        f"{sha}..HEAD",
+        "--",
+        DIRECTORY,
+        "quality/evidence",
+        "tests",
+        "tools/outcomes.py",
+    ).split("\0")
+    promises, evidence, tests = {}, {}, {}
+    visited = set()
+    for header, path in zip(entries[::2], entries[1::2]):
+        blob = header.split()[3]
+        if (path, blob) in visited:
+            continue
+        visited.add((path, blob))
+        if path.startswith(DIRECTORY + "/") and path.endswith(".json"):
+            # A later, incorrect edit can be repaired by restoring the first definition.
+            promises.setdefault(Path(path).name, blob)
+        elif path.startswith("quality/evidence/"):
+            evidence.setdefault(path, set()).add(blob)
+        elif path == "tools/outcomes.py":
+            regression.guard_workflows(git("cat-file", "blob", blob), workflows)
+        elif path.startswith("tests/") and Path(path).match("test*.py"):
+            rows = regression.inventory([(path, git("cat-file", "blob", blob))])
+            for key, checked in rows.items():
+                tests[key] = checked or tests.get(key, False)
+
+    for name, blob in promises.items():
+        original = json.loads(git("cat-file", "blob", blob), object_pairs_hook=unique)
+        if name not in documents or encoded(documents[name]) != encoded(original):
+            raise ValueError(f"本轮已提交的承诺被删改 {name}，恢复原件，新增要求请另存一份")
+    if evidence:
+        # An expanded run may have a new digest. Keep the original bytes under a separate name.
+        files = [
+            p.relative_to(ROOT).as_posix()
+            for p in (ROOT / "quality/evidence").rglob("*")
+            if p.is_file() and not p.is_symlink()
+        ]
+        retained = set(git("hash-object", "--no-filters", "--", *files).splitlines()) if files else set()
+        for path, versions in evidence.items():
+            if path not in files or not versions <= retained:
+                raise ValueError(f"本轮复核证据缺失 {path}，须保留已提交的原始记录")
+    return tests
+
+
 def changes(documents, base):
     sha = revision(base)
     from tools import outcomes, regression
 
     baseline = git("show", f"{sha}:tools/outcomes.py")
-    locked = re.search(r'^LOCK = "([a-f0-9]{64})"$', baseline, re.M)
+    locked = re.search(r'^LOCK = "([a-f0-9]{64})"$', baseline, re.MULTILINE)
     if not locked or locked[1] != outcomes.LOCK or outcomes.baseline() != outcomes.LOCK:
         raise ValueError("七类目标、历史反例或原有证据发生变化，请先核对用户决策")
     old = git("ls-tree", "-rz", "--name-only", sha, "--", DIRECTORY).split("\0")
@@ -168,7 +229,8 @@ def changes(documents, base):
     if historical & changed:
         raise ValueError("请保留原始复核证据，新增另一份报告")
     added = check_diff(documents, previous, changed)
-    regression.compare(ROOT, sha, baseline, outcomes.UI_PATHS)
+    tests = in_flight(sha, documents, outcomes.UI_PATHS)
+    regression.compare(ROOT, sha, baseline, outcomes.UI_PATHS, tests)
     return added
 
 
@@ -288,12 +350,17 @@ def main():
     if args.base:
         print("本轮新增", changes(documents, args.base) or "无产品变更")
     if args.action == "plan":
+        if args.base:
+            committed = set(git("ls-tree", "-rz", "--name-only", "HEAD", "--", DIRECTORY).split("\0"))
+            pending = sorted(name for name in documents if f"{DIRECTORY}/{name}" not in committed)
+            if pending:
+                print("尚未提交的承诺", "、".join(pending), "。先提交原始范围，后续才能识别本轮删减。")
         for name, doc in documents.items():
             print(name, doc["intent"], "\n依据", doc["source"])
             for k, c in doc["cases"].items():
                 print(k, c["priority"], "/".join(c["protects"]), c["actor"], c["goal"])
         print(
-            f"既有 {len(IDS)} 项验收与反例，新增观测共 {len(cases)} 组。先跑 check，在干净提交上用 finish --base <SHA> 核对交付。"
+            f"既有 {len(IDS)} 项验收与反例，受检观测共 {len(cases)} 组。先跑 check，在干净提交上用 finish --base <SHA> 核对交付。"
         )
         return 0
     if args.action == "finish":

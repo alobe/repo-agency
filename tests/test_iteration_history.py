@@ -1,13 +1,14 @@
 """A GitHub test merge still includes the earlier promises of the open PR."""
 
 import json
-from pathlib import Path
 import subprocess
-from tempfile import TemporaryDirectory
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from tools import iteration as gate, regression
+from tools import iteration as gate
+from tools import regression
 
 
 class IterationHistory(unittest.TestCase):

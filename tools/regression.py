@@ -1,9 +1,9 @@
 """Compare test declarations with the trusted parent before running the candidate."""
 
 import ast
+import subprocess
 from io import BytesIO
 from pathlib import Path
-import subprocess
 from zipfile import ZipFile
 
 
@@ -48,6 +48,10 @@ def guard(previous, current, baseline, workflows):
     hollow = {key for key, checked in previous.items() if checked and key in current and not current[key]}
     if missing or hollow:
         raise ValueError("原有测试被删除、替换或失去断言 " + ", ".join(sorted(missing | hollow)))
+    guard_workflows(baseline, workflows)
+
+
+def guard_workflows(baseline, workflows):
     # The v3.0.0 verifier predates named UI journeys. Preserve all subsequent additions.
     for node in ast.parse(baseline).body:
         if isinstance(node, ast.Assign) and any(
@@ -58,10 +62,12 @@ def guard(previous, current, baseline, workflows):
                     raise ValueError(f"删减原有浏览器流程 {script} " + ", ".join(sorted(lost)))
 
 
-def compare(root, sha, baseline, workflows):
+def compare(root, sha, baseline, workflows, committed=None):
     raw = subprocess.check_output(["git", "archive", "--format=zip", sha, "--", "tests"], cwd=root)
     with ZipFile(BytesIO(raw)) as files:
         previous = inventory((name, files.read(name)) for name in files.namelist() if name.endswith(".py"))
+    for key, checked in (committed or {}).items():
+        previous[key] = checked or previous.get(key, False)
     guard(previous, declared(root), baseline, workflows)
 
 
