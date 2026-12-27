@@ -73,15 +73,18 @@ def n01(rng, inputs):
     ]
     inputs.update(statements=variants, day=21, actual=27)
     specs = [requirements.resolve("核对", [s])[1].get("specs", []) for s in variants]
+    try:
+        interval = requirements.resolve("价格", ["预计 20 至 30 元"])[1].get("specs", [])
+        interval_ok = not any(spec["op"] == "=" for spec in interval)
+    except ValueError as exc:
+        interval_ok = "区间" in str(exc)
     allow = {
         "single_amount": all(
             len(s) == 1 and s[0]["value"] == str(v) and s[0]["op"] == "="
             for s, v in zip(specs, [30, value, value, value])
         ),
         "units": sorted({row["unit"] for group in specs for row in group}),
-        "range_is_not_equal": not any(
-            s.get("op") == "=" for s in requirements.resolve("价格", ["预计 20 至 30 元"])[1].get("specs", [])
-        ),
+        "range_is_not_equal": interval_ok,
     }
     with room() as t:
         state = _register(t, label)
