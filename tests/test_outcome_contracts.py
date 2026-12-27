@@ -70,3 +70,16 @@ class ScopeContract(unittest.TestCase):
         for title in ("升级当天发送账单通知", "同日发送邮件", "Same day billing notification failed"):
             conditions = [title, "升级次日开始计费"]
             self.assertEqual(rules.suggest("账单", conditions), [])
+
+    def test_automatic_billing_replacement_requires_a_single_assertion(self):
+        decision = [dict(id="billing-start", answer="next_day")]
+        docs = [dict(name="quote", text="月差价 90 元，次日计费")]
+        charge = "6 月 21 日升级当天应收 30 元"
+        for extra in ("，另外发票当天寄出", "并通知客户", "（试用期除外）", "，前提是年付"):
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, "第 1 条.*分行"):
+                rules.resolve("升级", [charge + extra], decision, docs)
+        for text in ("6 月 21 日升级当天收 30 元", "6月21日升级当日收取30元", "6 月 21 日升级当天补缴 30 元"):
+            values, rule = rules.resolve("升级", [text, "付款成功后开票"], decision, docs)
+            self.assertIn("付款成功后开票", values)
+            self.assertNotIn(text, values)
+            self.assertEqual([s["value"] for s in rule["specs"]], ["27", "0"])

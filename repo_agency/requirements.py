@@ -120,6 +120,7 @@ _BOUNDS = re.compile(
 )
 _PRICE_RULE = re.compile(
     r"起算|开始计费|按天计费|计费起点|收取?差价|补差价|应收|应补|日费|"
+    r"(?:收取?|补收?|补缴)\s*(?=[¥$€£+\d])|"
     r"prorat|bill(?:ing|ed)?\s+(?:starts?|from)|\b(?:sur)?charges?\b",
     re.I,
 )
@@ -191,6 +192,31 @@ def _replaceable(text):
         (_SAME.search(text) or _NEXT.search(text))
         and (_ASK_START.search(text) or re.search(r"(?:same|next)[- ]day billing\.?$", text, re.I))
     )
+
+
+# Only a recognisable, single billing assertion can be rewritten wholesale.
+# If other words remain, the owner needs to split out the additional obligation.
+_BILLING_WORDS = re.compile(
+    r"订阅|升级|套餐|用户|应收取?|需收取?|应补缴?|补收|补缴|收取?|费用|需补|差价|"
+    r"计费|收费|起算|月末|月底|生效|金额|开始|按|从|为|的|在|时|后|起|"
+    r"\b(?:an?|the|on|from|for|upgrade|upgrades|subscription|bill|billing|fee|charge|surcharge|starts?)\b|"
+    r"[\s,.;:。；、]",
+    re.I,
+)
+
+
+def _check_rewrite(criteria, refs):
+    for index, raw in enumerate(criteria, 1):
+        text = _norm(raw)
+        if index not in refs and not (_WHEN.search(text) and _billing_fact(text)):
+            continue
+        if _MONTHLY.search(text) and len(_prices(text)) == 1:
+            continue
+        residue = text
+        for pattern in (_DATE, _PRICE, _MONTHLY, _WHEN, _SAME, _NEXT, _BILLING_WORDS):
+            residue = pattern.sub(" ", residue)
+        if residue.strip():
+            raise ValueError(f"第 {index} 条还含有其他限定。请把起算日、应收金额与其他要求分行，确认后再重算。")
 
 
 def _billing_question(entry):
@@ -532,6 +558,8 @@ def resolve(request, criteria, decisions=None, files=()):
             raise ValueError("待替换条款已变化，请重新确认。")
         derived = []
         if answer:
+            if key == "billing-start":
+                _check_rewrite(original, refs)
             if q["choices"]:
                 chosen = next((opt for opt in q["choices"] if opt["value"] == answer), None)
                 if not chosen:
