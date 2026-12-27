@@ -101,7 +101,8 @@ def _recipients(s, info):
         return set()
     shares = s.get("delivery", {}).get("shares", {})
     return {
-        shares[item["id"]]["recipient"] for item in info.get("delivery", {}).get("shares", [])
+        shares[item["id"]]["recipient"]
+        for item in info.get("delivery", {}).get("shares", [])
         if item["current"] and shares[item["id"]].get("recipient")
     }
 
@@ -218,8 +219,11 @@ def _prepare(root, data, b):
         answers = {d["id"]: d for d in row["decisions"]}
         for question in row["inherited"]:
             prior = answers.get(question["id"], {})
-            if prior and (prior["optional"] or prior["question"] != question["question"]
-                          or prior.get("replaces", []) != question.get("replaces", [])):
+            if prior and (
+                prior["optional"]
+                or prior["question"] != question["question"]
+                or prior.get("replaces", []) != question.get("replaces", [])
+            ):
                 raise ValueError("修订时请保留原必答问题及替换关系，重新填写决定。")
             answers[question["id"]] = {**question, "answer": prior.get("answer", "")}
         row["decisions"] = requirements.draft(list(answers.values()), criteria)
@@ -277,6 +281,7 @@ def _plan(root, row, data):
         "criteria": s["criteria"],
         "paths": paths,
         "risks": p["risks"],
+        "blockers": harness.blockers(root, p, bool(s.get("tasks"))),
         "require_customer": row["require_customer"],
     }
     doc["at"] = project.digest(project.encode([doc, p["snapshot"], p["policy"], row]))
@@ -310,10 +315,17 @@ def _internal(root, b, s, p, info, actor, members, options):
         "lane": _lane(info),
         "signer": _client_owner(s, info, members),
         "pending_signatures": [
-            {"id": k, "name": next((m["name"] for m in members if m["id"] == ticket["recipient"]), "原收件人")}
+            {
+                "id": k,
+                "name": next((m["name"] for m in members if m["id"] == ticket["recipient"]), "原收件人"),
+            }
             for k, ticket in s.get("delivery", {}).get("shares", {}).items()
-            if role == "lead" and not s.get("closed") and ticket.get("recipient")
-            and any(row["id"] == k and row["current"] and not row["replied"] for row in d["delivery"]["shares"])
+            if role == "lead"
+            and not s.get("closed")
+            and ticket.get("recipient")
+            and any(
+                row["id"] == k and row["current"] and not row["replied"] for row in d["delivery"]["shares"]
+            )
         ],
         "files": [f for f in (p or {}).get("files", {}) if f.endswith(".html")] if role == "lead" else [],
         "tasks": team.graph(s, p)["tasks"] if p else [],
@@ -331,6 +343,10 @@ def _internal(root, b, s, p, info, actor, members, options):
     }
     if h and role not in ("lead", "dev") and result.get("work"):
         result["work"] = {k: v for k, v in h.items() if k in ("stage", "state", "runtime")}
+    if options and options.get("runtime") == "trial":
+        from . import trial
+
+        result["trial_paths"] = trial.PATHS
     if role == "lead":
         result["usage"] = scheduling.model(root)["usage"]
     if s:
@@ -344,6 +360,10 @@ def _internal(root, b, s, p, info, actor, members, options):
 
 def _dispatch(root, at, options, actor):
     try:
+        if options["runtime"] == "trial":
+            from . import trial
+
+            return trial.run(root, at, actor)
         harness.run_plan(
             root,
             at,
@@ -470,6 +490,11 @@ def _act(root, b, s, p, info, actor, members, options, data):
             allow("dev", "lead")
             mine("dev")
         row = _get(b, data)
+        if options and options.get("runtime") == "trial":
+            from . import trial
+
+            if data.get("paths") != trial.PATHS:
+                raise ValueError("本机示例只允许按预设顺序修改规则和页面。")
         state, doc = _plan(root, row, data)
         if op == "plan":
             return doc
@@ -517,8 +542,11 @@ def _act(root, b, s, p, info, actor, members, options, data):
         original = s["team_request"]
         if any(x.get("parent") == s["id"] for x in b["drafts"]):
             raise ValueError("已有变更草稿。")
-        manual = [dict(question, answer="") for question in original["decisions"]
-                  if question["id"].startswith("manual:")]
+        manual = [
+            dict(question, answer="")
+            for question in original["decisions"]
+            if question["id"].startswith("manual:")
+        ]
         row = {
             "id": secrets.token_hex(10),
             "parent": s["id"],
@@ -602,6 +630,8 @@ def _act(root, b, s, p, info, actor, members, options, data):
         scope = harness.inspect_plan(root)
         if scope["phase"] == "build" and (not scope["can_write"] or not options["allow_write"]):
             raise ValueError("开发需要明确任务文件、写入授权和任务图。请在项目主机核对。")
+        if "git" in scope["blockers"]:
+            raise ValueError(harness.GIT_REQUIRED)
         if scope["phase"] == "build" and all(t["status"] == "done" for t in scope["tasks"]):
             raise ValueError("请选择需要返工的开发任务，填写原因并重开。")
         if scope["phase"] == "verify" and not options["run_checks"]:
@@ -610,6 +640,10 @@ def _act(root, b, s, p, info, actor, members, options, data):
             raise ValueError("项目没有配置检查，请先在主机核对检查命令。")
         if scope["check_commands"] != options["checks"]:
             raise ValueError("检查命令已更改，需重开工作台确认。")
+        if options["runtime"] == "trial":
+            from . import trial
+
+            trial.validate(root, s, scope["tasks"])
         if data.get("at") != scope["at"]:
             return {
                 "confirm": scope["at"],
@@ -621,7 +655,9 @@ def _act(root, b, s, p, info, actor, members, options, data):
     if op == "notify":
         allow("lead", "dev")
         mine("dev")
-        result = relay.send(root, data["receiver"], info["candidate"], project.digest(project.encode(s)), actor=actor["id"])
+        result = relay.send(
+            root, data["receiver"], info["candidate"], project.digest(project.encode(s)), actor=actor["id"]
+        )
         note("已收到执行器确认" if result.get("mode") == "execute" else "会话已收到通知，尚未派工")
         return result
     if op in ("design", "resolve"):
@@ -682,8 +718,13 @@ def _act(root, b, s, p, info, actor, members, options, data):
         allow("lead")
         key = data.get("id")
         ticket = s.get("delivery", {}).get("shares", {}).get(key)
-        if not ticket or not ticket.get("recipient") or not any(
-            row["id"] == key and row["current"] and not row["replied"] for row in info["delivery"]["shares"]
+        if (
+            not ticket
+            or not ticket.get("recipient")
+            or not any(
+                row["id"] == key and row["current"] and not row["replied"]
+                for row in info["delivery"]["shares"]
+            )
         ):
             raise ValueError("只能撤回当前尚未签回的在线验收单。")
         ticket["revoked"] = it.now()

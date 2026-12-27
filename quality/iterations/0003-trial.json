@@ -1,0 +1,18 @@
+{
+  "intent": "从桌面和命令行试用已打包的示例，用户核对前不执行，核对后能亲自试算。",
+  "source": "G01、G03 / N07。测试用适配器能接手，仍不足以证明用户拿到的入口可以独立完成首次迭代。",
+  "cases": {
+    "N07T": {
+      "actor": "首次尝试的项目负责人",
+      "goal": "固定脚本只处理新副本中的两项任务，不能扩大授权。当天计费与次日计费分别验证，防止永远返回同一答案。",
+      "priority": "P1",
+      "protects": ["G01", "G03", "F01", "F02", "F03"],
+      "paths": ["repo_agency/trial_worker.py", "repo_agency/trial.py", "repo_agency/desktop.py", "repo_agency/cli.py", "repo_agency/collaboration.py", "repo_agency/project.py", "repo_agency/hub.js", "tools/portable.py", "pyproject.toml", "examples/subscription/README.md"],
+      "expect": {
+        "allow": {"entry": true, "runtime": "trial", "paths": ["index.html", "policy.txt"]},
+        "deny": {"unapproved": "blocked", "different_scope": "blocked", "unexpected_edit": "blocked", "ran_before_consent": false},
+        "recover": {"charges": ["30", "3"], "reviews": 3, "preview": "index.html", "phase": "acceptance"}
+      }
+    }
+  }
+}

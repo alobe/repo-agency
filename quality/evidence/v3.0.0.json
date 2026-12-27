@@ -1,5 +1,5 @@
 {
-  "contract": "f80af8a63c4f2298e9e7946f116fcc2e87681154cd832b920a06bb8a24dac93c",
+  "contract": "a4ad7e813e11c12cb205508fc39ca5b252b347bf75a28c3d90955855df4e220f",
   "application": "ad8d9017673a431f5673f545e492f5e0c78469ebc836204982b785a802a80e52",
   "seed": 92731,
   "observations": {
@@ -291,6 +291,77 @@
         "recover.tasks",
         "recover.independent_reviews",
         "recover.charges",
+        "recover.phase"
+      ]
+    },
+    "N05R": {
+      "input": {
+        "sender": "dev",
+        "forged_actor": "owner",
+        "wrong_role": "qa",
+        "tasks": "one read-only review"
+      },
+      "actual": {
+        "allow": {
+          "acknowledged": true,
+          "reviewed": true,
+          "assigned_to_sender": false
+        },
+        "deny": {
+          "other_role": "forbidden",
+          "claimed_owner_charged": false,
+          "member_can_read_cost": false
+        },
+        "recover": {
+          "receiver_closed": true,
+          "same_scope_accepted_twice": false,
+          "attributed_calls": 0
+        }
+      },
+      "failures": [
+        "allow.assigned_to_sender",
+        "recover.attributed_calls"
+      ]
+    },
+    "N07T": {
+      "input": {
+        "decision": "same_day",
+        "scope": [
+          "policy.txt",
+          "index.html"
+        ],
+        "other_file": "verify.py"
+      },
+      "actual": {
+        "allow": {
+          "entry": false,
+          "runtime": null,
+          "paths": []
+        },
+        "deny": {
+          "unapproved": null,
+          "different_scope": null,
+          "unexpected_edit": null,
+          "ran_before_consent": null
+        },
+        "recover": {
+          "charges": [],
+          "reviews": 0,
+          "preview": null,
+          "phase": "unavailable"
+        }
+      },
+      "failures": [
+        "allow.entry",
+        "allow.runtime",
+        "allow.paths",
+        "deny.unapproved",
+        "deny.different_scope",
+        "deny.unexpected_edit",
+        "deny.ran_before_consent",
+        "recover.charges",
+        "recover.reviews",
+        "recover.preview",
         "recover.phase"
       ]
     }

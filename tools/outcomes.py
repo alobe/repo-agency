@@ -23,7 +23,8 @@ sys.path.insert(0, str(ROOT))
 from tools import iteration  # noqa: E402
 
 REPORT = ROOT / "build/outcomes.json"
-SCHEMA = 2
+SCHEMA = 3
+TRIAL_RESULT = dict(entry="desktop", unapproved_run=False, preview=[27, 0], checked=[27, 0], phase="finished")
 # Test identities, never counts or a wildcard. A new test cannot replace a deleted case.
 MATRIX = {
     "F01": [
@@ -178,6 +179,9 @@ def matrix():
         result[key] = [evidence]
         for target in case["protects"]:
             result[target].append(evidence)
+    # The portable, user-operated path is mandatory even when direct API probes pass.
+    for key in ("N07", "N07T", "G03"):
+        result[key].append("tools/portable.py")
     return result
 
 
@@ -366,7 +370,11 @@ def run_script(name, cache):
                     raise ValueError("Smoke-tested application does not match the zipapp")
             if "desktop opened" not in out or "Relocated kit started" not in out:
                 raise ValueError("Missing desktop or workbench evidence")
-            return {"platform": "linux-x64", "sha256": hashlib.sha256(package.read_bytes()).hexdigest()}
+            command = [sys.executable, "-B", "tools/check_trial.py", package]
+            trial = json.loads(subprocess.check_output(command, env=env, cwd=ROOT, timeout=200))
+            if iteration.encoded(trial) != iteration.encoded(TRIAL_RESULT):
+                raise ValueError("Unexpected desktop trial measurements")
+            return {"platform": "linux-x64", "sha256": hashlib.sha256(package.read_bytes()).hexdigest(), "trial": trial}
     program = "from tools.outcomes import exercise; exercise(" + repr(name) + ")"
     out = subprocess.check_output([sys.executable, "-B", "-c", program], cwd=ROOT, text=True, timeout=360)
     match = re.search(r"(?m)^OUTCOME_CHECKS (\d+)$", out)
@@ -436,6 +444,8 @@ def verify(report, *, core=False, all_tests=False, artifact=None):
         if item["state"] != "passed":
             raise ValueError("Some required checks were not run")
         if name == "tools/portable.py":
+            if iteration.encoded(item.get("trial")) != iteration.encoded(TRIAL_RESULT):
+                raise ValueError("Missing desktop trial observations")
             if item.get("platform") != "linux-x64" or not re.fullmatch(
                 "[a-f0-9]{64}", item.get("sha256", "")
             ):
@@ -544,7 +554,8 @@ def main():
             "Controlled local workers, no live model quality measurement",
             "Native smoke in this report covers Linux x64 only",
             "Synthetic projects and user identities",
-            "N01–N06 register local work with fixtures. N07 runs a controlled adapter in real Git worktrees.",
+            "N01–N06 use fixtures for implementation and review. N05R, N07 and N07T use local adapters.",
+            "The Linux desktop trial uses Git on PATH and the bundled interpreter. It makes no network model calls.",
             "Passing means the listed scenarios held, not that all customer journeys are certified.",
         ],
     }

@@ -25,6 +25,32 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+TRIAL_FILES = (
+    "README.md",
+    "需求单.md",
+    "报价表.csv",
+    "billing.py",
+    "policy.txt",
+    "set_policy.py",
+    "index.html",
+    "verify.py",
+)
+
+
+def trial_files():
+    """Use the same fixed set of sources from a checkout, a wheel or the installed zipapp."""
+    base = files("repo_agency").joinpath("subscription")
+    if not base.is_dir():
+        base = Path(__file__).resolve().parents[1] / "examples/subscription"
+    if isinstance(base, Path) and (
+        base.is_symlink()
+        or base.parent.is_symlink()
+        or any((base / name).is_symlink() for name in TRIAL_FILES)
+    ):
+        raise ValueError("示例不能包含符号链接。")
+    return {name: base.joinpath(name).read_bytes() for name in TRIAL_FILES}
+
+
 def bundle():
     """Build the same archive from the source tree, a wheel or another zipapp."""
     buf = io.BytesIO()
@@ -57,6 +83,8 @@ def bundle():
         for entry in sorted(base.joinpath("data").iterdir(), key=lambda x: x.name):
             if entry.is_file() and not entry.name.startswith("."):
                 add("repo_agency/data/" + entry.name, entry.read_bytes())
+        for name, data in trial_files().items():
+            add("repo_agency/subscription/" + name, data)
     return buf.getvalue()
 
 

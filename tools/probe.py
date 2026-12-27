@@ -384,9 +384,14 @@ def n05r(rng, inputs):
     inputs.update(sender="dev", forged_actor="owner", wrong_role="qa", tasks="one read-only review")
     with room() as t, ThreadPoolExecutor(max_workers=1) as pool:
         cfg = project.read(t.root, project.CONFIG)
-        cfg.update(rules=[], checks={"source":[sys.executable, "-B", "-c","from billing import charge;assert charge(21)==27"]})
+        cfg.update(
+            rules=[],
+            checks={
+                "source": [sys.executable, "-B", "-c", "from billing import charge;assert charge(21)==27"]
+            },
+        )
         project.write(t.root, project.CONFIG, project.encode(cfg))
-        subprocess.check_call([sys.executable,"-B","set_policy.py","next_day"],cwd=t.root)
+        subprocess.check_call([sys.executable, "-B", "set_policy.py", "next_day"], cwd=t.root)
         state = it.start(t.root, "Check a single file", [], [], ["显示试算"], acceptance=True)
         plan = it.plan(t.root, state)
         it.record(state, plan, "build", "fixture-dev", "准备本机页面")
@@ -394,21 +399,30 @@ def n05r(rng, inputs):
         sender = t.who(t.dev)
         scope = harness.inspect_plan(t.root)
         args = dict(runtime="adapter", adapter=str(ROOT / "tools/trial_worker.py"), run_checks=True)
-        future = pool.submit(harness.run_plan,t.root,scope["at"],**args,wait=15,timeout=20)
+        future = pool.submit(harness.run_plan, t.root, scope["at"], **args, wait=15, timeout=20)
         slot = until(lambda: relay.waiting(t.root))
         forbidden = attempt(lambda: t.act(t.qa, "notify", receiver=slot["id"]))
         t.act(t.dev, "notify", receiver=slot["id"], actor="owner")
         result = future.result(timeout=30)
         rows = scheduling.model(t.root)["recent"]
-        grouped = _home(t,t.owner)["usage"].get("by_member",[])
-        allow = dict(acknowledged=result["state"]=="completed",reviewed=t.info()["phase"]=="acceptance",
-                     assigned_to_sender=bool(rows) and all(r.get("actor")==sender for r in rows))
-        deny = dict(other_role=forbidden,claimed_owner_charged=any(r.get("actor")=="owner" for r in rows),
-                    member_can_read_cost=bool(_home(t,t.dev).get("usage")))
-        recover = dict(receiver_closed=relay.waiting(t.root) is None,
-                       same_scope_accepted_twice=attempt(lambda: harness.run_plan(t.root,scope["at"],**args))=="allowed",
-                       attributed_calls=sum(r["calls"] for r in grouped if r["id"]==sender))
-        return observations(allow,deny,recover)
+        grouped = _home(t, t.owner)["usage"].get("by_member", [])
+        allow = dict(
+            acknowledged=result["state"] == "completed",
+            reviewed=t.info()["phase"] == "acceptance",
+            assigned_to_sender=bool(rows) and all(r.get("actor") == sender for r in rows),
+        )
+        deny = dict(
+            other_role=forbidden,
+            claimed_owner_charged=any(r.get("actor") == "owner" for r in rows),
+            member_can_read_cost=bool(_home(t, t.dev).get("usage")),
+        )
+        recover = dict(
+            receiver_closed=relay.waiting(t.root) is None,
+            same_scope_accepted_twice=attempt(lambda: harness.run_plan(t.root, scope["at"], **args))
+            == "allowed",
+            attributed_calls=sum(r["calls"] for r in grouped if r["id"] == sender),
+        )
+        return observations(allow, deny, recover)
 
 
 def n06(rng, inputs):
@@ -502,6 +516,69 @@ def n07(rng, inputs):
             phase=info["phase"],
         )
         return observations(allow, deny, recover)
+
+
+def n07t(rng, inputs):
+    from repo_agency import cli
+
+    inputs.update(decision="same_day", scope=["policy.txt", "index.html"], other_file="verify.py")
+    entry = "trial" in cli.parser().format_help()
+    if not importlib.util.find_spec("repo_agency.trial"):
+        return observations(
+            dict(entry=entry, runtime=None, paths=[]),
+            dict(unapproved=None, different_scope=None, unexpected_edit=None, ran_before_consent=None),
+            dict(charges=[], reviews=0, preview=None, phase="unavailable"),
+        )
+    from repo_agency import trial
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root, http = trial.open_trial(Path(tmp))
+        with http:
+            room = http.hub
+            session = room.connect(room.invite("owner").split("#join=")[1])["session"]
+            pid = next(iter(room.roots))
+
+            def act(op, **fields):
+                stamp = room.route(session, dict(op="view", project=pid))["stamp"]
+                return room.route(session, dict(op=op, project=pid, stamp=stamp, **fields))
+
+            before = act("view")
+            draft = before["board"]["drafts"][0]
+            args = dict(id=draft["id"], paths=inputs["scope"])
+            unapproved = attempt(lambda: act("plan", **args))
+            act(
+                "decide",
+                id=draft["id"],
+                request=draft["request"],
+                criteria=draft["criteria"],
+                decisions=[dict(id="billing-start", answer=inputs["decision"])],
+            )
+            wrong = attempt(lambda: act("plan", id=draft["id"], paths=["verify.py", "index.html"]))
+            plan = act("plan", **args)
+            act("start", at=plan["at"], **args)
+            script = root / "verify.py"
+            original = script.read_bytes()
+            script.write_bytes(original + b"\n")
+            changed = attempt(lambda: act("run"))
+            script.write_bytes(original)
+            scope = act("run")
+            allowed = dict(entry=entry, runtime=before["runtime"]["runtime"], paths=scope["paths"])
+            denied = dict(
+                unapproved=unapproved,
+                different_scope=wrong,
+                unexpected_edit=changed,
+                ran_before_consent=bool(harness.status(root)),
+            )
+            trial.run(root, scope["confirm"], "owner")
+            latest = act("view")
+            info = latest["info"]
+            verified = dict(
+                charges=[r["measurement"]["value"] for r in info["delivery"]["rows"]],
+                reviews=list(info["reviews"].values()).count("pass"),
+                preview=latest["checked_preview"]["path"],
+                phase=info["phase"],
+            )
+            return observations(allowed, denied, verified)
 
 
 if __name__ == "__main__":

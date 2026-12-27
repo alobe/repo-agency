@@ -203,9 +203,7 @@ def _picker(window):
     location.configure(textvariable=path)
     location.grid(row=0, column=0, sticky="ew")
     notice = tk.StringVar()
-    ttk.Label(bottom, textvariable=notice, foreground=muted).grid(
-        row=1, column=0, sticky="ew", pady=(5, 12)
-    )
+    ttk.Label(bottom, textvariable=notice, foreground=muted).grid(row=1, column=0, sticky="ew", pady=(5, 12))
     buttons = ttk.Frame(bottom)
     buttons.grid(row=2, column=0, sticky="ew")
     records = {}
@@ -223,6 +221,7 @@ def _picker(window):
         for button, active in (
             (choose, True),
             (refresh, True),
+            (example, True),
             (forget, item),
             (grant_button, item and "error" not in info),
             (start, item and "error" not in info),
@@ -283,9 +282,7 @@ def _picker(window):
             try:
                 upgrade_from, must_stop = _open_state(root)
             except ERRORS as exc:
-                messagebox.showerror(
-                    label("无法打开项目", "Could not open project"), str(exc), parent=window
-                )
+                messagebox.showerror(label("无法打开项目", "Could not open project"), str(exc), parent=window)
                 return
             if must_stop:
                 if not messagebox.askokcancel(
@@ -316,9 +313,7 @@ def _picker(window):
         busy = True
         show()
         notice.set(
-            label("正在打开项目…", "Opening…")
-            if action == "open"
-            else label("正在停止工作台…", "Stopping…")
+            label("正在打开项目…", "Opening…") if action == "open" else label("正在停止工作台…", "Stopping…")
         )
         replies = SimpleQueue()
 
@@ -342,9 +337,7 @@ def _picker(window):
                 return
             if reply.get("history_error"):
                 messagebox.showerror(
-                    label(
-                        "工作台已打开，最近项目未保存", "Workbench opened but history could not be saved"
-                    ),
+                    label("工作台已打开，最近项目未保存", "Workbench opened but history could not be saved"),
                     reply["history_error"],
                     parent=window,
                 )
@@ -428,6 +421,20 @@ def _picker(window):
         except ERRORS as exc:
             messagebox.showerror("Repo Agency", str(exc), parent=window)
 
+    def try_example():
+        from . import trial
+
+        try:
+            if "trial" not in rooms:
+                _, http = trial.open_trial(home / ".repo-agency/trials")
+                rooms["trial"] = http
+                Thread(target=http.serve_forever, daemon=True).start()
+            room = rooms["trial"].hub
+            with room.lock:
+                launcher._browse(room.invite("owner"))
+        except ERRORS as exc:
+            messagebox.showerror("Repo Agency", str(exc), parent=window)
+
     def configure():
         if not selected():
             return
@@ -435,6 +442,13 @@ def _picker(window):
         try:
             _check(root)
             checks = iteration.config(root).get("checks", {})
+            from . import snapshot
+
+            committed = (
+                (root / ".git").exists()
+                and not (root / ".git").is_symlink()
+                and snapshot.capture(root)["head"]
+            )
         except ERRORS as exc:
             messagebox.showerror("Repo Agency", str(exc), parent=window)
             return
@@ -456,6 +470,13 @@ def _picker(window):
                 "Applies to this project only. The selected tool must be configured and may send data or incur charges. Native requires a connected host.",
             )
         )
+        if not committed:
+            explain(
+                label(
+                    "开发需要已有 Git 提交。可先试用示例，或打开已提交的项目。",
+                    "Writes need an existing Git commit. Try the example or open a committed project.",
+                )
+            )
         runtime = ttk.Combobox(
             section,
             state="readonly",
@@ -473,7 +494,7 @@ def _picker(window):
                 section,
                 text=caption,
                 variable=key,
-                state="normal" if key is write or checks else "disabled",
+                state="normal" if (committed if key is write else checks) else "disabled",
             ).pack(anchor="w", pady=4)
         if checks:
             preview = tk.Text(section, height=6, width=60, wrap="word")
@@ -504,6 +525,7 @@ def _picker(window):
         button(section, label("取消", "Cancel"), sheet.destroy)
 
     button(header, label("团队协作", "Team"), shared)
+    example = button(header, label("试用示例", "Try example"), try_example)
     refresh = button(header, label("刷新", "Refresh"), reload)
     forget = button(buttons, label("移除记录", "Forget"), remove, "left")
     grant_button = button(buttons, label("授权执行", "Authorize"), configure, "left")

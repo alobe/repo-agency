@@ -250,12 +250,13 @@ const canHandle = (lane) =>
 function projectView() {
   const { info: i, board: b, role } = room,
     live = i.iteration && !["finished", "abandoned"].includes(i.phase);
-  $("#bread").textContent = " / " + room.name;
+  $("#bread").textContent = " / " + (room.trial_paths ? "本机示例" : room.name);
   const lead = rights("lead"),
     product = canHandle("product"),
     dev = canHandle("dev");
   const owner = (room.lane === "client" && room.signer) || b.assigned[room.lane]?.name || roles[room.lane];
-  const head = `<div class="title"><div><h1>${esc(room.name)}</h1><small>${esc([phase(i.phase), owner ? "下一步 · " + owner : "", i.candidate ? "版本 " + i.candidate.slice(0, 9) : ""].filter(Boolean).join("　"))}</small></div><div class="actions">${button("refresh", "刷新", "quiet")}${product ? button("new", "提交需求", "major") : ""}</div></div>`;
+  const trial = !!room.trial_paths;
+  const head = `<div class="title"><div><h1>${trial ? "订阅升级示例" : esc(room.name)}</h1><small>${esc([...(trial ? ["本机脚本 · 不调用模型"] : []), phase(i.phase), owner ? "下一步 · " + owner : "", i.candidate ? "版本 " + i.candidate.slice(0, 9) : ""].filter(Boolean).join("　"))}</small></div><div class="actions">${button("refresh", "刷新", "quiet")}${product && !trial ? button("new", "提交需求", "major") : ""}</div></div>`;
   const alerts = b.events.filter((e) => e.to === room.me && !e.seen);
   let nav = `<nav class="tabs">${Object.entries(tabs)
     .map(([k, v]) =>
@@ -293,7 +294,7 @@ function projectView() {
               "　" +
               t.paths.join("、") +
               (t.depends.length ? " · 等待 " + t.depends.join("、") : ""),
-            phase(t.status),
+            t.status === "ready" ? "待执行" : phase(t.status),
             live && dev && t.status === "done" ? "reopen" : "",
             t.id,
           ),
@@ -310,7 +311,13 @@ function projectView() {
         live && room.runtime && ["build", "review", "verify"].includes(i.phase)
           ? button("run", "核对执行范围", "major")
           : "",
-        live && lead ? button("preview", "绑定体验版本") : "",
+        live && lead && !trial ? button("preview", "绑定体验版本") : "",
+        live && trial && room.checked_preview?.path && !room.preview
+          ? button("tryResult", "试算结果", "major")
+          : "",
+        live && trial && room.preview && i.phase === "acceptance"
+          ? button("tab", "逐条验收", "major", "review")
+          : "",
         live && i.phase === "ready" && lead ? button("finish", "确认归档", "major") : "",
         product && room.can_revise ? button("revise", "变更规则") : "",
         i.iteration ? button("sources", "查看资料", "quiet") : "",
@@ -364,7 +371,12 @@ function projectView() {
         .join("") || empty("暂无待办需求。"),
     );
     const risks = (i.risks || []).map((x) => line(x.acceptance, x.role)).join("");
-    content = `<div class="grid"><div>${active}${draftPanel}${risks ? panel("风险与核查", risks) : ""}</div><div>${usagePanel(room.usage)}${panel("分工", rolesList)}${panel("最近动态", events.slice(0, 4).join("") || empty("暂无动态"), button("comment", "留言", "quiet"))}</div></div>`;
+    const history = panel("最近动态", events.slice(0, 4).join("") || empty("暂无动态"),
+      trial ? "" : button("comment", "留言", "quiet"));
+    const requests = b.drafts.length || !i.iteration ? draftPanel : "";
+    const main = active + requests + (!trial && risks ? panel("风险与核查", risks) : "");
+    const side = trial ? history : usagePanel(room.usage) + panel("分工", rolesList) + history;
+    content = `<div class="grid"><div>${main}</div><div>${side}</div></div>`;
   } else if (tab === "review") {
     content = !d
       ? empty("开始需求后，在这里核对结果。")
@@ -547,7 +559,9 @@ function displayPlan(x) {
     "确认分工",
     line(x.request, x.approved ? "产品决议 · " + x.approved : "等待产品确认") +
       (x.resolved || x.criteria).map((c, n) => line(n + 1 + ". " + c)).join("") +
-      field("可修改的项目文件，每行一个", "paths", "", "留空按项目分析推荐", 3),
+      (room.trial_paths
+        ? line("本机示例", room.trial_paths.join("、"))
+        : field("可修改的项目文件，每行一个", "paths", "", "留空按项目分析推荐", 3)),
     (canHandle("product") ? button("edit", "重新核对规则", "quiet") : "") +
       (x.approved ? button("plan", "预览分工", "major") : ""),
   );
@@ -705,7 +719,7 @@ async function action(act, id) {
       await commit("decide", await fields(), "规则已确认，可核对分工");
       break;
     case "plan": {
-      dispatch = { id: editor.id, paths: lines("paths") };
+      dispatch = { id: editor.id, paths: room.trial_paths || lines("paths") };
       const r = await api("plan", dispatch);
       dispatch.at = r.at;
       show(
@@ -713,7 +727,9 @@ async function action(act, id) {
         `<h3>${esc(editor.request)}</h3>` +
           (r.tasks.map((t) => line(t.title || t.id, t.paths.join("、"), t.role)).join("") ||
             line("单人实现", r.writer)) +
-          line("独立评审", r.reviews.join("、")) +
+          line(room.trial_paths ? "本机脚本复核" : "独立评审", r.reviews.join("、")) +
+          (r.blockers.includes("git") ? info("开发需要已有 Git 提交。请打开已提交的项目根目录，或在桌面试用示例。") : "") +
+          (r.blockers.includes("checks") ? info("项目尚未配置自动检查，开发后需手动验证。") : "") +
           r.criteria.map((t, n) => line("验收 " + (n + 1), t)).join("") +
           info((r.require_customer ? "归档前需客户确认。" : "") + "建立任务后，须另行授权执行。"),
         button("backPlan", "返回修改") +
@@ -723,7 +739,7 @@ async function action(act, id) {
     }
     case "backPlan":
       displayPlan(editor);
-      $("#paths").value = dispatch.paths.join("\n");
+      if ($("#paths")) $("#paths").value = dispatch.paths.join("\n");
       break;
     case "start":
       await commit("start", dispatch, "已建立任务，等待执行");
@@ -765,11 +781,13 @@ async function action(act, id) {
       order = scope.confirm;
       show(
         "执行授权",
-        line("执行器", room.runtime.runtime) +
+        line("执行器", room.trial_paths ? "本机示例脚本" : room.runtime.runtime) +
           line("文件范围", scope.paths.join("、") || "只读") +
           line("检查", room.runtime.run_checks ? scope.checks.join("、") : "不运行") +
           info(
-            room.runtime.allow_write
+            room.trial_paths
+              ? "只修改示例副本。不联网，不调用模型。"
+              : room.runtime.allow_write
               ? "仅允许在以上范围修改。请先核对项目和模型的数据授权。"
               : "仅允许独立评审和已授权检查。",
           ),
@@ -921,6 +939,9 @@ async function action(act, id) {
       break;
     case "withdrawNow":
       await commit("withdraw", { id }, "已撤回，可重新指派客户");
+      break;
+    case "tryResult":
+      await commit("preview", { source: room.checked_preview.path });
       break;
     case "preview":
       show(

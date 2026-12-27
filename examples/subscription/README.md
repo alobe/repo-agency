@@ -1,6 +1,16 @@
 # 订阅升级 · Subscription upgrade
 
-## 先试一次
+## 在工作台试一次
+
+桌面点击「试用示例」，或运行 `repo-agency trial`。需要安装 Git。程序只在 `~/.repo-agency/trials` 的新副本内创建首次提交，预载本例的两份资料，不修改当前项目。
+
+1. 打开待办需求，对照报价表和需求单，选择起算日并确认。
+2. 查看分工，预览后建立任务。核对两个文件和 billing 检查，再确认执行。
+3. 进入业务验收后点击「试算结果」，把日期切到 30 日。分别核对两条实测，填写依据并确认归档。
+
+这个入口使用固定的本机开发和复核脚本，不会调用模型。签回默认可选。退出后副本保留，重新打开普通项目不会继承执行授权。
+
+## 只查看或手动导入
 
 1. 在浏览器打开本目录的 `index.html`。选 6 月 21 日和 30 日，查看差价和计费天数。无需联网或模型账户。
 2. 将 `subscription` 文件夹复制到你有写入权限、且位于其他 Git 仓库之外的位置。打开 Repo Agency，点击“选择项目”，选中副本并确认初始化。解压出的桌面包位于独立可写目录时，也可直接选择 `examples/subscription`。
@@ -25,6 +35,8 @@ python3 -B verify.py
 | 次日起算 / `next_day` | 27 CNY | 0 CNY |
 
 ## Try it in English
+
+On the desktop choose **Try example**, or run `repo-agency trial`. Git is required. Review the two files, decide which day billing begins, then approve the two-file plan and run. Try both dates and check each result before archiving. The trial creates a separate working copy under `~/.repo-agency/trials` and uses deterministic local scripts, with no model calls.
 
 Open `index.html` offline. Pick June 21 and June 30. The monthly price difference is CNY 90, or CNY 3 per day in June.
 

@@ -44,6 +44,11 @@ def parser():
     harness.register(add)
     hub.register(add)
     add("desktop", help="打开桌面项目选择器")
+    trial = add("trial", help="在独立副本体验订阅升级。需要 Git，不调用模型")
+    trial.add_argument(
+        "--parent", type=Path, default=Path.home() / ".repo-agency/trials", help="示例副本的上级目录"
+    )
+    trial.add_argument("--no-open", action="store_true", help="只显示一次性入口")
     listener = add("receive", help="等候一次本机工作台交接，不执行命令")
     listener.add_argument("--host", choices=[*project.HOSTS, "agent"], default="agent")
     listener.add_argument("--timeout", type=positive, default=300)
@@ -171,9 +176,7 @@ def parser():
     run.add_argument("--model", help="实现使用的模型")
     run.add_argument("--review-model", help="评审模型")
     run.add_argument("--role-runtime", action="append", default=[], help="角色路由，如 role=codex:model")
-    run.add_argument(
-        "--allow-route", action="append", default=[], help="允许项目指定的执行器或 执行器:模型"
-    )
+    run.add_argument("--allow-route", action="append", default=[], help="允许项目指定的执行器或 执行器:模型")
     run.add_argument("--fallback", help="只读评审的备用执行器或 执行器:模型")
     run.add_argument("--adapter", help="明确授权的本机适配器绝对路径")
     run.add_argument("--assign", action="append", default=[], help="图中任务的执行器覆盖，如 t1=codex")
@@ -197,6 +200,10 @@ def parser():
 def perform(args):
     cmd = args.cmd
     start = args.project.resolve()
+    if cmd == "trial":
+        from . import trial
+
+        return trial.launch(args)
     if cmd == "hub":
         from . import hub
 
@@ -353,9 +360,7 @@ def perform(args):
                 acceptance=getattr(args, "acceptance", False),
                 require_customer=getattr(args, "require_customer", False),
                 decisions=json.loads(
-                    sys.stdin.read()
-                    if decisions == "-"
-                    else Path(decisions).read_text(encoding="utf-8-sig")
+                    sys.stdin.read() if decisions == "-" else Path(decisions).read_text(encoding="utf-8-sig")
                 )
                 if decisions
                 else None,
@@ -430,9 +435,7 @@ def perform(args):
         if cmd == "task-brief":
             return team.brief(root, s, p, args.id)
         if cmd == "task-record":
-            team.record(
-                s, p, args.id, args.by, sys.stdin.read() if args.note == "-" else args.note, args.at
-            )
+            team.record(s, p, args.id, args.by, sys.stdin.read() if args.note == "-" else args.note, args.at)
             p = team.finalize(root, s)
             return team.graph(s, p)
         if cmd == "brief":
@@ -486,7 +489,7 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         result = perform(args)
-        if args.cmd in ("mcp", "ui", "desktop", "hub") or (args.cmd == "dashboard" and args.serve):
+        if args.cmd in ("mcp", "ui", "desktop", "hub", "trial") or (args.cmd == "dashboard" and args.serve):
             return result
         print(result if isinstance(result, str) else json.dumps(result, indent=2, ensure_ascii=False))
         if args.cmd == "doctor" and args.roles and not result["ok"]:
