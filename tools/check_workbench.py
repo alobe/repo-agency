@@ -26,6 +26,34 @@ def verify_brief(root):
     ]
 
 
+def verify_removal(page, sample):
+    # Folder order depends on the OS. Removing the PRD must drop its suggestions,
+    # while removing only the prototype must leave all seven criteria intact.
+    criteria = page.locator("#criteria")
+    original = criteria.input_value()
+    assert len(original.splitlines()) == 7
+    request = page.locator("#request")
+    share = page.locator("#shareMaterials")
+    expect(share).not_to_be_checked()
+    share.check()
+    request.fill("统计租户席位")
+    page.get_by_role("button", name="移除 requirements/需求PRD.md", exact=True).click()
+    expect(page.locator(".material-row")).to_have_count(2)
+    expect(share).not_to_be_checked()
+    expect(request).to_have_value("统计租户席位")
+    expect(criteria).to_have_value("")
+    page.locator("#materialFiles").set_input_files(str(sample / "需求PRD.md"))
+    expect(page.locator(".material-row")).to_have_count(3)
+    expect(criteria).to_have_value(original)
+    expect(share).not_to_be_checked()
+    share.check()
+    page.get_by_role("button", name="移除 requirements/升级原型.html", exact=True).click()
+    expect(page.locator(".material-row")).to_have_count(2)
+    expect(share).not_to_be_checked()
+    expect(request).to_have_value("统计租户席位")
+    expect(criteria).to_have_value(original)
+
+
 def check(page, root):
     def dismiss():
         page.keyboard.press("Escape")
@@ -40,15 +68,7 @@ def check(page, root):
     page.locator("#materialFolder").set_input_files(str(sample))
     expect(page.locator(".material-row")).to_have_count(3)
     expect(request).to_have_value("订阅升级按剩余天数补差价")
-    assert len(page.locator("#criteria").input_value().splitlines()) == 7
-    share = page.locator("#shareMaterials")
-    expect(share).not_to_be_checked()
-    share.check()
-    request.fill("统计租户席位")
-    page.locator("[data-remove]").first.click()
-    expect(page.locator(".material-row")).to_have_count(2)
-    expect(share).not_to_be_checked()
-    expect(request).to_have_value("统计租户席位")
+    verify_removal(page, sample)
     page.locator(".d-advanced summary").first.click()
     page.locator("#paths").fill("billing.py")
     page.locator("#preview").click()

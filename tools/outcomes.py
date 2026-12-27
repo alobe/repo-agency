@@ -20,10 +20,18 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools import check_upgrade, comparison, iteration  # noqa: E402
+from tools import check_upgrade, comparison, iteration, regression  # noqa: E402
 
 REPORT = ROOT / "build/outcomes.json"
-SCHEMA = 3
+SCHEMA = 4
+LIMITS = [
+    "Controlled local workers, no live model quality measurement",
+    "Native smoke in this report covers Linux x64 only",
+    "Synthetic projects and user identities",
+    "N01–N06 use fixtures for implementation and review. N05R, N07 and N07T use local adapters.",
+    "The Linux desktop trial uses Git on PATH and the bundled interpreter. It makes no network model calls.",
+    "Passing means the listed scenarios held, not that all customer journeys are certified.",
+]
 TRIAL_RESULT = dict(entry="desktop", unapproved_run=False, preview=[27, 0], checked=[27, 0], phase="finished")
 # A full run must enter these workflows with their own evidence checks.
 UI_PATHS = {
@@ -38,7 +46,7 @@ UI_PATHS = {
         "transfer_ticket",
         "revise_manual",
     },
-    "check_workbench": {"check", "verify_brief"},
+    "check_workbench": {"check", "verify_brief", "verify_removal"},
 }
 # Test identities, never counts or a wildcard. A new test cannot replace a deleted case.
 MATRIX = {
@@ -462,6 +470,7 @@ def verify(report, *, core=False, all_tests=False, artifact=None, base=None):
     if (
         report.get("schema") != SCHEMA
         or report.get("baseline") != LOCK
+        or report.get("limits") != LIMITS
         or report.get("ok") is not True
         or report.get("source") != source()
         or report["tests"]["ok"] is not True
@@ -470,7 +479,7 @@ def verify(report, *, core=False, all_tests=False, artifact=None, base=None):
     ):
         raise ValueError("Report failed, incomplete or out of date")
     app = iteration.bundle()
-    if artifact and app != artifact.read_bytes():
+    if artifact and (app != artifact.read_bytes() or report.get("artifact_sha256") != iteration.digest(app)):
         raise ValueError("Requested build differs from the tested application")
     iteration.verify(report["challenge"], app)
     if artifact and (
@@ -504,6 +513,8 @@ def verify(report, *, core=False, all_tests=False, artifact=None, base=None):
         if tests["all_tests"]
         else sorted(n for n in required if n.startswith("tests."))
     )
+    if tests["all_tests"]:
+        regression.require_discovery(regression.declared(ROOT), expected_ids)
     if tests["passed_ids"] != expected_ids or tests["total"] != len(set(expected_ids)):
         raise ValueError("Passed test identities differ from the actual suite")
     if (
@@ -587,7 +598,13 @@ def execute(report, args):
         results[name]["seconds"] = round(time.monotonic() - begin, 2)
     report["outcomes"] = summarize(mapping, results)
     report["ok"] = tests["ok"] and not any(row["state"] == "failed" for row in results.values())
-    verify(report, core=args.core, all_tests=args.all_tests, base=args.base)
+    # Only a completed, clean full run can bind a report to the real distributed file.
+    artifact = None
+    if report["ok"] and args.base and args.all_tests and not args.core and report["source"]["dirty"] is False:
+        subprocess.run([sys.executable, "-B", "tools/build.py"], check=True, cwd=ROOT)
+        artifact = ROOT / "dist/repo-agency.pyz"
+        report["artifact_sha256"] = iteration.digest(artifact.read_bytes())
+    verify(report, core=args.core, all_tests=args.all_tests, base=args.base, artifact=artifact)
 
 
 def write_summary(report):
@@ -597,6 +614,7 @@ def write_summary(report):
     automatic = (
         report.get("ok")
         and report.get("mode") == "full"
+        and report.get("artifact_sha256")
         and report["tests"]["all_tests"]
         and earlier
         and source.get("dirty") is False
@@ -688,16 +706,11 @@ def main():
         "python": platform.python_version(),
         "platform": platform.system(),
         "started": datetime.now(timezone.utc).isoformat(),
-        "limits": [
-            "Controlled local workers, no live model quality measurement",
-            "Native smoke in this report covers Linux x64 only",
-            "Synthetic projects and user identities",
-            "N01–N06 use fixtures for implementation and review. N05R, N07 and N07T use local adapters.",
-            "The Linux desktop trial uses Git on PATH and the bundled interpreter. It makes no network model calls.",
-            "Passing means the listed scenarios held, not that all customer journeys are certified.",
-        ],
+        "limits": list(LIMITS),
     }
     save(report)
+    for suffix in (".md", ".html"):
+        REPORT.with_suffix(suffix).unlink(missing_ok=True)
     try:
         execute(report, args)
     except Exception as exc:

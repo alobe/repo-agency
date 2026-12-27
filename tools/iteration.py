@@ -149,7 +149,7 @@ def revision(base):
 
 def changes(documents, base):
     sha = revision(base)
-    from tools import outcomes
+    from tools import outcomes, regression
 
     baseline = git("show", f"{sha}:tools/outcomes.py")
     locked = re.search(r'^LOCK = "([a-f0-9]{64})"$', baseline, re.M)
@@ -166,7 +166,9 @@ def changes(documents, base):
     historical = set(git("ls-tree", "-rz", "--name-only", sha, "--", "quality/evidence").split("\0")) - {""}
     if historical & changed:
         raise ValueError("请保留原始复核证据，新增另一份报告")
-    return check_diff(documents, previous, changed)
+    added = check_diff(documents, previous, changed)
+    regression.compare(ROOT, sha, baseline, outcomes.UI_PATHS)
+    return added
 
 
 def difference(case, result):
@@ -297,7 +299,6 @@ def main():
         cmd = [sys.executable, "-B", "tools/outcomes.py", "--all-tests", "--base", args.base]
         cache = ["--portable-cache", str(args.portable_cache.resolve())] if args.portable_cache else []
         subprocess.run(cmd + cache, cwd=ROOT, check=True)
-        subprocess.run([sys.executable, "-B", "tools/build.py"], cwd=ROOT, check=True)
         subprocess.run(cmd + ["--verify-report", "--artifact", "dist/repo-agency.pyz"], cwd=ROOT, check=True)
         print("已核对交付物。详见 build/outcomes.md 与 build/outcomes.json。")
         return 0

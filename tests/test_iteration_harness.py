@@ -187,7 +187,7 @@ class GateTests(unittest.TestCase):
 
     def test_changed_program_unscoped_report_and_missing_desktop_proof_cannot_release(self):
         required = set().union(*outcomes.matrix().values())
-        ids = sorted(k for k in required if k.startswith("tests."))
+        ids = sorted(outcomes.identities(outcomes.discovered()))
         results = {k: {"state": "passed", "assertions_reached": 1000} for k in required}
         for key, paths in outcomes.UI_PATHS.items():
             results[f"tools/{key}.py"]["workflows"] = sorted(paths)
@@ -197,6 +197,8 @@ class GateTests(unittest.TestCase):
         source = {"dirty": False, "commit": "c" * 40}
         receipt = dict(
             schema=outcomes.SCHEMA,
+            limits=outcomes.LIMITS,
+            artifact_sha256=gate.digest(b"measured"),
             baseline=outcomes.LOCK,
             ok=True,
             mode="full",
@@ -231,6 +233,8 @@ class GateTests(unittest.TestCase):
             outcomes.verify(receipt, all_tests=True, artifact=artifact)
             for change in (
                 lambda d: d.pop("comparison"),
+                lambda d: d.update(limits=[]),
+                lambda d: d.pop("artifact_sha256"),
                 lambda d: d["comparison"].update(commit=source["commit"]),
                 lambda d: d["source"].update(dirty=True),
                 lambda d: d["tests"]["passed_ids"].pop(),
