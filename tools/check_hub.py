@@ -206,6 +206,9 @@ def review_design(users, amounts):
     owner, designer = users["owner"], users["design"]
     refresh(owner)
     click(owner, "preview")
+    owner.locator("#source").select_option("previous.html")
+    click(owner, "bind")
+    expect(owner.locator("#error")).to_contain_text("index.html")
     owner.locator("#source").select_option("index.html")
     submit(owner, "bind")
     preview(owner, 21, amounts[0])
@@ -266,6 +269,16 @@ def publish(users, amounts, candidate):
     expect(owner.locator(".title")).to_contain_text("客户确认")
     if amounts[0] == 30:
         shot(owner, "verification")
+        click(owner, "preview")
+        owner.locator("#source").select_option("previous.html")
+        click(owner, "bind")
+        expect(owner.locator("#error")).to_contain_text("index.html")
+        shot(owner, "blocked-switch")
+        owner.keyboard.press("Escape")
+        expect(owner.locator("dialog")).not_to_be_visible()
+        preview(owner, 21, 30)
+        refresh(client, "client")
+        expect(client.locator("iframe")).to_have_count(0)
     click(owner, "publish")
     owner.locator("#name").fill("订阅升级试算")
     for i, v in enumerate(amounts, 1):
@@ -365,6 +378,11 @@ if __name__ == "__main__":
     with TemporaryDirectory() as tmp, sync_playwright() as api:
         root = Path(tmp).resolve() / "订阅服务"
         shutil.copytree(REPO / "examples" / "subscription", root)
+        old = subprocess.check_output(
+            [sys.executable, "-B", "-c", 'import set_policy; print(set_policy.render("next_day"), end="")'],
+            cwd=root,
+        )
+        (root / "previous.html").write_bytes(old)
         other = root.with_name("订单服务")
         other.mkdir()
         for path in (root, other):

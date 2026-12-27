@@ -15,7 +15,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from unicodedata import normalize
 
-from . import evidence, project
+from . import evidence, preview, project
 
 # Unit recognition is deliberately conservative. For other units use an explicit
 # assertion ("inventory = 5 items"), including the operator and unit.
@@ -580,10 +580,8 @@ def _satisfies(spec, value):
     return {"=": a == b, "<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b}[spec["op"]]
 
 
-def _metrics(path, specs):
-    """Never retain arbitrary command output, program text, or filesystem paths."""
-    if not path.exists() and not path.is_symlink():
-        return []
+def _read_result(path):
+    """Bound untrusted result files and reject ambiguous JSON."""
     info = path.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_size > 65536 or info.st_nlink != 1:
         raise ValueError
@@ -603,7 +601,13 @@ def _metrics(path, specs):
             raise ValueError
         return out
 
-    entries = json.loads(raw.decode("utf-8-sig"), parse_float=Decimal, object_pairs_hook=pairs)
+    return json.loads(raw.decode("utf-8-sig"), parse_float=Decimal, object_pairs_hook=pairs)
+
+
+def _metrics(path, specs):
+    if not path.exists() and not path.is_symlink():
+        return []
+    entries = _read_result(path)
     if not isinstance(entries, list) or not 1 <= len(entries) <= len(specs):
         raise ValueError
     by_index = {x["index"]: x for x in specs}
@@ -626,20 +630,26 @@ def _metrics(path, specs):
     return list(measurements.values())
 
 
-def verify(command, root, timeout, event, s):
+def verify(command, root, timeout, event, s, files):
     """Checks may emit metrics. A missing metric blocks acceptance, not unrelated checks."""
     specs = s.get("requirements", {}).get("specs", [])
-    if not specs:
-        evidence.check(command, root, timeout, event)
-        return
     with tempfile.TemporaryDirectory(prefix="agency-results-") as tmp:
         path = Path(tmp) / "observations.json"
-        env = dict(
-            os.environ,
-            REPO_AGENCY_RESULTS=str(path),
-            REPO_AGENCY_SPECS=json.dumps(specs, ensure_ascii=False),
-        )
+        artifact = Path(tmp) / "preview.json"
+        env = dict(os.environ, REPO_AGENCY_PREVIEW=str(artifact))
+        for key in ("REPO_AGENCY_RESULTS", "REPO_AGENCY_SPECS"):
+            env.pop(key, None)
+        if specs:
+            env.update(REPO_AGENCY_RESULTS=str(path), REPO_AGENCY_SPECS=json.dumps(specs, ensure_ascii=False))
         evidence.check(command, root, timeout, event, env=env)
+        try:
+            if artifact.exists() or artifact.is_symlink():
+                event["preview"] = preview.receipt(root, _read_result(artifact), files)
+        except (OSError, TypeError, ValueError, RecursionError, InvalidOperation):
+            event["note"] = "预览回执无效，请核对候选文件及其 SHA-256 内容摘要。"
+            return
+        if not specs:
+            return
         try:
             rows = _metrics(path, specs)
         except (OSError, TypeError, ValueError, RecursionError, InvalidOperation):

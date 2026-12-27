@@ -2,7 +2,6 @@
 
 import secrets
 import threading
-from urllib.parse import urlsplit
 
 from . import (
     activity,
@@ -16,7 +15,7 @@ from . import (
     relay,
     requirements,
     scheduling,
-    snapshot,
+    preview,
     team,
 )
 
@@ -240,24 +239,6 @@ def _plan(root, row, data):
     return s, doc
 
 
-def _preview(root, path, p):
-    path = label(path, 1000)
-    if path.startswith("https://"):
-        url = urlsplit(path)
-        if not url.hostname or url.username or url.password or any(ord(c) < 33 or c == "\\" for c in path):
-            raise ValueError("请使用受信任的 HTTPS 预览链接。")
-        return {"url": path}
-    if not path.lower().endswith(".html") or path not in p["files"]:
-        raise ValueError("请选择候选版本中的独立 HTML 文件。")
-    file = project.safe(root, path)
-    if not file.is_file() or file.stat().st_size > 1500000:
-        raise ValueError("独立 HTML 不能超过 1.5 MB。")
-    code = file.read_text(encoding="utf-8")
-    if snapshot._file_digest(root, path) != p["files"][path]:
-        raise ValueError("请刷新后再发布。")
-    return {"html": code}
-
-
 def _image(root, upload):
     batch = _batch(root, [upload])
     if len(batch.files) != 1 or not materials._image(batch.files[0]) or batch.size > 4 * 1024 * 1024:
@@ -301,8 +282,12 @@ def _internal(root, b, s, p, info, actor, members, options):
         result["work"] = {k: v for k, v in h.items() if k in ("stage", "state", "runtime")}
     if role == "lead":
         result["usage"] = scheduling.model(root)["usage"]
-    if (s.get("preview") or {}).get("candidate") == info.get("candidate") and s.get("preview"):
-        result["preview"] = s["preview"]["asset"]
+    if s:
+        result["review_target"] = preview.reference(s, info.get("candidate"))
+        result["checked_preview"] = preview.checked(s, info.get("candidate"))
+        if preview.current(s, info.get("candidate")):
+            result["preview"] = s["preview"]["asset"]
+            result["preview_source"] = s["preview"]["target"].get("path")
     return result
 
 
@@ -605,6 +590,7 @@ def _act(root, b, s, p, info, actor, members, options, data):
             if not item:
                 raise ValueError("找不到标注。")
             item["review"] = {
+                "target": preview.reference(s, info["candidate"]),
                 "by": actor["name"],
                 "body": label(data.get("body")),
                 "candidate": info["candidate"],
@@ -634,12 +620,12 @@ def _act(root, b, s, p, info, actor, members, options, data):
         return
     if op == "preview":
         allow("lead")
-        asset = _preview(root, data.get("source"), p)
+        selection = preview.bind(root, s, p, label(data.get("source")))
         if s.get("preview", {}).get("candidate") == info["candidate"] and any(
             x["current"] for x in info["delivery"]["shares"]
         ):
             raise ValueError("已交付的预览不可替换，请发布新版本。")
-        s["preview"] = {"asset": asset, "candidate": info["candidate"]}
+        s["preview"] = selection
         it.save(root, s)
         note("已绑定可体验版本", candidate=info["candidate"])
         return
@@ -651,7 +637,7 @@ def _act(root, b, s, p, info, actor, members, options, data):
             or b["assigned"].get("client", {}).get("id", person["id"]) != person["id"]
         ):
             raise PermissionError
-        if not s.get("preview") or s["preview"]["candidate"] != info["candidate"]:
+        if not preview.current(s, info["candidate"]):
             raise ValueError("请先绑定本版本的实际预览。")
         if _packet(s, info, person):
             raise ValueError("此版本已发送给该客户。")

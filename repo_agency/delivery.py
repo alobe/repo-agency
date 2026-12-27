@@ -7,7 +7,7 @@ packets are untrusted observations, never workflow approvals or internal passes.
 import re
 import secrets
 
-from . import evidence, project, requirements
+from . import evidence, preview as previews, project, requirements
 
 
 def _stamp(value):
@@ -17,7 +17,8 @@ def _stamp(value):
 def _binding(s, candidate):
     # Check reruns and review replacements can change the supporting evidence
     # even when the actual code has not moved.
-    return _stamp([candidate, s["events"]])
+    target = previews.reference(s, candidate)
+    return _stamp([candidate, s["events"]] + ([target] if target else []))
 
 
 def rejected_snapshots(s):
@@ -378,6 +379,8 @@ def manage(root, action, data, *, recipient=None, preview=None):
                 or not preview
             ):
                 raise ValueError("请先核对指定客户和体验版本。")
+            if s.get("team_request") or s.get("preview") or previews.checked(s, p["candidate"]):
+                previews.require(root, s, p, preview)
             ledger["shares"][packet["share_id"]].update(recipient=recipient, preview=preview)
     elif action == "feedback":
         _, rows = _feedback(s, p["candidate"], data.get("feedback"), recipient=recipient)

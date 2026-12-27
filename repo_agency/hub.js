@@ -409,7 +409,7 @@ function projectView() {
             line(
               x.body,
               x.by + " · " + x.candidate.slice(0, 9),
-              x.review?.candidate === i.candidate ? "已复核" : "待复核",
+              x.review?.candidate === i.candidate && (x.review.target ?? null) === room.review_target ? "已复核" : "待复核",
               "images",
               x.id,
             ),
@@ -447,7 +447,7 @@ function play(asset) {
     "体验当前版本",
     asset.url
       ? pad(
-          `<a target="_blank" rel="noopener noreferrer" href="${esc(asset.url)}">打开已核对的外部预览 ↗</a>`,
+          `<a target="_blank" rel="noopener noreferrer" href="${esc(asset.url)}">打开外部预览 ↗</a><small>外部内容可能更新，请核对版本。</small>`,
         )
       : '<iframe title="交付预览" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>',
   );
@@ -900,9 +900,9 @@ async function action(act, id) {
         "绑定实际版本",
         select("独立 HTML", "source", [["", "选择项目文件"], ...room.files.map((x) => [x, x])]) +
           field("或填写受信任的 HTTPS 预览地址", "url", "", "https://…") +
-          info(
-            "单文件请内联资源。核对文件中无敏感信息，发送验收单后客户也能体验。外部链接应指定不可变的预览版本。",
-          ),
+          info(room.checked_preview?.path
+            ? "检查已验证 " + room.checked_preview.path + "。选用其他文件前请重新运行检查。"
+            : "手动绑定后需核对页面。更换内容会重新验收。外部链接内容无法锁定。"),
         button("bind", "保存并预览", "major"),
       );
       break;
@@ -917,7 +917,9 @@ async function action(act, id) {
         "制作客户验收单",
         select("接收人", "to", clients, room.board.assigned.client?.id) +
           field("对外标题", "name") +
-          info("请核对每条条件并填写可公开的实测结果。客户还能体验已绑定的版本。") +
+          info(room.checked_preview?.path
+            ? "已验证 " + room.checked_preview.path + "。请核对可以公开的结果。"
+            : room.preview.url ? "外部地址内容无法锁定。请核对当前版本与实测结果。" : "此页面由团队手动核对。请确认交付内容。") +
           i.delivery.rows
             .map(
               (x) =>

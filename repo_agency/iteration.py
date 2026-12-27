@@ -15,6 +15,7 @@ from . import (
     materials,
     memory,
     planner,
+    preview,
     resources,
     roles,
     scheduling,
@@ -318,7 +319,12 @@ def overview(s, p):
         phase = "verify"
     else:
         phase = "ready"
-    pending_design = [x for x in s.get("design", []) if x.get("review", {}).get("candidate") != current]
+    target = preview.reference(s, current)
+    pending_design = [
+        x
+        for x in s.get("design", [])
+        if x.get("review", {}).get("candidate") != current or x.get("review", {}).get("target") != target
+    ]
     if phase == "ready" and pending_design:
         phase = "design"
     acceptance = delivery.summary(s, current, phase == "ready", snapshot=p["snapshot"])
@@ -477,9 +483,7 @@ def verify(root, s, name, command, timeout, replace=False):
     expected = before["checks"].get(label)
     if expected is not None and command != expected:
         raise ValueError("命令与项目 checks 中指定的参数不同，未执行。")
-    previous = next(
-        (e for e in reversed(s["events"]) if e["kind"] == "verify" and e["name"] == label), None
-    )
+    previous = next((e for e in reversed(s["events"]) if e["kind"] == "verify" and e["name"] == label), None)
     if previous and previous["command_digest"] != digest(encode(command)) and not replace:
         raise ValueError(
             "检查名已绑定其他命令。新增检查请用不同 --name，纠正原命令请显式 --replace-command。"
@@ -499,12 +503,24 @@ def verify(root, s, name, command, timeout, replace=False):
     save(root, s)  # Fail closed if the test process or the runner is interrupted.
     try:
         with activity.tracking(root, s["id"], label, "verify", False, timeout):
-            requirements.verify(command, root, timeout, event, s)
+            requirements.verify(command, root, timeout, event, s, before["files"])
     except subprocess.TimeoutExpired:
         event["note"] = "timeout"
     after = plan(root, s)
     if after["candidate"] != before["candidate"]:
         event["note"] = "验证期间代码或规则发生变化，须重新核对。"
+    elif (
+        not event.get("preview")
+        and not event.get("note")
+        and any(
+            old["kind"] == "verify"
+            and old["name"] == label
+            and old.get("preview")
+            and old["candidate"] == before["candidate"]
+            for old in s["events"]
+        )
+    ):
+        event["note"] = "同名检查缺少原有的预览回执，请核对交付文件。"
     elif event["exit"] == 0 and not event.get("note"):
         event["outcome"] = "pass"
     save(root, s)
@@ -539,9 +555,7 @@ def handoff(s, p):
         for row in info["delivery"]["rows"]:
             lines.append(f"- {row['index']}. {row['status']} · {row['expected']}")
             if row["by"]:
-                lines.append(
-                    f"  {row['by']} · {row['time']} · 实际 {row['actual']} · 依据 {row['evidence']}"
-                )
+                lines.append(f"  {row['by']} · {row['time']} · 实际 {row['actual']} · 依据 {row['evidence']}")
         # This document can also enter a workflow prompt. Surface the dispute
         # without automatically passing third-party text to an external model.
         for reply in info["delivery"]["feedback"]:
