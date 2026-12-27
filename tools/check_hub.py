@@ -258,6 +258,45 @@ def review_design(users, amounts):
     expect(control(designer, "images")).to_contain_text("已复核")
 
 
+def verify_refresh(page, index, *, interrupt):
+    """Hold the read after a real write, with no sleeps or duplicate submissions."""
+    writes, observed = [], []
+
+    def handle(route):
+        request = route.request.post_data_json
+        if request["op"] == "verify":
+            writes.append(request["index"])
+        if request["op"] == "view" and writes and not observed:
+            dialog = page.locator("dialog")
+            pending = dialog.is_visible()
+            page.keyboard.press("Escape")
+            observed.append(
+                (
+                    pending,
+                    dialog.is_visible(),
+                    dialog.get_attribute("aria-busy"),
+                    page.locator("#actual").is_disabled(),
+                )
+            )
+            if interrupt:
+                route.fulfill(status=503, json={"error": "受控的刷新中断"})
+                return
+        route.continue_()
+
+    page.route("**/api", handle)
+    try:
+        submit(page, "pass", index)
+        if interrupt:
+            expect(page.locator("#page")).to_contain_text("已保存")
+            expect(control(page, "verify")).to_have_count(0)
+            click(page, "refresh")
+        expect(control(page, "verify", index)).to_contain_text("通过")
+        assert writes == [index], writes
+        assert observed == [(True, True, "true", True)], observed
+    finally:
+        page.unroute("**/api", handle)
+
+
 def accept(page, amounts, *, mismatch=False):
     refresh(page, "review")
     for index, amount in enumerate(amounts, 1):
@@ -272,7 +311,10 @@ def accept(page, amounts, *, mismatch=False):
             expect(page.locator("#error")).not_to_be_empty()
             expect(page.locator("#page")).to_contain_text("逐条验收 · 0 / 2")
             page.locator("#actual").fill("30 元")
-        submit(page, "pass", index)
+        if mismatch:
+            verify_refresh(page, index, interrupt=index == 1)
+        else:
+            submit(page, "pass", index)
         expect(control_row).to_contain_text("通过")
     expect(control(page, "finish")).to_have_count(0)
 
@@ -437,6 +479,15 @@ def revise_manual(root, users):
     assert it.load(root)["closed"] == "abandoned"
 
 
+def verify_archive(page, candidate, *, client):
+    refresh(page, "client" if client else "work")
+    expect(page.locator(".title")).to_contain_text("已归档")
+    expect(page.locator(".title")).to_contain_text(candidate[:9])
+    expect(control(page, "reply")).to_have_count(0)
+    preview(page, 30, 0)
+    preview(page, 21, 27)
+
+
 def exercise(browser, server, root):
     errors = []
     users = create_members(browser, server, errors)
@@ -468,10 +519,8 @@ def exercise(browser, server, root):
     click(owner, "finish")
     submit(owner, "archive")
     expect(owner.locator(".title")).to_contain_text("已归档")
-    refresh(users["client"], "client")
-    expect(users["client"].locator(".title")).to_contain_text("已归档")
-    refresh(owner)
-    expect(owner.locator(".title")).to_contain_text("已归档")
+    verify_archive(users["client"], revised, client=True)
+    verify_archive(owner, revised, client=False)
     shot(owner, "archived")
     tab(owner, "team")
     control(owner, "manage").filter(has_text="胡锋").click()

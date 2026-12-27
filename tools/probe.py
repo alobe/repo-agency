@@ -738,6 +738,18 @@ def n01d(rng, inputs):
     return observations(allow, deny, recover)
 
 
+def n08(rng, inputs):
+    from importlib.resources import files
+
+    inputs.update(action="verify", fault=["write rejected", "view delayed", "view rejected after write"])
+    source = files("repo_agency").joinpath("hub.js").read_bytes()
+    return json.loads(
+        subprocess.check_output(
+            ["node", str(ROOT / "tools/probe_refresh.js")], input=source, timeout=20, cwd=ROOT
+        )
+    )
+
+
 if __name__ == "__main__":
     if not __debug__ or not str(it.__file__).startswith(str(APP) + "/"):
         raise ValueError("Expected a zipapp in an unoptimized interpreter")

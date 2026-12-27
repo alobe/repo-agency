@@ -30,6 +30,7 @@ LIMITS = [
     "Synthetic projects and user identities",
     "N01–N06 use fixtures for implementation and review. N05R, N07 and N07T use local adapters.",
     "The Linux desktop trial uses Git on PATH and the bundled interpreter. It makes no network model calls.",
+    "N08 controls API timing in Node and verifies delayed and interrupted reads in a real browser.",
     "Passing means the listed scenarios held, not that all customer journeys are certified.",
 ]
 TRIAL_RESULT = dict(entry="desktop", unapproved_run=False, preview=[27, 0], checked=[27, 0], phase="finished")
@@ -43,6 +44,8 @@ UI_PATHS = {
         "publish",
         "respond",
         "verify_cost_display",
+        "verify_refresh",
+        "verify_archive",
         "transfer_ticket",
         "revise_manual",
     },
@@ -207,6 +210,7 @@ def matrix():
     for key in ("N03", "N04", "N05", "N05C", "N06"):
         result[key].append("tools/check_hub.py")
     result["N01D"].append("tools/check_workbench.py")
+    result["N08"].extend(["tools/check_hub.py", "tools/portable.py"])
     return result
 
 

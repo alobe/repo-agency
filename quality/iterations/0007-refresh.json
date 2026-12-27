@@ -1,0 +1,18 @@
+{
+  "intent": "连续验收时，界面上的可操作状态必须对应服务端最新记录。刷新失败不能让用户重复提交。",
+  "source": "G01、G04、G07。f838db9 的 Linux 桌面完整验收中，第 1 条保存后立即点击第 2 条，仍读到第 1 条的 27 元。服务端已通过 1 项，第二项应为 0 元。",
+  "cases": {
+    "N08": {
+      "actor": "逐条验收的测试人员",
+      "goal": "上一条保存并刷新后就能操作下一条。保存失败时保留输入，已保存但刷新失败时只需重新读取。",
+      "priority": "P1",
+      "protects": ["G01", "G04", "G07", "F03", "F05"],
+      "paths": ["repo_agency/hub.js"],
+      "expect": {
+        "allow": {"saved_once": true, "current_visible": true, "form_closed": true},
+        "deny": {"waiting_for_view": true, "pending_indicated": true, "duplicate_blocked": true, "input_retained": true},
+        "recover": {"saved_explained": true, "refresh_available": true, "reloaded": true, "write_count": 1}
+      }
+    }
+  }
+}

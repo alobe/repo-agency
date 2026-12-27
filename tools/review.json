@@ -107,7 +107,18 @@
     "unlabeled": "无日期的多笔金额",
     "preserved": "保留七条原文",
     "shared_days": "沿用剩余天数的条件数",
-    "english": "英文日期对应的金额"
+    "english": "英文日期对应的金额",
+    "saved_once": "成功提交次数为一",
+    "current_visible": "新结果已显示",
+    "form_closed": "保存并刷新后关窗",
+    "waiting_for_view": "刷新前保持原表单",
+    "pending_indicated": "标记正在更新",
+    "duplicate_blocked": "阻止再次写入",
+    "input_retained": "提交错误后保留原值",
+    "saved_explained": "刷新中断时说明已保存",
+    "refresh_available": "提供重新读取入口",
+    "reloaded": "重新读取成功",
+    "write_count": "恢复前后写入次数"
   },
   "values": {
     "allowed": "放行",
