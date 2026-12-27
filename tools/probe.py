@@ -702,6 +702,33 @@ def u02(rng, inputs):
     return observations(allow, deny, recover)
 
 
+def n01d(rng, inputs):
+    source = ROOT / "examples/requirements/需求PRD.md"
+    raw = [s[6:] for s in source.read_text(encoding="utf-8").splitlines() if s.startswith("- [ ] ")]
+    english = "July 1 charge $1,234.56, July 31 charge $99"
+    inputs.update(brief_sha256=project.digest(source.read_bytes()), criteria=raw, alternate=english)
+
+    def resolve(labels):
+        try:
+            return requirements.resolve("核对独立日期", labels)
+        except ValueError as e:
+            if "区间" not in str(e) and "多个结果" not in str(e):
+                raise
+            return [], {}
+
+    items, contract = resolve(raw)
+    allow = dict(original_count=len(raw), rows=len(items), charges=[s["value"] for s in contract.get("specs", [])])
+    def reject(text):
+        return attempt(lambda: requirements.resolve("核对", [text]))
+    deny = dict(range=reject("应付 20 至 30 元"),
+                same_date=reject("7 月 1 日收 30 元，7 月 1 日收 27 元"), unlabeled=reject("退 10 元，另收 20 元"))
+    _, second = resolve([english])
+    recover = dict(preserved=contract.get("original") == raw,
+                   shared_days=sum("剩余 14 天" in s for s in items),
+                   english=[s["value"] for s in second.get("specs", [])])
+    return observations(allow, deny, recover)
+
+
 if __name__ == "__main__":
     if not __debug__ or not str(it.__file__).startswith(str(APP) + "/"):
         raise ValueError("Expected a zipapp in an unoptimized interpreter")
