@@ -717,15 +717,24 @@ def n01d(rng, inputs):
             return [], {}
 
     items, contract = resolve(raw)
-    allow = dict(original_count=len(raw), rows=len(items), charges=[s["value"] for s in contract.get("specs", [])])
+    allow = dict(
+        original_count=len(raw), rows=len(items), charges=[s["value"] for s in contract.get("specs", [])]
+    )
+
     def reject(text):
         return attempt(lambda: requirements.resolve("核对", [text]))
-    deny = dict(range=reject("应付 20 至 30 元"),
-                same_date=reject("7 月 1 日收 30 元，7 月 1 日收 27 元"), unlabeled=reject("退 10 元，另收 20 元"))
+
+    deny = dict(
+        range=reject("应付 20 至 30 元"),
+        same_date=reject("7 月 1 日收 30 元，7 月 1 日收 27 元"),
+        unlabeled=reject("退 10 元，另收 20 元"),
+    )
     _, second = resolve([english])
-    recover = dict(preserved=contract.get("original") == raw,
-                   shared_days=sum("剩余 14 天" in s for s in items),
-                   english=[s["value"] for s in second.get("specs", [])])
+    recover = dict(
+        preserved=contract.get("original") == raw,
+        shared_days=sum("剩余 14 天" in s for s in items),
+        english=[s["value"] for s in second.get("specs", [])],
+    )
     return observations(allow, deny, recover)
 
 

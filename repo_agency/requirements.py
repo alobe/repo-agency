@@ -216,7 +216,9 @@ def _check_rewrite(criteria, refs):
         for pattern in (_DATE, _PRICE, _MONTHLY, _WHEN, _SAME, _NEXT, _BILLING_WORDS):
             residue = pattern.sub(" ", residue)
         if residue.strip():
-            raise ValueError(f"第 {index} 条还含有其他限定。请把起算日、应收金额与其他要求分行，确认后再重算。")
+            raise ValueError(
+                f"第 {index} 条还含有其他限定。请把起算日、应收金额与其他要求分行，确认后再重算。"
+            )
 
 
 def _billing_question(entry):
@@ -527,6 +529,48 @@ def draft(decisions, criteria):
     return items
 
 
+_FEBRUARY = re.compile(r"(平年|闰年)\s*(?:2|二)\s*月")
+_SEPARATOR = re.compile(r"[,;。；]")
+
+
+def _date_prices(label):
+    """Split only distinct explicit dates. Leave ambiguous amounts for the ordinary rejection path."""
+    text = _norm(label)
+    prices = list(_PRICE.finditer(text))
+    if len(prices) < 2 or _MONTHLY.search(text) or _range(text):
+        return [label]
+    display = label.strip() if len(label.strip()) == len(text) else text
+    seen = set()
+    items = []
+    start = 0
+    shared = ""
+    for i, amount in enumerate(prices):
+        # Find separators BETWEEN prices, never the commas inside a number.
+        end = len(text)
+        if i + 1 < len(prices):
+            split = _SEPARATOR.search(text, amount.end(), prices[i + 1].start())
+            if not split:
+                return [label]
+            end = split.start()
+        prefix = text[start : amount.start()]
+        dates = list(_DATE.finditer(prefix)) + list(_FEBRUARY.finditer(prefix))
+        if len(dates) != 1 or re.search(r"或(?:者)?|\bor\b", prefix, re.I):
+            return [label]
+        date = dates[0]
+        key = _date(prefix) if date.re is _DATE else date[1]
+        if not key or key in seen:
+            return [label]
+        seen.add(key)
+        if not i:
+            delimiters = list(_SEPARATOR.finditer(prefix[: date.start()]))
+            if delimiters:
+                shared = display[: delimiters[-1].end()]
+        clause = display[start:end].strip()
+        items.append(clause if not i else shared + clause)
+        start = end + 1
+    return items
+
+
 def resolve(request, criteria, decisions=None, files=()):
     """Recompute all proposals from trusted inputs before admitting any write."""
     questions = {q["id"]: q for q in suggest(request, criteria, files)}
@@ -581,8 +625,10 @@ def resolve(request, criteria, decisions=None, files=()):
             )
         )
     resolved = list(dict.fromkeys([c for i, c in enumerate(original, 1) if i not in replaced] + additions))
-    if accepted and len(resolved) > 24:
-        raise ValueError("解决问题后验收条件超过 24 条，请合并或拆分需求。")
+    expanded = [item for label in resolved for item in _date_prices(label)]
+    if (accepted or expanded != resolved) and len(expanded) > 24:
+        raise ValueError("展开后验收条件超过 24 条，请合并或拆分需求。")
+    resolved = expanded
     if list(_incompatible(resolved, set())):
         raise ValueError("仍有相互冲突的验收条件，请指定答案替换原条款。")
     specs = []

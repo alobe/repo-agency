@@ -12,6 +12,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from repo_agency import dashboard, iteration, project  # noqa: E402
 
 
+def verify_brief(root):
+    state = iteration.load(root)
+    assert len(state["requirements"]["original"]) == 7
+    assert len(state["criteria"]) == 10
+    assert [row["value"] for row in state["requirements"]["specs"]] == [
+        "32.26",
+        "199",
+        "100",
+        "3.23",
+        "50",
+        "48.28",
+    ]
+
+
 def check(page, root):
     def dismiss():
         page.keyboard.press("Escape")
@@ -38,11 +52,14 @@ def check(page, root):
     page.locator(".d-advanced summary").first.click()
     page.locator("#paths").fill("billing.py")
     page.locator("#preview").click()
+    expect(page.locator("#back")).to_be_visible()
+    expect(page.locator("dialog")).to_contain_text("剩余 14 天时，闰年 2 月补 48.28 元")
     page.locator("#back").click()
     expect(request).to_have_value("统计租户席位")
     page.locator("#preview").click()
     page.locator("#create").click()
     expect(page.locator("dialog #copyNow")).to_be_visible()
+    verify_brief(root)
     dismiss()
 
     page.locator("#viewMaterials").click()

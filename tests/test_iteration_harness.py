@@ -111,7 +111,7 @@ class GateTests(unittest.TestCase):
             original["application"], "ad8d9017673a431f5673f545e492f5e0c78469ebc836204982b785a802a80e52"
         )
         old = original["observations"]
-        cases = gate.catalog(frozen)
+        cases = {k: case for doc in frozen.values() for k, case in doc["cases"].items()}
         self.assertEqual(set(old), set(cases))
         for key, row in old.items():
             self.assertNotIn("error", row)
@@ -173,7 +173,7 @@ class GateTests(unittest.TestCase):
                     comparison.verify(bad, after, scope["commit"])
 
     def test_missing_required_probe_and_invalid_preservation_declaration_are_rejected(self):
-        for key in ("N05R", "N07T"):
+        for key in gate.REQUIRED:
             copy = deepcopy(self.documents)
             for doc in copy.values():
                 doc["cases"].pop(key, None)
@@ -189,6 +189,8 @@ class GateTests(unittest.TestCase):
         required = set().union(*outcomes.matrix().values())
         ids = sorted(k for k in required if k.startswith("tests."))
         results = {k: {"state": "passed", "assertions_reached": 1000} for k in required}
+        for key, paths in outcomes.UI_PATHS.items():
+            results[f"tools/{key}.py"]["workflows"] = sorted(paths)
         results["tools/portable.py"].update(
             platform="linux-x64", sha256="c" * 64, trial=outcomes.TRIAL_RESULT
         )
@@ -234,6 +236,7 @@ class GateTests(unittest.TestCase):
                 lambda d: d["tests"]["passed_ids"].pop(),
                 lambda d: d["tests"].update(all_tests=False),
                 lambda d: d["results"]["tools/portable.py"].pop("trial"),
+                lambda d: d["results"]["tools/check_hub.py"]["workflows"].remove("transfer_ticket"),
                 lambda d: d["results"]["tools/portable.py"]["trial"].update(preview=[30, 3]),
                 lambda d: d["results"]["tools/portable.py"]["trial"].update(unapproved_run=0),
                 lambda d: d["results"]["probe:N03"].update(state="not_run"),

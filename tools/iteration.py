@@ -19,7 +19,22 @@ DEFAULT_SEED = 92731
 PROBE = ROOT / "tools/probe.py"
 TRIAL = ROOT / "build/iteration.json"
 # The first iteration protects all seven audiences, even in a source export without Git.
-REQUIRED = {"N01", "N02", "N03", "N04", "N05", "N05C", "N05R", "N06", "N07", "N07T"}
+REQUIRED = {
+    "N01",
+    "N02",
+    "N03",
+    "N04",
+    "N05",
+    "N05C",
+    "N05R",
+    "N06",
+    "N07",
+    "N07T",
+    "N01D",
+    "N02M",
+    "U01",
+    "U02",
+}
 PROTECTED = {f"G{i:02d}" for i in range(1, 8)}
 IDS = PROTECTED | {f"F{i:02d}" for i in range(1, 8)}
 
@@ -115,7 +130,7 @@ def check_diff(current, previous, changed):
     product = {
         p
         for p in changed
-        if p.startswith(("repo_agency/", "website/", "examples/subscription/"))
+        if p.startswith(("repo_agency/", "website/", "examples/"))
         or p in {"tools/portable.py", "tools/build_desktop.py", "tools/build.py", "pyproject.toml"}
     }
     missing = sorted(product - covered)

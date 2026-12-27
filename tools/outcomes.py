@@ -25,6 +25,21 @@ from tools import check_upgrade, comparison, iteration  # noqa: E402
 REPORT = ROOT / "build/outcomes.json"
 SCHEMA = 3
 TRIAL_RESULT = dict(entry="desktop", unapproved_run=False, preview=[27, 0], checked=[27, 0], phase="finished")
+# A full run must enter these workflows with their own evidence checks.
+UI_PATHS = {
+    "check_hub": {
+        "create_members",
+        "decide",
+        "review_design",
+        "accept",
+        "publish",
+        "respond",
+        "verify_cost_display",
+        "transfer_ticket",
+        "revise_manual",
+    },
+    "check_workbench": {"check", "verify_brief"},
+}
 # Test identities, never counts or a wildcard. A new test cannot replace a deleted case.
 MATRIX = {
     "F01": [
@@ -181,6 +196,9 @@ def matrix():
     # The portable, user-operated path is mandatory even when direct API probes pass.
     for key in ("N07", "N07T", "G03"):
         result[key].append("tools/portable.py")
+    for key in ("N03", "N04", "N05", "N05C", "N06"):
+        result[key].append("tools/check_hub.py")
+    result["N01D"].append("tools/check_workbench.py")
     return result
 
 
@@ -313,10 +331,12 @@ def exercise(script):
         or (isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "expect")
     }
     visited = set()
+    workflows = set()
 
     def local(frame, event, arg):
         if event == "line" and frame.f_lineno in lines:
             visited.add(frame.f_lineno)
+            workflows.add(frame.f_code.co_name)
         return local
 
     def trace(frame, event, arg):
@@ -338,6 +358,10 @@ def exercise(script):
         )
     ):
         raise ValueError(f"{script} reached only {len(visited)} required assertion lines")
+    expected = UI_PATHS.get(Path(script).stem, set())
+    if missing := expected - workflows:
+        raise ValueError(f"{script} skipped browser workflows {sorted(missing)}")
+    print("OUTCOME_WORKFLOWS", json.dumps(sorted(expected & workflows)))
     print("OUTCOME_CHECKS", len(visited))
 
 
@@ -404,7 +428,10 @@ def run_script(name, cache):
     match = re.search(r"(?m)^OUTCOME_CHECKS (\d+)$", out)
     if not match:
         raise ValueError("Verification skipped or did not return normally")
-    return {"assertions_reached": int(match[1])}
+    names = re.search(r"(?m)^OUTCOME_WORKFLOWS (.+)$", out)
+    if not names:
+        raise ValueError("Missing workflow observations")
+    return {"assertions_reached": int(match[1]), "workflows": json.loads(names[1])}
 
 
 def save(report):
@@ -497,6 +524,9 @@ def verify(report, *, core=False, all_tests=False, artifact=None, base=None):
             continue
         if item["state"] != "passed":
             raise ValueError("Some required checks were not run")
+        if name.startswith("tools/") and Path(name).stem in UI_PATHS:
+            if item.get("workflows") != sorted(UI_PATHS[Path(name).stem]):
+                raise ValueError("Missing browser workflows")
         if name == "tools/portable.py":
             if iteration.encoded(item.get("trial")) != iteration.encoded(TRIAL_RESULT):
                 raise ValueError("Missing desktop trial observations")
